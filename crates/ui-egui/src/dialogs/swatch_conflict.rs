@@ -9,7 +9,7 @@
 use craft::theme::Srgba;
 use craft::ui::choice::{Checkbox, Radio, RadioGroup, Swatch};
 use craft::ui::contract::{Bind, Props as _, Show as _, ShowContainer as _};
-use craft::ui::dialog::{DialogId, DialogResult as Answer, DialogStack, FieldRefusal, Prompt, StackDialog, dialog_id};
+use craft::ui::dialog::{DialogHost, DialogId, DialogResult as Answer, DialogStack, FieldRefusal, Prompt, StackDialog, dialog_id};
 use craft::ui::display::Text;
 use craft::ui::layout_components::{Row, Stack};
 use craft::ui::runtime::env::Env;
@@ -56,7 +56,7 @@ const CHOICES: [(Choice, &str, &str); 2] = [
 ];
 
 /// The question about the swatches a paste brings that the document names differently. Its answer is the value
-/// [`take`] hands the paste: `command`, `params` (with `swatchConflict`), `deferred`, `asked` and `doc`.
+/// [`take`] hands the paste: `command`, `params` (with `swatchConflict`), `deferred`, `asked` and `drawing`.
 struct SwatchConflictDialog {
     id: DialogId,
     /// The conflicts as `clipboard.conflicts` lists them: `[{name, document, clipboard, spot}]`.
@@ -70,15 +70,15 @@ struct SwatchConflictDialog {
     /// The paste command and its parameters.
     command: String,
     params: Value,
-    /// The uid of the document the question is about.
-    doc: Option<u64>,
+    /// The drawing and content generation the question is about.
+    drawing: Option<(u64, u64)>,
     /// The deferred paste waiting on the answer ([`defer`]).
     deferred: Option<u64>,
     open: bool,
 }
 
 impl SwatchConflictDialog {
-    fn new(conflicts: Vec<Value>, command: &str, params: &Value, doc: Option<u64>) -> Self {
+    fn new(conflicts: Vec<Value>, command: &str, params: &Value, drawing: Option<(u64, u64)>) -> Self {
         SwatchConflictDialog {
             id: dialog_id(KIND),
             conflicts,
@@ -88,7 +88,7 @@ impl SwatchConflictDialog {
             choices: Map::new(),
             command: command.to_owned(),
             params: Some(params).filter(|p| p.is_object()).cloned().unwrap_or_else(|| json!({})),
-            doc,
+            drawing,
             deferred: None,
             open: true,
         }
@@ -99,6 +99,12 @@ impl SwatchConflictDialog {
         self.conflicts.len() > 1
     }
 
+    /// Whether OK asks about the next conflict instead of answering the paste: conflicts are left after this one and
+    /// Apply to All is off.
+    fn asks_next(&self) -> bool {
+        !self.apply_to_all && self.index + 1 < self.conflicts.len()
+    }
+
     /// Records the answer. With conflicts left (and Apply to All off) it asks about the next one and answers
     /// `None`; else it answers the paste's value.
     fn answer(&mut self) -> Option<Value> {
@@ -107,7 +113,7 @@ impl SwatchConflictDialog {
         for name in answered.iter().filter_map(|c| c["name"].as_str()) {
             self.choices.insert(name.to_owned(), json!(self.choice.id()));
         }
-        if !self.apply_to_all && i + 1 < self.conflicts.len() {
+        if self.asks_next() {
             self.index = i + 1;
             // The press that answered this one closed the prompt's own open state.
             self.open = true;
@@ -115,7 +121,7 @@ impl SwatchConflictDialog {
         }
         let mut params = self.params.clone();
         params["swatchConflict"] = Value::Object(self.choices.clone());
-        Some(json!({"command": self.command, "params": params, "deferred": self.deferred, "asked": self.conflicts, "doc": self.doc}))
+        Some(json!({"command": self.command, "params": params, "deferred": self.deferred, "asked": self.conflicts, "drawing": self.drawing}))
     }
 }
 
@@ -220,11 +226,39 @@ pub fn ask(app: &mut VectorcraftApp, command: &str, params: &Value) -> Option<Re
     if params.get("swatchConflict").is_some() {
         return None;
     }
-    let conflicts = found(app, params).filter(|a| !a.is_empty())?;
-    let dialog = SwatchConflictDialog::new(conflicts, command, params, app.session.active().map(|doc| doc.uid));
+    let conflicts = found(app, command, params).filter(|a| !a.is_empty())?;
+    let drawing = app.session.active().map(|doc| (doc.uid, doc.reverts));
+    let dialog = SwatchConflictDialog::new(conflicts, command, params, drawing);
     let Some(host) = app.dialogs() else { return Some(Err(NO_WINDOW.into())) };
     host.with(|h| h.open(dialog));
     Some(Ok(json!({ "dialog": KIND })))
+}
+
+/// `ui.dialog.confirm {dialog, choice?}` on the open question while OK asks about the next conflict: sets `choice` when
+/// it is given, records the answer, asks about the next conflict and replies null, as OK in the window does. `None`
+/// when `params` names another dialog, a dialog is open over the question, or OK answers the paste: the host's confirm
+/// then refuses or closes the question.
+pub(crate) fn confirm_next(host: &mut DialogHost, ctx: &Context, params: &Value) -> Option<Result<Value, String>> {
+    let id = craft::automation::dialogs::dialog_id(host, params).ok().filter(|id| *id == dialog_id(KIND))?;
+    if host.stack().has_child(id) {
+        return None;
+    }
+    // A null `choice` counts as left out, as the host's confirm reads it.
+    let params = match craft::automation::protocol::Params(params).only(None, &["dialog", "choice"]) {
+        Ok(params) => params,
+        Err(e) => return Some(Err(e)),
+    };
+    let dialog = host.get_mut_by_id::<SwatchConflictDialog>(id)?;
+    if let Some(choice) = params.get("choice")
+        && let Err(e) = dialog.set_json_field(ctx, "choice", choice.clone())
+    {
+        return Some(Err(e));
+    }
+    if !dialog.asks_next() {
+        return None;
+    }
+    dialog.answer();
+    Some(Ok(Value::Null))
 }
 
 /// The id of the open question, for the paste to take its answer by; `None` when none is open.
@@ -233,14 +267,15 @@ pub(crate) fn id(app: &VectorcraftApp) -> Option<DialogId> {
     app.dialogs()?.with(|h| h.get_by_id::<SwatchConflictDialog>(id).map(|_| id))
 }
 
-/// What the question `id` answered this pass. A question about another document than the active one, with no
-/// deferred paste to go back to, answers Cancel.
+/// What the question `id` answered this pass. An immediate question whose drawing is inactive or
+/// reverted answers Cancel. Placing checks deferred answers against their original drawing.
 pub(crate) fn take(app: &VectorcraftApp, id: DialogId) -> Taken {
     let Some(host) = app.dialogs() else { return Taken::Open };
     match host.with(|h| h.take_by_id::<SwatchConflictDialog>(id)) {
         Some(Answer::Ok(value)) => {
-            let elsewhere = value["deferred"].is_null() && value["doc"].as_u64() != app.session.active().map(|doc| doc.uid);
-            if elsewhere { Taken::Cancelled } else { Taken::Answered(value) }
+            let drawing = app.session.active().map(|doc| (doc.uid, doc.reverts));
+            let retired = value["deferred"].is_null() && value["drawing"] != json!(drawing);
+            if retired { Taken::Cancelled } else { Taken::Answered(value) }
         }
         Some(_) => Taken::Cancelled,
         None => Taken::Open,
@@ -258,18 +293,22 @@ pub(crate) fn defer(app: &VectorcraftApp, chain: u64) {
     }
 }
 
-/// Whether the conflicts the paste with `params` raises are no longer the `asked` ones (another profile converts
-/// the pasted swatches meanwhile): it asks about them again.
-pub(crate) fn changed(app: &mut VectorcraftApp, params: &Value, asked: &Value) -> bool {
-    found(app, params).is_some_and(|now| Value::Array(now) != *asked)
+/// Whether the conflicts paste `command` with `params` raises are no longer the `asked` ones (another profile
+/// converts the pasted swatches meanwhile): it asks about them again.
+pub(crate) fn changed(app: &mut VectorcraftApp, command: &str, params: &Value, asked: &Value) -> bool {
+    found(app, command, params).is_some_and(|now| Value::Array(now) != *asked)
 }
 
-/// The swatch conflicts pasting with `params` raises (`clipboard.conflicts`), with the swatches as
-/// the paste brings them: converted from another profile when it converts.
-fn found(app: &mut VectorcraftApp, params: &Value) -> Option<Vec<Value>> {
+/// The swatch conflicts paste `command` with `params` raises (`clipboard.conflicts`), with the
+/// swatches as the paste brings them: converted from another profile when it converts, and for
+/// Paste on All Artboards without the backgrounds of copied artboards, which it leaves behind.
+fn found(app: &mut VectorcraftApp, command: &str, params: &Value) -> Option<Vec<Value>> {
     let mut q = json!({});
     if let Some(m) = params.get("profileMismatch") {
         q["profileMismatch"] = m.clone();
+    }
+    if command == "edit.pasteOnAllArtboards" {
+        q["allArtboards"] = json!(true);
     }
     let found = app.session.execute("clipboard.conflicts", &q).ok()?;
     found["swatches"].as_array().cloned()

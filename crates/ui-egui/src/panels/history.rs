@@ -37,20 +37,66 @@ pub fn step_name(lang: crate::i18n::Lang, label: &str) -> Option<String> {
 /// A step's name in `lang`. A name made from a template (`Apply {name}`,
 /// [`vectorcraft_engine::HistoryEntry::named`]) takes the template's plain row with the name in its
 /// placeholder. A name VectorCraft gives is shown in `lang`, and any other name is shown as the
-/// document holds it. It returns `None` when the catalog has no row for the template. Any other step
-/// takes [`step_name`] of its label.
+/// document holds it. It returns `None` when the catalog has no row for the template. A step that
+/// applied or edited a built-in effect ([`vectorcraft_engine::HistoryEntry::effect`]) takes the
+/// effect's name as the Effect menu shows it ([`crate::i18n::effect_name`]), `None` when the
+/// catalog has no row for it. Any other step takes [`step_name`] of its label, with the objects it
+/// acted on ([`subject_name`]), `None` when the catalog has no row for the step or its template.
 pub fn entry_name(lang: crate::i18n::Lang, h: &vectorcraft_engine::HistoryEntry) -> Option<String> {
-    use crate::i18n::{fmt, has, label_or_name, tr};
+    use crate::i18n::{effect_name, fmt, has, has_effect_name, label_or_name, tr};
+    if let Some(effect) = h.effect() {
+        return has_effect_name(lang, effect).then(|| effect_name(lang, effect)).flatten();
+    }
     match h.named() {
         Some(n) => has(lang, n.template).then(|| fmt(tr(lang, n.template), &[("name", label_or_name(lang, &n.name, n.built_in))])),
-        None => step_name(lang, &h.label),
+        None => {
+            let step = step_name(lang, &h.label)?;
+            match h.subject() {
+                Some(s) => subject_name(lang, &step, s),
+                None => Some(step),
+            }
+        }
     }
 }
 
-/// A step's name as the panel lists it: in the UI language, else as recorded. Edit › Undo and Redo
-/// name the step the same way.
+/// The templates of a step name that says what the step acted on ([`subject_name`]): one object
+/// by its kind, one by its own name, and the plural forms for a count.
+const SUBJECT_KIND: &str = "{step} {kind}";
+const SUBJECT_NAME: &str = "{step} “{name}”";
+const SUBJECT_ONE: &str = "{step} {n} Object";
+const SUBJECT_MANY: &str = "{step} {n} Objects";
+
+/// The plain-row templates of [`subject_name`], for the translators' dump and report.
+#[cfg(test)]
+pub(crate) const SUBJECT_TEMPLATES: [&str; 2] = [SUBJECT_KIND, SUBJECT_NAME];
+/// The `@plural` row of [`subject_name`]'s count template: its one and other forms.
+pub(crate) const SUBJECT_PLURAL: (&str, &str) = (SUBJECT_ONE, SUBJECT_MANY);
+
+/// Step `step`, already in `lang`, with the objects `subject` it acted on, as the template's row
+/// in `lang` writes it; `None` when `lang` has no row for the template.
+fn subject_name(lang: crate::i18n::Lang, step: &str, subject: &vectorcraft_engine::StepSubject) -> Option<String> {
+    use crate::i18n::{fmt, has, tr, tr_ctx_row, trn};
+    use vectorcraft_engine::StepSubject;
+    let filled = match subject {
+        StepSubject::One { name, built_in: true } => {
+            has(lang, SUBJECT_KIND).then(|| fmt(tr(lang, SUBJECT_KIND), &[("step", step), ("kind", tr(lang, name))]))?
+        }
+        StepSubject::One { name, built_in: false } => {
+            has(lang, SUBJECT_NAME).then(|| fmt(tr(lang, SUBJECT_NAME), &[("step", step), ("name", name)]))?
+        }
+        StepSubject::Many(n) => {
+            tr_ctx_row(lang, "@plural", &format!("{}|{}", SUBJECT_PLURAL.0, SUBJECT_PLURAL.1))?;
+            fmt(&trn(lang, *n as u64, SUBJECT_ONE, SUBJECT_MANY), &[("step", step)])
+        }
+    };
+    Some(filled)
+}
+
+/// A step's name as the panel lists it: in the UI language, else the English name it was recorded
+/// with ([`vectorcraft_engine::HistoryEntry::described`]). Edit › Undo and Redo name the step the
+/// same way.
 pub(crate) fn shown(h: &vectorcraft_engine::HistoryEntry) -> String {
-    entry_name(crate::i18n::current(), h).unwrap_or_else(|| h.label.clone())
+    entry_name(crate::i18n::current(), h).unwrap_or_else(|| h.described())
 }
 
 /// The names of the rows, top to bottom: the document as opened, each step to undo, then each step
@@ -287,6 +333,15 @@ mod tests {
     use crate::tests::panel_harness::Panel;
     use craft::ui::contract::Role;
 
+    /// English and two translated interface languages, one of them with another script.
+    fn some_languages() -> [crate::i18n::Lang; 3] {
+        [
+            crate::i18n::Lang::EN,
+            crate::i18n::Lang::from_code("de").expect("de registered"),
+            crate::i18n::Lang::from_code("ja").expect("ja registered"),
+        ]
+    }
+
     /// A step named after a style lists the template's translation with the style's name in it as
     /// the document holds it, also when the name looks like a template, like a step with a row of
     /// its own (`Apply Brush`) or like another template's name; the Normal style's name is
@@ -329,18 +384,145 @@ mod tests {
         assert_eq!(names(&app)[rows.len() - 6..rows.len() - 4], ["Apply Body", "Apply {name}"]);
     }
 
-    /// A step named after an effect whose catalog row has only the menu label with its ellipsis
-    /// takes that row's translation without the ellipsis; a name with no row has none.
+    /// A step that applies no effect, named like a menu item (Object › Path › Clean Up…), takes its
+    /// plain row, else the menu item's row without the ellipsis; a name with no row has none.
     #[test]
-    fn effect_steps_read_the_menu_row() {
-        let ja = crate::i18n::Lang::from_code("ja").expect("ja registered");
-        for effect in ["Revolve", "Feather"] {
-            let menu_row =
-                crate::i18n::has(ja, &format!("{effect}…")).then(|| crate::i18n::tr(ja, &format!("{effect}…")).trim_end_matches('…').to_string());
-            let plain_row = crate::i18n::has(ja, effect).then(|| crate::i18n::tr(ja, effect).to_string());
-            assert_eq!(step_name(ja, effect), plain_row.or(menu_row), "{effect}");
+    fn plain_steps_read_the_menu_row_and_unknown_steps_have_no_name() {
+        for lang in some_languages() {
+            let menu_row = crate::i18n::has(lang, "Clean Up…").then(|| crate::i18n::tr(lang, "Clean Up…").trim_end_matches('…').to_string());
+            let plain_row = crate::i18n::has(lang, "Clean Up").then(|| crate::i18n::tr(lang, "Clean Up").to_string());
+            assert_eq!(step_name(lang, "Clean Up"), plain_row.or(menu_row), "{}", lang.code());
         }
+        let ja = crate::i18n::Lang::from_code("ja").expect("ja registered");
         assert_eq!(step_name(ja, "No Such Step"), None);
+    }
+
+    /// Every built-in effect has one name in each language checked: History (and Edit › Undo and Redo)
+    /// names the step that applied it, and the Appearance panel its row, with the text of its
+    /// Effect menu item without the ellipsis, which is the effect's `@id` row or the row of its
+    /// menu label with the ellipsis.
+    #[test]
+    fn effects_have_the_same_name_in_history_appearance_and_the_effect_menu() {
+        let mut app = app_with_two_rectangles();
+        // The step each effect that applies to a rectangle with its defaults records.
+        let mut steps = Vec::new();
+        for e in vectorcraft_effects::effect_catalog() {
+            if app.session.execute("effect.apply", &json!({ "effect": e.id })).is_ok() {
+                let h = app.session.active().unwrap().history.undo.last().cloned().unwrap();
+                assert_eq!(h.effect(), Some(e.id), "{} names its step after the effect", e.id);
+                steps.push((e, h));
+                app.session.execute("edit.undo", &json!({})).unwrap();
+            }
+        }
+        assert!(steps.len() * 2 > vectorcraft_effects::effect_catalog().len(), "only {} effects applied", steps.len());
+        let mut differ = Vec::new();
+        for lang in some_languages() {
+            crate::i18n::set_current(lang);
+            for (e, h) in &steps {
+                let cmd = if e.defaults.as_object().is_some_and(|o| o.is_empty()) { "effect.apply" } else { "effect.dialog" };
+                let item = crate::menus::shown_label(&app, cmd, &json!({ "effect": e.id }), e.label);
+                let menu = item.trim_end_matches('…');
+                let row = crate::i18n::tr_id(lang, e.id, e.label).trim_end_matches('…').to_string();
+                let step = shown(h);
+                let shown_row = super::super::appearance::shown_effect_label(e.id);
+                if menu != row || step != menu || shown_row != menu {
+                    differ.push(format!("{} {}: catalog {row:?}, menu {menu:?}, History {step:?}, Appearance {shown_row:?}", lang.code(), e.id));
+                }
+            }
+        }
+        crate::i18n::set_current(crate::i18n::Lang::EN);
+        assert!(differ.is_empty(), "{differ:#?}");
+    }
+
+    /// A step another command names like an effect (Object › Transform's `Transform`, the name of
+    /// Distort & Transform › Transform) keeps its own name in each language checked.
+    #[test]
+    fn a_step_named_like_an_effect_keeps_its_own_name() {
+        let mut app = app_with_two_rectangles();
+        app.session.execute("object.transform", &json!({ "matrix": [1, 0, 0, 1, 5, 0] })).unwrap();
+        let h = app.session.active().unwrap().history.undo.last().cloned().unwrap();
+        assert_eq!((h.label.as_str(), h.effect()), ("Transform", None));
+        // The step also names the rectangle it transformed; a language without a row for that
+        // template shows the English name.
+        assert_eq!(h.described(), "Transform Rectangle");
+        for lang in some_languages() {
+            if let Some(name) = entry_name(lang, &h) {
+                let own = step_name(lang, "Transform").unwrap_or_default();
+                assert!(!own.is_empty() && name.contains(&own), "{}: {name:?} names the step {own:?}", lang.code());
+            }
+        }
+    }
+
+    /// The Feather dialog's preview, kept with OK, records a step that History and Edit › Undo and
+    /// Redo name as the Effect menu names Feather, in French as in English.
+    #[test]
+    fn an_effect_kept_from_its_dialog_preview_is_named_after_the_effect() {
+        let fr = crate::i18n::Lang::from_code("fr").expect("fr registered");
+        let mut app = crate::testing::windowed(app_with_two_rectangles());
+        crate::i18n::set_current(fr);
+        let item = crate::menus::shown_label(&app, "effect.dialog", &json!({ "effect": "stylize.feather" }), "Feather…");
+        crate::i18n::set_current(crate::i18n::Lang::EN);
+        let menu = item.trim_end_matches('…').to_string();
+        let ctx = app.ui_ctx.clone().expect("a window");
+        app.run("effect.dialog", json!({ "effect": "stylize.feather", "item": null })).unwrap();
+        crate::dialogs::host::pump(&mut app, &ctx);
+        assert!(app.session.in_interaction(), "the dialog previews");
+        let id = app.effect_dialogs.effect.as_ref().expect("the Feather dialog is open").id;
+        app.dialogs().expect("a window").with(|h| h.confirm_by_id(&ctx, id));
+        crate::dialogs::host::pump(&mut app, &ctx);
+        assert!(app.effect_dialogs.effect.is_none(), "OK closed the dialog");
+        let h = app.session.active().unwrap().history.undo.last().cloned().unwrap();
+        assert_eq!(h.effect(), Some("stylize.feather"));
+        app.session.execute("edit.undo", &json!({})).unwrap();
+        let undone = app.session.active().unwrap().history.redo.last().cloned().unwrap();
+        crate::i18n::set_current(fr);
+        let names = (shown(&h), shown(&undone));
+        crate::i18n::set_current(crate::i18n::Lang::EN);
+        assert_eq!(names, (menu.clone(), menu), "the step, and the step undone");
+    }
+
+    /// History and Edit › Undo name a move or paint by the objects it acted on: in English
+    /// as the engine recorded it; in a language with rows for the templates, the step, the kind and
+    /// the count in that language with the object's own name as it is; in a language without them,
+    /// in English, as a step named from a template without a row is.
+    #[test]
+    fn steps_name_the_objects_they_acted_on() {
+        let mut app = app_with_two_rectangles();
+        let mut run = |id: &str, p: serde_json::Value| app.session.execute(id, &p).unwrap_or_else(|e| panic!("{id} {p}: {e}"));
+        run("select.all", json!({}));
+        let first = app.session.active().unwrap().selection.objects.first().copied().expect("two rectangles");
+        let mut run = |id: &str, p: serde_json::Value| app.session.execute(id, &p).unwrap_or_else(|e| panic!("{id} {p}: {e}"));
+        run("object.move", json!({"dx": 4, "dy": 0}));
+        run("select.set", json!({"ids": [first.0]}));
+        run("object.nudge", json!({"dx": 1, "dy": 0}));
+        run("layer.setProps", json!({"ids": [first.0], "name": "Logo"}));
+        run("paint.setFill", json!({"color": "#ff0000"}));
+        crate::i18n::set_current(crate::i18n::Lang::EN);
+        let rows = names(&app);
+        let undo = &app.session.active().unwrap().history.undo;
+        let n = undo.len();
+        assert_eq!([&rows[n - 3], &rows[n - 2], &rows[n]], ["Move 2 Objects", "Move Rectangle", "Fill Color “Logo”"], "{rows:#?}");
+        assert_eq!(crate::menus::display_label(&app, "edit.undo", "Undo"), "Undo Fill Color “Logo”");
+        let step = |i: usize| &undo[n - 4 + i];
+        let pseudo = crate::i18n::Lang::PSEUDO;
+        let tr = |s: &str| crate::i18n::tr(pseudo, s).to_string();
+        let many = entry_name(pseudo, step(0)).expect("a pseudo row");
+        assert!(many.contains(&tr("Move")) && many.contains('2') && many != "Move 2 Objects", "{many}");
+        let kind = entry_name(pseudo, step(1)).expect("a pseudo row");
+        assert!(kind.contains(&tr("Move")) && kind.contains(&tr("Rectangle")) && kind != "Move Rectangle", "{kind}");
+        let named = entry_name(pseudo, step(3)).expect("a pseudo row");
+        assert!(named.contains(&tr("Fill Color")) && named.contains("Logo") && !named.contains(&tr("Logo")), "{named}");
+        let ja = crate::i18n::Lang::from_code("ja").expect("ja registered");
+        let move_ja = step_name(ja, "Move").expect("ja names the step");
+        let expected = crate::i18n::has(ja, SUBJECT_KIND).then(|| {
+            let kind = crate::i18n::tr(ja, "Rectangle");
+            crate::i18n::fmt(crate::i18n::tr(ja, SUBJECT_KIND), &[("step", &move_ja), ("kind", kind)])
+        });
+        assert_eq!(entry_name(ja, step(1)), expected);
+        crate::i18n::set_current(ja);
+        let shown_ja = shown(step(1));
+        crate::i18n::set_current(crate::i18n::Lang::EN);
+        assert_eq!(shown_ja, expected.as_deref().unwrap_or("Move Rectangle"));
     }
 
     fn app_with_two_rectangles() -> VectorcraftApp {

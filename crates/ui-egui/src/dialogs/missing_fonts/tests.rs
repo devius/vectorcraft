@@ -163,6 +163,31 @@ fn missing_fonts_are_asked_about_after_the_missing_links() {
     assert!(!is_open::<MissingFontsDialog>(&app));
 }
 
+/// A PDF whose text opened as type says that it can open with its text as outlines, and where the
+/// Import PDF Text As preference is (`pdfOutlines`); a VectorCraft document does not.
+#[test]
+fn a_pdf_with_editable_text_points_to_the_pdf_text_preference() {
+    use vectorcraft_testkit::pdf::{PdfPage, first_extra, pdf_with};
+    let root = folder("pdf-outlines");
+    let mut app = app_for(&root);
+    let font = format!("/Font << /F1 {} 0 R >>", first_extra(1));
+    let page = PdfPage { resources: font, ..PdfPage::new(100.0, 100.0, "BT /F1 20 Tf 1 0 0 1 10 40 Tm (AB) Tj ET") };
+    let pdf = root.join("text.pdf");
+    std::fs::write(&pdf, pdf_with(&[page], &["<< /Type /Font /Subtype /Type1 /BaseFont /NoSuchFontFamily >>"], None)).unwrap();
+    open(&mut app, &pdf);
+    pump(&mut app);
+    assert_eq!(family(&app).as_deref(), Some("No Such Font Family"));
+    assert_eq!(fields(&app).unwrap()["pdfOutlines"], true, "a PDF read with its text as type");
+    assert!(set_field(&app, "pdfOutlines", json!(false)).is_err(), "read only");
+    answer_cancel(&mut app);
+    let doc = root.join("doc.vectorcraft");
+    save_doc(&mut app, &doc, "No Such Font Family", false);
+    open(&mut app, &doc);
+    pump(&mut app);
+    assert_eq!(family(&app).as_deref(), Some("No Such Font Family"));
+    assert_eq!(fields(&app).unwrap()["pdfOutlines"], false, "a VectorCraft document");
+}
+
 #[test]
 fn the_documents_fonts_folder_is_offered_and_searched_off_the_ui_thread() {
     let root = folder("package");
@@ -193,6 +218,59 @@ fn the_documents_fonts_folder_is_offered_and_searched_off_the_ui_thread() {
     assert!(answer_ok(&mut app));
     assert!(app.ui.status.contains("isn't set here"), "{}", app.ui.status);
     assert!(is_open::<MissingFontsDialog>(&app), "a failed add keeps the dialog");
+}
+
+/// Find in Folder… closes the dialog and asks for the folder as the app does for Type › Find Font's
+/// Find in Folder…; the dialog comes back searching the folder picked.
+#[test]
+fn find_in_folder_asks_for_the_folder_and_the_dialog_comes_back_searching_it() {
+    let root = folder("pick");
+    std::fs::create_dir_all(root.join("somewhere")).unwrap();
+    let mut app = app_for(&root);
+    let picks = crate::tests::picks::scripted(&mut app);
+    let doc = root.join("doc.vectorcraft");
+    save_doc(&mut app, &doc, "No Such Font Family", false);
+    open(&mut app, &doc);
+    pump(&mut app);
+    let ctx = app.ui_ctx.clone().expect("a window context");
+    let state = host(&app, |h| h.get::<MissingFontsDialog>().map(|d| d.state.clone())).expect("the dialog is open");
+    answer_cancel(&mut app);
+    assert!(!is_open::<MissingFontsDialog>(&app));
+    settle(&mut app, Answer { act: Act::Pick, state });
+    assert_eq!(picks.requests().last().map(|r| r.kind), Some(PickKind::Folder), "the app asks for a folder");
+    assert!(!is_open::<MissingFontsDialog>(&app), "the dialog waits for the answer");
+    picks.answer(&[&root.join("somewhere").to_string_lossy()]);
+    crate::tests::picks::poll(&mut app, &ctx);
+    pump(&mut app);
+    let f = fields(&app).expect("the dialog comes back");
+    assert_eq!(f["folder"], json!(root.join("somewhere").to_string_lossy()), "searching the folder picked: {f}");
+}
+
+/// The dialog of a document that isn't the active one asks for its own folder, and searches for its
+/// own fonts.
+#[test]
+fn find_in_folder_searches_for_the_fonts_of_the_dialogs_document() {
+    let root = folder("pick-other");
+    std::fs::create_dir_all(root.join("somewhere")).unwrap();
+    let mut app = app_for(&root);
+    let picks = crate::tests::picks::scripted(&mut app);
+    let (a, b) = (root.join("a.vectorcraft"), root.join("b.vectorcraft"));
+    save_doc(&mut app, &a, "No Such Font Family", false);
+    save_doc(&mut app, &b, "Source Sans 3", false);
+    open(&mut app, &a);
+    pump(&mut app);
+    let ctx = app.ui_ctx.clone().expect("a window context");
+    let state = host(&app, |h| h.get::<MissingFontsDialog>().map(|d| d.state.clone())).expect("the dialog is open");
+    answer_cancel(&mut app);
+    open(&mut app, &b);
+    assert!(app.session.active().is_some_and(|d| d.uid != state.uid), "another document is the active one");
+    settle(&mut app, Answer { act: Act::Pick, state: state.clone() });
+    assert_eq!(picks.requests().last().map(|r| r.kind), Some(PickKind::Folder), "the app asks for a folder");
+    picks.answer(&[&root.join("somewhere").to_string_lossy()]);
+    crate::tests::picks::poll(&mut app, &ctx);
+    pump(&mut app);
+    let back = host(&app, |h| h.get::<MissingFontsDialog>().map(|d| d.state.uid));
+    assert_eq!(back, Some(state.uid), "the dialog of the document it was for comes back");
 }
 
 /// Find Fonts opens Type › Find Font on the first missing font, to replace it, and the Missing
@@ -392,6 +470,40 @@ fn reopening_an_open_document_does_not_ask_about_its_fonts_again() {
     assert!(!is_open::<MissingFontsDialog>(&app));
 }
 
+/// The frame after an open checks whether a Missing Fonts dialog waits (before a file that finished
+/// opening may come to the front) and then opens it: the document's missing fonts are worked out
+/// once for both.
+#[test]
+fn the_frame_after_an_open_works_out_the_missing_fonts_once() {
+    let root = folder("once");
+    let mut app = app_for(&root);
+    let doc = root.join("doc.vectorcraft");
+    save_doc(&mut app, &doc, "No Such Font Family", false);
+    open(&mut app, &doc);
+    ROW_SCANS.set(0);
+    assert!(!crate::opening::may_switch(&mut app), "the dialog waits for the pump");
+    pump(&mut app);
+    assert_eq!(family(&app).as_deref(), Some("No Such Font Family"));
+    assert_eq!(ROW_SCANS.get(), 1, "one look at the document's fonts");
+    assert!(app.canvas.missing_fonts.is_empty(), "the rows go once the dialog opens");
+}
+
+/// A document changed while its dialog waits lists the fonts of its new content.
+#[test]
+fn a_document_changed_while_its_dialog_waits_lists_its_new_fonts() {
+    let root = folder("changed");
+    let mut app = app_for(&root);
+    let doc = root.join("doc.vectorcraft");
+    save_doc(&mut app, &doc, "Alpha Missing Family", false);
+    open(&mut app, &doc);
+    assert!(!crate::opening::may_switch(&mut app));
+    app.run("text.create", json!({"x": 10, "y": 80, "text": "More", "font": "Beta Missing Family"})).unwrap();
+    pump(&mut app);
+    let fonts = fields(&app).expect("the dialog is open")["fonts"].clone();
+    let families: Vec<_> = fonts.as_array().unwrap().iter().map(|f| f["family"].as_str().unwrap_or_default()).collect();
+    assert_eq!(families, ["Alpha Missing Family", "Beta Missing Family"]);
+}
+
 /// A placed document that Links › Edit Original opens asks about its fonts, as File › Open does.
 #[test]
 fn edit_original_asks_about_the_placed_documents_fonts() {
@@ -436,4 +548,51 @@ fn the_web_says_how_many_fonts_are_missing() {
     app.ui.status = "Opened with 1 note: fonts".into();
     after_open_for(&mut app, &json!({"warnings": ["fonts"]}), true);
     assert_eq!(app.ui.status, "Opened with 1 note: fonts");
+}
+
+/// The folder continuation belongs to the current open, including cancellation and picker errors.
+#[test]
+fn files_picked_together_wait_for_the_font_folder_answer() {
+    for outcome in ["folder", "cancel", "failure"] {
+        let root = folder(&format!("batch-{outcome}"));
+        std::fs::create_dir_all(root.join("fonts")).unwrap();
+        let mut app = app_for(&root);
+        let picks = crate::tests::picks::scripted(&mut app);
+        let doc = root.join("doc.vectorcraft");
+        save_doc(&mut app, &doc, "No Such Font Family", false);
+        open(&mut app, &doc);
+        pump(&mut app);
+        let ctx = app.ui_ctx.clone().unwrap();
+        let state = host(&app, |h| h.get::<MissingFontsDialog>().unwrap().state.clone());
+        let mut drawing = vectorcraft_doc::Document::new(120.0, 80.0);
+        drawing.title = "Later picked drawing".into();
+        let later = vectorcraft_format::save(&drawing, false);
+        crate::opening::queue(&mut app, [("later.vectorcraft".into(), Some(later))]);
+        assert_eq!(app.opening.queued.len(), 1, "the font question holds the later file");
+        answer_cancel(&mut app);
+        settle(&mut app, Answer { act: Act::Pick, state });
+        crate::opening::poll(&mut app);
+        assert_eq!(app.opening.queued.len(), 1, "the folder picker still belongs to the first file");
+        match outcome {
+            "folder" => picks.answer(&[&root.join("fonts").to_string_lossy()]),
+            "cancel" => picks.cancel(),
+            _ => picks.fail("folder picker failed"),
+        }
+        crate::file_asks::poll(&mut app);
+        if outcome == "folder" {
+            assert!(is_open::<MissingFontsDialog>(&app), "the selected folder reopens Missing Fonts");
+            crate::opening::poll(&mut app);
+            assert_eq!(app.opening.queued.len(), 1, "the reopened question owns the wait");
+            let id = host(&app, |h| h.open_dialogs().last().unwrap().id);
+            host(&app, |h| assert!(h.cancel_by_id(&ctx, id)));
+            crate::opening::poll(&mut app);
+            assert_eq!(app.opening.queued.len(), 1, "the reopened question's answer must be consumed");
+            pump(&mut app);
+        } else if outcome == "failure" {
+            assert!(app.ui.status.contains("folder picker failed"), "{}", app.ui.status);
+        }
+        crate::opening::poll(&mut app);
+        assert!(app.opening.queued.is_empty(), "the answer releases the batch");
+        assert_eq!(app.session.doc().unwrap().title(), "Later picked drawing");
+    }
 }

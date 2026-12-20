@@ -1,10 +1,11 @@
 //! Dimension Tool Options, the tool's control strip, and the Properties panel's Dimension section.
 //! Dialog values are drafts until Save, which sets the style of new dimensions.
 use crate::chrome::rank;
-use crate::edits::{EditPath, apply_edits};
+use crate::edits::apply_number;
 use crate::font_menu::{picker_settings, store_picker_settings};
 use crate::panels::{live_run, stroke};
 use crate::{VectorcraftApp, i18n};
+use craft::behavior::Proposal;
 use craft::color_ui::ui::{ColorPickerDialog, ColorPickerResult};
 use craft::font_manager::picker::{FontFilters, FontPicker, FontPickerSettings};
 use craft::theme::variant::Tone;
@@ -12,18 +13,20 @@ use craft::theme::{Rgba, Srgba};
 use craft::ui::buttons::Button;
 use craft::ui::choice::{Checkbox, Segmented, Swatch};
 use craft::ui::contract::overlay::{Dismiss, Outside};
-use craft::ui::contract::{Bind, EditResponse, Entry, FieldLabelRole, Overlay, Props as _, Show as _, ShowContainer as _, SideLabel};
+use craft::ui::contract::{
+    Bind, EditResponse, Entry, FieldLabelRole, LeastWidth, Overlay, POPOVER_PAD, Props as _, Show as _, ShowContainer as _, SideLabel, pad_of,
+};
 use craft::ui::dialog::{
     DialogId, DialogResult, DialogStack, FieldRefusal, HeldAnswer, HeldOk, StackDialog, dialog_id, serde_fields, set_serde_field,
 };
 use craft::ui::display::{Divider, Shade, Text};
 use craft::ui::form::Field;
-use craft::ui::layout_components::Row;
+use craft::ui::layout_components::{Row, Stack};
 use craft::ui::notices::{Notice, NoticeLayout};
 use craft::ui::patterns::form_dialogs::{FormCx, FormDialog, FormOutput, HostRequests, ResetFooter, ResetPick};
 use craft::ui::pickers::Select;
 use craft::ui::popover::Popover;
-use craft::ui::runtime::env::Label;
+use craft::ui::runtime::env::{Env, Label};
 use craft::ui::runtime::measure;
 use craft::ui::runtime::overlay::CloseReason;
 use craft::ui::runtime::requests::{ColorRequest, HostAnswer};
@@ -84,6 +87,12 @@ const ALIGNMENTS: Choices = &[("left", "Left"), ("center", "Center"), ("right", 
 const SCALES: [&str; 11] = ["1:1", "1:2", "1:5", "1:10", "1:20", "1:50", "1:100", "1:200", "2:1", "5:1", "10:1"];
 /// The kinds of dimension the strip switches between: (`mode` value, label).
 const MODES: [(&str, &str); 3] = [("linear", "Linear"), ("angular", "Angular"), ("radial", "Radial")];
+/// The floating strip's hint for each kind of dimension: linear, angular, radial.
+const HINTS: [&str; 3] = [
+    "Drag out from a segment, or click two points, then click to place.",
+    "Drag out from a corner, or click two straight lines, then click to place.",
+    "Drag out from a circle or arc for its radius, inwards for its diameter.",
+];
 /// Where the floating strip sits from the canvas corner.
 const STRIP_OFFSET: egui::Vec2 = egui::vec2(24.0, 24.0);
 
@@ -143,13 +152,15 @@ struct Edited {
     pick: Option<ColorRequest>,
 }
 
-/// The Properties section's colour picker: the dialog it opened, the colour it answers for and the dimension it edits.
+/// The Properties section's colour picker and the swatch, document and dimension it edits.
 #[derive(Clone, Debug)]
 pub(crate) struct Pick {
     /// The open colour picker.
     pub id: DialogId,
     /// The key of the swatch that asked.
     pub key: String,
+    /// The document and loaded contents that contain the dimension.
+    pub document: (u64, u64),
     /// The dimension the colour goes to.
     pub target: NodeId,
 }
@@ -340,8 +351,16 @@ pub(crate) fn pump(app: &mut VectorcraftApp, _: &egui::Context) {
     let Some(pick) = app.object_dialogs.dimension.clone() else { return };
     let Some(finished) = dialogs.with(|host| host.take_by_id::<ColorPickerDialog>(pick.id)) else { return };
     app.object_dialogs.dimension = None;
-    if let Some(ColorPickerResult { picked, .. }) = finished.ok()
-        && let Some(mut o) = options_of(app, pick.target)
+    let Some(ColorPickerResult { picked, .. }) = finished.ok() else { return };
+    let Some(source) = app.session.active().filter(|st| st.uid == pick.document.0) else {
+        app.status("The active document changed while the Color Picker was open");
+        return;
+    };
+    if source.reverts != pick.document.1 {
+        app.status(tl!("The document was reverted. Reopen this dialog to continue."));
+        return;
+    }
+    if let Some(mut o) = options_of(app, pick.target)
         && set_color(&mut o, &pick.key, picked.color)
     {
         update(app, pick.target.0, &o);
@@ -447,7 +466,8 @@ fn choose<T: Serialize + DeserializeOwned>(ui: &mut Ui, label: &'static str, cho
     let entries: Vec<Entry<String>> = choices.iter().map(|&(value, name)| Entry::new(value.to_owned(), tl!(name).to_owned())).collect();
     let current = serde_json::to_value(&*slot).ok().and_then(|v| v.as_str().map(str::to_owned)).unwrap_or_default();
     let mut picked = None;
-    Field::new(tl!(label)).show(ui, |ui, _| picked = Select::new(tl!(label), Bind::given(current.clone()), &entries).show(ui).value().cloned());
+    Field::new(tl!(label))
+        .show(ui, |ui, _| picked = Select::new(tl!(label), Bind::given(current.clone()), &entries).show(ui).events.committed().cloned());
     match picked.and_then(|name| serde_json::from_value(Value::String(name)).ok()) {
         Some(value) => {
             *slot = value;
@@ -458,7 +478,7 @@ fn choose<T: Serialize + DeserializeOwned>(ui: &mut Ui, label: &'static str, cho
 }
 
 fn check_row(ui: &mut Ui, label: &'static str, value: &mut bool) -> bool {
-    let picked = Checkbox::new(Bind::given(*value)).label(tl!(label)).show(ui).value().copied();
+    let picked = Checkbox::new(Bind::given(*value)).label(tl!(label)).show(ui).events.committed().copied();
     if let Some(on) = picked {
         *value = on;
     }
@@ -477,7 +497,7 @@ fn number_row(ui: &mut Ui, o: &mut DimensionOptions, e: &mut Edited, num: Num) {
         edit = Some(field.show(ui).edit);
     });
     if let Some(edit) = edit {
-        if let Some(Some(v)) = edit.value().copied() {
+        if let Some(Some(v)) = edit.events.landed().copied() {
             *(num.slot)(o) = v;
         }
         e.numbers.push((num.slot, edit));
@@ -501,7 +521,7 @@ fn precision_row(ui: &mut Ui, o: &mut DimensionOptions, e: &mut Edited) {
     let entries: Vec<Entry<usize>> = (0..=6).map(|n| Entry::new(n, n.to_string())).collect();
     let mut picked = None;
     Field::new(tl!("Precision"))
-        .show(ui, |ui, _| picked = Select::new(tl!("Precision"), Bind::given(o.precision), &entries).show(ui).value().copied());
+        .show(ui, |ui, _| picked = Select::new(tl!("Precision"), Bind::given(o.precision), &entries).show(ui).events.committed().copied());
     if let Some(precision) = picked {
         o.precision = precision;
         e.set = true;
@@ -516,7 +536,7 @@ fn scale_row(ui: &mut Ui, o: &mut DimensionOptions) {
             TextField::new(tl!("Scale"), Bind::bound(&mut o.scale)).show(ui);
         });
         if let Some(scale) =
-            Select::new(tl!("Scale Presets"), Bind::given(o.scale.clone()), &presets).placeholder(tl!("Presets")).show(ui).value().cloned()
+            Select::new(tl!("Scale Presets"), Bind::given(o.scale.clone()), &presets).placeholder(tl!("Presets")).show(ui).events.committed().cloned()
         {
             o.scale = scale;
         }
@@ -559,7 +579,8 @@ fn arrow_style_row(ui: &mut Ui, o: &mut DimensionOptions, e: &mut Edited) {
                 }
             })
             .show(ui)
-            .value()
+            .events
+            .committed()
             .copied();
     });
     if let Some(ch) = picked.flatten().and_then(|at| choices.get(at)) {
@@ -587,7 +608,7 @@ fn font_rows(ui: &mut Ui, o: &mut DimensionOptions, font: &mut FontPickerSetting
     let styles = FontDb::global().styles(&o.font_family);
     let entries: Vec<Entry<String>> = styles.iter().map(|style| Entry::new(style.clone(), style.clone())).collect();
     Field::new(tl!("Font Style")).show(ui, |ui, _| {
-        if let Some(style) = Select::new(tl!("Font Style"), Bind::given(o.font_style.clone()), &entries).show(ui).value().cloned() {
+        if let Some(style) = Select::new(tl!("Font Style"), Bind::given(o.font_style.clone()), &entries).show(ui).events.committed().cloned() {
             o.font_style = style;
         }
     });
@@ -613,7 +634,7 @@ fn text_rows(ui: &mut Ui, o: &mut DimensionOptions, e: &mut Edited, full: bool) 
 fn mode_control(app: &mut VectorcraftApp, ui: &mut Ui) {
     let mode = app.session.tool_options()["mode"].as_str().unwrap_or("linear").to_owned();
     let entries: Vec<Entry<String>> = MODES.iter().map(|&(id, label)| Entry::new(id.to_owned(), tl!(label).to_owned())).collect();
-    if let Some(picked) = Segmented::new(tl!("Dimension Type"), Bind::given(mode), &entries).show(ui).value().cloned()
+    if let Some(picked) = Segmented::new(tl!("Dimension Type"), Bind::given(mode), &entries).show(ui).events.committed().cloned()
         && let Err(e) = select_mode(app, &picked)
     {
         app.ui.status = e;
@@ -650,23 +671,46 @@ pub fn floating(app: &mut VectorcraftApp, ui: &mut Ui, area: Rect) {
     if app.session.tool_id() != "dimension" || app.any_dialog_open() {
         return;
     }
+    let across = (area.width() - STRIP_OFFSET.x).floor().clamp(0.0, f32::from(u16::MAX)) as u16;
     Popover::new(tl!("Dimension Tool"), Bind::given(true))
         .overlay(|_| Overlay::floating().modeless().bounds(area).placed_at(area.min + STRIP_OFFSET))
+        .max_width(LeastWidth::Points(across))
         .dismiss(Dismiss::new().outside(Outside::Keep))
         .escape(false)
         .show(ui, |ui, _| {
             Text::new(tl!("Dimension Tool")).show(ui);
-            Row::new().show(ui, |ui, _| {
+            let window = Rect::from_min_size(ui.max_rect().min, ui.ctx().content_rect().size());
+            let room = ui.new_child(egui::UiBuilder::new().max_rect(window).sizing_pass().invisible());
+            let padding = 2.0 * pad_of(&Env::of(ui).tokens, POPOVER_PAD);
+            let available = (area.width() - STRIP_OFFSET.x - padding).max(0.0);
+            let mut controls = |ui: &mut Ui| {
                 mode_control(app, ui);
                 options_button(app, ui);
-            });
-            let hint = match app.session.tool_options()["mode"].as_str().unwrap_or("linear") {
-                "angular" => "Drag out from a corner, or click two straight lines, then click to place.",
-                "radial" | "radius" | "diameter" => "Drag out from a circle or arc for its radius, inwards for its diameter.",
-                _ => "Drag out from a segment, or click two points, then click to place.",
             };
-            Text::new(tl!(hint)).role(TypeRole::Caption).shade(Shade::Faint).show(ui);
+            let controls_width = Row::new().measure_in(&room, Proposal::Ideal, |ui, _| controls(ui)).x;
+            if controls_width > available {
+                Stack::new().show(ui, |ui, _| controls(ui));
+            } else {
+                Row::new().show(ui, |ui, _| controls(ui));
+            }
+            let hint = match app.session.tool_options()["mode"].as_str().unwrap_or("linear") {
+                "angular" => HINTS[1],
+                "radial" | "radius" | "diameter" => HINTS[2],
+                _ => HINTS[0],
+            };
+            // The hint line is as wide as the widest of the three unwrapped hints, measured in an invisible room as large
+            // as the window, and at most the room the canvas leaves, where a longer hint wraps.
+            let widest = HINTS.iter().map(|h| hint_text(h).measure_in(&room, Proposal::Ideal).x).fold(0.0, f32::max);
+            let width = LeastWidth::Points(widest.ceil().min(available.floor()).min(f32::from(u16::MAX)) as u16);
+            Stack::new().width(width).show(ui, |ui, _| {
+                hint_text(hint).show(ui);
+            });
         });
+}
+
+/// The floating strip's `hint` line.
+fn hint_text(hint: &'static str) -> Text {
+    Text::new(tl!(hint)).role(TypeRole::Caption).shade(Shade::Faint)
 }
 
 /// The style of the dimension `id`, if it is one.
@@ -702,10 +746,7 @@ pub fn properties_section(app: &mut VectorcraftApp, ui: &mut Ui) {
     }
     // A scrub or a wheel run is one undo step: the whole style runs with the number it edits.
     for (slot, response) in &edited.numbers {
-        // PLAN: the sheet names `EditPath::Preview { label, cmd }`; widgets-w13's `EditPath::Preview` has no fields, so
-        // the closure names the command through `live_run`.
-        apply_edits(app, response, EditPath::Preview, |app, value: &Option<f64>, live| {
-            let Some(value) = *value else { return };
+        apply_number(app, response, |app, value, live| {
             let mut style = o.clone();
             *slot(&mut style) = value;
             match read(&style) {
@@ -715,12 +756,13 @@ pub fn properties_section(app: &mut VectorcraftApp, ui: &mut Ui) {
         });
     }
     if let Some(request) = edited.pick
+        && let Some(document) = app.session.active().map(|st| (st.uid, st.reverts))
         && let Some(dialogs) = app.dialogs()
     {
         let key = request.key.clone();
         let picker = ColorPickerDialog::from_request(request).swatch_view(super::color_picker::swatch_view(app));
         let picker = dialogs.with(|host| host.open(picker));
-        app.object_dialogs.dimension = Some(Pick { id: picker, key, target: NodeId(id) });
+        app.object_dialogs.dimension = Some(Pick { id: picker, key, document, target: NodeId(id) });
     }
     Row::new().show(ui, |ui, _| {
         if Button::new(tl!("Apply to All")).show(ui).clicked()
@@ -773,6 +815,177 @@ mod tests {
 
     fn saved_style(app: &Rc<RefCell<VectorcraftApp>>) -> DimensionOptions {
         serde_json::from_value(app.borrow().session.tool_options_of("dimension")["style"].clone()).unwrap()
+    }
+
+    #[test]
+    fn canceled_tool_options_controls_do_not_leak_into_the_saved_style() {
+        use crate::tests::panel_harness::Panel;
+        use craft::ui::contract::Role;
+
+        fn draw(app: &mut VectorcraftApp, ui: &mut Ui) {
+            if let Some(dialogs) = app.dialogs() {
+                dialogs.with(|host| host.run(ui));
+            }
+            super::super::host::pump(app, ui.ctx());
+        }
+
+        for (commit, save) in [(false, true), (true, true), (true, false)] {
+            let mut app = crate::testing::windowed(VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default()));
+            app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
+            let initial = DimensionOptions::default();
+            app.run("tool.setOption", json!({"tool": "dimension", "values": {"style": initial}})).unwrap();
+            let original = app.session.active().unwrap().doc.clone();
+            let undo = app.session.active().unwrap().history.undo.len();
+            let mut panel = Panel::new(app, draw);
+            panel.room(egui::vec2(1000.0, 1400.0));
+            open(&mut panel.app()).unwrap();
+            panel.frame();
+            for name in ["Units", "Precision", "Scale Presets", "Arrow Style"] {
+                panel.click_role(name, Role::COMBO_BOX);
+                panel.key(egui::Key::ArrowDown, egui::Modifiers::NONE);
+                panel.key(if commit { egui::Key::Enter } else { egui::Key::Escape }, egui::Modifiers::NONE);
+            }
+            let mut expected = initial.clone();
+            if commit {
+                panel.click_role("Line Weight", Role::SPIN_BUTTON);
+                panel.key(egui::Key::A, egui::Modifiers::COMMAND);
+                panel.type_text("2");
+                panel.key(egui::Key::Tab, egui::Modifiers::NONE);
+                expected.units = serde_json::from_value(json!("pc")).unwrap();
+                expected.precision = 3;
+                expected.scale = "1:2".into();
+                expected.arrow_style = ArrowStyle::Open;
+                expected.line_weight = 2.0;
+            }
+            assert_eq!(panel.app().dialogs().unwrap().with(|host| host.get::<DimensionDialog>().unwrap().draft.clone()), expected);
+            panel.click(if save { "Save" } else { "Cancel" });
+            panel.frame();
+            assert!(!panel.app().dialogs().unwrap().with(|host| host.is_open::<DimensionDialog>()));
+            let style: DimensionOptions = serde_json::from_value(panel.app().session.tool_options_of("dimension")["style"].clone()).unwrap();
+            assert_eq!(style, if save { expected } else { initial });
+            assert_eq!(panel.app().session.active().unwrap().doc, original);
+            assert_eq!(panel.app().session.active().unwrap().history.undo.len(), undo);
+        }
+    }
+
+    #[test]
+    fn canceled_properties_choices_preserve_the_dimension_and_undo_history() {
+        use crate::tests::panel_harness::Panel;
+        use craft::ui::contract::Role;
+
+        for name in ["Units", "Precision", "Arrow Style"] {
+            let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+            app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
+            let id = app.run("dimension.create", json!({"a": [0, 0], "b": [72, 0]})).unwrap()["id"].as_u64().unwrap();
+            app.run("select.set", json!({"ids": [id]})).unwrap();
+            let original = app.session.active().unwrap().doc.clone();
+            let revision = app.session.active().unwrap().revision;
+            let undo = app.session.active().unwrap().history.undo.len();
+            let mut panel = Panel::new(app, properties_section);
+            panel.room(egui::vec2(600.0, 1000.0));
+            panel.click_role(name, Role::COMBO_BOX);
+            panel.key(egui::Key::ArrowDown, egui::Modifiers::NONE);
+            panel.key(egui::Key::Escape, egui::Modifiers::NONE);
+            {
+                let app = panel.app();
+                let state = app.session.active().unwrap();
+                assert_eq!(state.doc, original);
+                assert_eq!(state.revision, revision);
+                assert_eq!(state.history.undo.len(), undo);
+            }
+            panel.click_role(name, Role::COMBO_BOX);
+            panel.key(egui::Key::ArrowDown, egui::Modifiers::NONE);
+            panel.key(egui::Key::Enter, egui::Modifiers::NONE);
+            assert_ne!(panel.app().session.active().unwrap().doc, original, "an accepted {name} choice changes the dimension");
+            assert_eq!(panel.app().session.active().unwrap().history.undo.len(), undo + 1);
+            panel.app().run("edit.undo", json!({})).unwrap();
+            assert_eq!(panel.app().session.active().unwrap().doc, original);
+        }
+    }
+
+    #[test]
+    fn dimension_properties_picker_keeps_its_source_document() {
+        use crate::tests::panel_harness::Panel;
+
+        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+        let mut add_dimension = |line_color: [u8; 3]| {
+            app.run("file.new", json!({"width":200,"height":200})).unwrap();
+            let created = app.run("dimension.create", json!({"a":[0,0],"b":[72,0],"options":{"lineColor":line_color}})).unwrap();
+            let id = created["id"].as_u64().unwrap();
+            app.run("select.set", json!({"ids":[id]})).unwrap();
+            NodeId(id)
+        };
+        let source = add_dimension([17, 34, 51]);
+        let other = add_dimension([51, 34, 17]);
+        assert_eq!(source, other, "each drawing allocates its own object ids");
+        app.run("document.activate", json!({"index":0})).unwrap();
+
+        let mut panel = Panel::new(app, properties_section);
+        let ctx = panel.ctx().clone();
+        let host = WindowDialogs::of(&ctx, &WindowKey::main());
+        panel.click("Line Color");
+        let picker = panel.app().object_dialogs.dimension.as_ref().unwrap().id;
+        host.with(|h| h.set_json_field(&ctx, picker, "color", json!("#123456"))).unwrap();
+        panel.app().run("document.activate", json!({"index":1})).unwrap();
+        assert!(host.with(|h| h.confirm_by_id(&ctx, picker)));
+        pump(&mut panel.app(), &ctx);
+        assert_eq!(options_of(&panel.app(), other).unwrap().line_color, [51, 34, 17]);
+
+        panel.app().run("document.activate", json!({"index":0})).unwrap();
+        assert_eq!(options_of(&panel.app(), source).unwrap().line_color, [17, 34, 51]);
+        panel.click("Line Color");
+        let picker = panel.app().object_dialogs.dimension.as_ref().unwrap().id;
+        host.with(|h| h.set_json_field(&ctx, picker, "color", json!("#123456"))).unwrap();
+        assert!(host.with(|h| h.confirm_by_id(&ctx, picker)));
+        pump(&mut panel.app(), &ctx);
+        assert_eq!(options_of(&panel.app(), source).unwrap().line_color, [18, 52, 86]);
+        panel.app().run("edit.undo", json!({})).unwrap();
+        assert_eq!(options_of(&panel.app(), source).unwrap().line_color, [17, 34, 51]);
+    }
+
+    #[test]
+    fn dimension_properties_picker_cannot_edit_a_dimension_restored_by_file_revert() {
+        use crate::tests::panel_harness::Panel;
+
+        let dir = vectorcraft_testkit::TempDir::new("dimension-color-revert");
+        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+        app.services.read = Some(Box::new(|path| std::fs::read(path).map_err(|e| e.to_string())));
+        app.services.write = Some(Box::new(|path, bytes| std::fs::write(path, bytes).map_err(|e| e.to_string())));
+        app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
+        let made = app.run("dimension.create", json!({"a": [0, 0], "b": [72, 0], "options": {"lineColor": [17, 34, 51]}})).unwrap();
+        let dimension = NodeId(made["id"].as_u64().unwrap());
+        app.run("file.saveAs", json!({"path": dir.join("Dimension.vectorcraft")})).unwrap();
+        app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 20, "height": 20})).unwrap();
+        app.run("select.set", json!({"ids": [dimension.0]})).unwrap();
+        let state = app.session.active().unwrap();
+        let opening = (state.uid, state.reverts);
+        let mut panel = Panel::new(app, properties_section);
+        let ctx = panel.ctx().clone();
+        let host = WindowDialogs::of(&ctx, &WindowKey::main());
+        let choose = |panel: &mut Panel| {
+            panel.click("Line Color");
+            let id = panel.app().object_dialogs.dimension.as_ref().unwrap().id;
+            host.with(|h| h.set_json_field(&ctx, id, "color", json!("#123456"))).unwrap();
+            id
+        };
+        let stale = choose(&mut panel);
+        panel.app().run("file.revert", json!({"confirmed": true})).unwrap();
+        let (drawing, undo) = {
+            let app = panel.app();
+            let state = app.session.active().unwrap();
+            ((state.uid, state.reverts), state.history.undo.len())
+        };
+        assert_eq!(drawing, (opening.0, opening.1 + 1));
+        assert!(host.with(|h| h.confirm_by_id(&ctx, stale)));
+        pump(&mut panel.app(), &ctx);
+        assert_eq!(options_of(&panel.app(), dimension).unwrap().line_color, [17, 34, 51]);
+        assert_eq!(panel.app().session.active().unwrap().history.undo.len(), undo);
+
+        panel.app().run("select.set", json!({"ids": [dimension.0]})).unwrap();
+        let fresh = choose(&mut panel);
+        assert!(host.with(|h| h.confirm_by_id(&ctx, fresh)));
+        pump(&mut panel.app(), &ctx);
+        assert_eq!(options_of(&panel.app(), dimension).unwrap().line_color, [18, 52, 86]);
     }
 
     /// The Arrow Style rule of `ui.dialog.set` and the saved style: a head clears with `arrowStyle`, a built-in head
@@ -841,5 +1054,110 @@ mod tests {
         let drawn: Vec<_> = choices.iter().map(|c| format!("{:?}", c.drawn())).collect();
         assert_eq!(drawn.iter().collect::<std::collections::HashSet<_>>().len(), drawn.len(), "{drawn:?}");
         assert!(choices[4..].iter().all(|c| c.style == ArrowStyle::Filled && c.head.is_some()));
+    }
+
+    /// The strip's frame and hint lines for each kind of dimension on `area`.
+    fn strip_frames(area: Rect) -> Vec<(&'static str, Rect, Vec<Rect>)> {
+        use crate::tests::panel_harness::Panel;
+        use craft::ui::contract::Role;
+
+        crate::i18n::set_current(crate::i18n::Lang::EN);
+        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+        app.run("tool.select", json!({"tool":"dimension"})).unwrap();
+        let mut panel = Panel::showing(app, move |app, ui| floating(app, ui, area));
+        panel.room(egui::vec2(1200.0, 800.0));
+        let mut frames = Vec::new();
+        for (mode, hint) in [("linear", HINTS[0]), ("angular", HINTS[1]), ("radial", HINTS[2])] {
+            panel.app().run("tool.setOption", json!({"tool":"dimension","values":{"mode":mode}})).unwrap();
+            panel.frame();
+            panel.frame();
+            let lines = panel.texts().into_iter().filter(|(text, _)| hint.contains(text.as_str()) && text.len() > 1).map(|(_, r)| r).collect();
+            frames.push((mode, panel.rect_role("Dimension Tool", Role::DIALOG), lines));
+        }
+        frames
+    }
+
+    #[test]
+    fn a_narrow_dimension_strip_wraps_the_options_button_and_keeps_it_usable() {
+        use crate::tests::panel_harness::Panel;
+        use craft::ui::contract::Role;
+        use std::cell::Cell;
+
+        crate::i18n::set_current(crate::i18n::Lang::EN);
+        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+        app.run("tool.select", json!({"tool": "dimension"})).unwrap();
+        let wide = Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(800.0, 500.0));
+        let area = Rc::new(Cell::new(wide));
+        let seen = Rc::clone(&area);
+        let mut panel = Panel::showing(app, move |app, ui| floating(app, ui, seen.get()));
+        panel.frame();
+        let mode = |panel: &Panel| panel.rect("Linear").union(panel.rect("Radial"));
+        let modes = mode(&panel);
+        let options = panel.rect("Tool Options…");
+        assert!(modes.center().y == options.center().y, "the controls share the wide row");
+        let both = modes.union(options).width();
+        let one = modes.width().max(options.width());
+        let padding = (modes.left() - panel.rect_role("Dimension Tool", Role::DIALOG).left()) * 2.0;
+        let enough_for_one = STRIP_OFFSET.x + padding + one;
+        let enough_for_both = padding + both;
+        assert!(enough_for_one < enough_for_both, "the fixture has room to exercise wrapping");
+        let narrow = Rect::from_min_size(wide.min, egui::vec2(enough_for_one.midpoint(enough_for_both), wide.height()));
+        area.set(narrow);
+        panel.frame();
+        panel.frame();
+
+        let modes = mode(&panel);
+        let options = panel.rect("Tool Options…");
+        assert!(narrow.contains_rect(modes), "the chooser fits its canvas: {modes:?} in {narrow:?}");
+        assert!(narrow.contains_rect(options), "the options button fits its canvas: {options:?} in {narrow:?}");
+        assert!(options.top() >= modes.bottom(), "the options button wraps below the chooser: {options:?}, {modes:?}");
+        panel.click("Tool Options…");
+        assert!(panel.app().any_dialog_open(), "the wrapped button still opens the options");
+    }
+
+    /// The floating strip keeps its size when the kind of dimension changes its hint.
+    #[test]
+    fn floating_strip_keeps_its_size_across_kinds() {
+        let area = Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1200.0, 800.0));
+        let frames = strip_frames(area);
+        let (_, first, _) = &frames[0];
+        for (mode, frame, lines) in &frames {
+            assert!(!lines.is_empty(), "{mode} shows its hint");
+            assert_eq!(frame.size(), first.size(), "{mode}: the strip keeps the size it has for linear ({frames:?})");
+        }
+    }
+
+    /// The strip keeps its size on a canvas with just enough room for the widest hint.
+    #[test]
+    fn floating_strip_keeps_its_size_on_narrow_canvases() {
+        let area = Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1200.0, 800.0));
+        let wide = strip_frames(area);
+        let mut narrow = area;
+        narrow.max.x = STRIP_OFFSET.x + wide[0].1.width().ceil();
+        for (mode, frame, lines) in strip_frames(narrow) {
+            assert!(!lines.is_empty(), "{mode} shows its hint");
+            assert_eq!(frame.size(), wide[0].1.size(), "{mode} keeps the strip size on a narrow canvas");
+        }
+    }
+
+    /// On a canvas too narrow for the widest hint, the linear strip still fits inside the canvas.
+    #[test]
+    fn floating_linear_strip_fits_canvas_narrower_than_widest_hint() {
+        let area = Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1200.0, 800.0));
+        let wide = strip_frames(area);
+        let linear_hint = wide[0].2[0].width();
+        let widest_hint = wide.iter().flat_map(|(_, _, lines)| lines).map(Rect::width).fold(0.0, f32::max);
+        assert!(linear_hint < widest_hint);
+        let available = wide[0].1.width() - (widest_hint - linear_hint) / 2.0;
+        let mut narrow = area;
+        narrow.max.x = STRIP_OFFSET.x + available;
+        let frames = strip_frames(narrow);
+        let (_, first, _) = &frames[0];
+        for (mode, frame, lines) in &frames {
+            assert!(!lines.is_empty(), "{mode} shows its hint");
+            assert!(frame.width() <= available && narrow.contains_rect(*frame), "the {mode} strip {frame:?} fits inside {narrow:?}");
+            assert_eq!(frame.min.x, first.min.x, "{mode} keeps the left edge of the linear strip");
+            assert_eq!(frame.max.x, first.max.x, "{mode} keeps the right edge of the linear strip");
+        }
     }
 }

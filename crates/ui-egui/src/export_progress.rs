@@ -1,7 +1,8 @@
 //! The progress window of the work that runs in the background: a Background Export (artboard by
 //! artboard, file by file for Export for Screens, as a share for an exporter plug-in that reports
 //! its progress, busy for one artboard and for formats made in one go), a Background Save, a
-//! heavy plug-in filter, an Image Trace, a file being opened and a file being read for Place. Each
+//! heavy plug-in filter, an Image Trace, a file being opened, a file being read for Place and
+//! Retype's search of the installed fonts. Each
 //! job table answers [`Shown`] for its first job the window shows; [`show`] draws the first
 //! table's window once its job has run [`DELAY`], with Cancel and, where the job can go on without
 //! it, Continue in Background.
@@ -11,6 +12,7 @@
 
 use std::time::Duration;
 
+use craft::ui::contract::{Politeness, announce};
 use craft::ui::dialog::{JobAnswer, JobProgress};
 use serde_json::json;
 
@@ -18,6 +20,9 @@ use crate::VectorcraftApp;
 
 /// Seconds a job runs before the window opens.
 pub const DELAY: f64 = 0.4;
+
+/// Seconds between count announcements so the live region reads one count at a time.
+const COUNT_ANNOUNCE_EVERY: f64 = 1.0;
 
 /// What a job table shows of its first job in the progress window.
 pub(crate) struct Shown {
@@ -47,12 +52,13 @@ pub(crate) fn now(app: &VectorcraftApp) -> f64 {
 
 /// The window of the first table that has a job it shows. Opening and placing wait for the tables
 /// before them, as the windows never showed together.
-fn first(app: &VectorcraftApp) -> Option<Shown> {
+fn first(app: &mut VectorcraftApp) -> Option<Shown> {
     crate::background::shown(app)
         .or_else(|| crate::plugin_runs::shown(app))
         .or_else(|| crate::trace_runs::shown(app))
         .or_else(|| crate::opening::shown(app))
         .or_else(|| crate::placing::shown(app))
+        .or_else(|| crate::retype_runs::shown(app))
 }
 
 /// Draws the progress window of the first job that has one, once it has run [`DELAY`] seconds and
@@ -65,10 +71,13 @@ pub(crate) fn show(app: &mut VectorcraftApp, ui: &mut egui::Ui) {
         ui.ctx().request_repaint_after(Duration::from_secs_f64(DELAY - age));
         return;
     }
-    if app.any_dialog_open() {
+    // Progress is modal for input, but the window must not block itself on its next pass.
+    if app.asking_dialog_open() {
         return;
     }
-    let Shown { title, step, fraction, counts, queued, cancel, hide, .. } = shown;
+    let Shown { title, step, fraction, counts, queued, started, cancel, hide } = shown;
+    let time = ui.ctx().input(|i| i.time);
+    announce_counts(ui.ctx(), &title, started, counts.as_deref(), time);
     let mut window = JobProgress::new(title, step).fraction(fraction).can_hide(hide.is_some());
     if let Some(counts) = counts {
         window = window.counts(counts);
@@ -89,6 +98,34 @@ pub(crate) fn show(app: &mut VectorcraftApp, ui: &mut egui::Ui) {
     }
 }
 
+/// Announces the first count of a job and changed counts at most once per second.
+fn announce_counts(ctx: &egui::Context, title: &str, started: f64, counts: Option<&str>, time: f64) {
+    #[derive(Clone)]
+    struct Announcement {
+        title: String,
+        started: u64,
+        counts: String,
+        time: f64,
+    }
+
+    let Some(counts) = counts else { return };
+    let id = egui::Id::unique("vectorcraft-job-progress-counts");
+    let started = started.to_bits();
+    let due = ctx.data_mut(|d| {
+        let last = d.get_temp_mut_or_default::<Option<Announcement>>(id);
+        let due = last
+            .as_ref()
+            .is_none_or(|last| last.title != title || last.started != started || (last.counts != counts && time - last.time >= COUNT_ANNOUNCE_EVERY));
+        if due {
+            *last = Some(Announcement { title: title.to_string(), started, counts: counts.to_string(), time });
+        }
+        due
+    });
+    if due {
+        announce(ctx, counts, Politeness::Polite);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use std::sync::Arc;
@@ -99,6 +136,24 @@ mod tests {
 
     use super::DELAY;
     use crate::{Services, VectorcraftApp, background};
+
+    #[test]
+    fn announce_counts_limits_changes_to_one_per_second() {
+        let ctx = crate::testing::ui_context();
+        let frame = |time, title, started, count| {
+            let raw = egui::RawInput { time: Some(time), ..Default::default() };
+            let mut out = ctx.run_ui(raw, |ui| super::announce_counts(ui.ctx(), title, started, Some(count), time));
+            out.textures_delta.clear();
+            craft::ui::runtime::frame::take_output(&ctx).announcements
+        };
+        assert_eq!(frame(0.0, "Opening Pages.pdf", 0.0, "Page 2 of 40"), ["Page 2 of 40"]);
+        assert!(frame(0.125, "Opening Pages.pdf", 0.0, "Page 3 of 40").is_empty());
+        assert!(frame(0.5, "Opening Pages.pdf", 0.0, "Page 4 of 40").is_empty());
+        assert_eq!(frame(1.0, "Opening Pages.pdf", 0.0, "Page 5 of 40"), ["Page 5 of 40"]);
+        assert!(frame(2.0, "Opening Pages.pdf", 0.0, "Page 5 of 40").is_empty());
+        assert_eq!(frame(2.125, "Opening Other.pdf", 0.0, "Page 5 of 40"), ["Page 5 of 40"]);
+        assert_eq!(frame(2.25, "Opening Other.pdf", 2.0, "Page 5 of 40"), ["Page 5 of 40"]);
+    }
 
     /// An app whose background writer waits until `go` is set. Its clock stands still: a job is only
     /// old enough for its window after [`age`].
@@ -130,11 +185,9 @@ mod tests {
         let mut out = ctx.run_ui(egui::RawInput::default(), |ui| super::show(app, ui));
         out.textures_delta.clear();
         let mut texts = String::new();
-        for shape in out.shapes {
-            if let egui::epaint::Shape::Text(t) = shape.shape {
-                texts.push_str(t.galley.text());
-                texts.push('\n');
-            }
+        for (t, _) in crate::tests_labels::text_shapes(&out) {
+            texts.push_str(t.galley.text());
+            texts.push('\n');
         }
         texts
     }
@@ -208,17 +261,21 @@ mod tests {
             assert_eq!(r["background"], true, "{r}");
         }
         let ctx = crate::testing::ui_context();
+        app.adopt_context(&ctx);
         assert!(!frame(&mut app, &ctx).contains("Saving a.vectorcraft"), "not before the delay");
         age(&mut app);
         frame(&mut app, &ctx);
-        let shown = frame(&mut app, &ctx);
-        assert!(shown.contains("Saving a.vectorcraft…") && shown.contains("waiting"), "{shown}");
-        assert!(shown.contains("Cancel") && shown.contains("Continue in Background") && !shown.contains("export"), "{shown}");
+        let visible: Vec<_> = (0..6).map(|_| (frame(&mut app, &ctx), app.any_dialog_open())).collect();
         assert_eq!(app.run("file.saveInBackground", json!({})).unwrap()["hidden"], 2);
         assert!(!frame(&mut app, &ctx).contains("Saving"), "hidden saves aren't shown");
         assert!(crate::menus::enabled(&app, "file.cancelSave"), "they can still be canceled");
         go.store(true, std::sync::atomic::Ordering::SeqCst);
         background::wait_all(&mut app);
+        for (shown, modal) in visible {
+            assert!(shown.contains("Saving a.vectorcraft…") && shown.contains("waiting"), "{shown}");
+            assert!(shown.contains("Cancel") && shown.contains("Continue in Background") && !shown.contains("export"), "{shown}");
+            assert!(modal, "progress remains modal for input");
+        }
         assert!(app.background.jobs.is_empty());
         assert_eq!(app.session.active().unwrap().path.as_deref(), Some("/docs/b.vectorcraft"));
         app.session.execute("prefs.set", &json!({"values": {"backgroundSave": false}})).unwrap();

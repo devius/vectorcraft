@@ -10,7 +10,7 @@ use std::sync::Arc;
 use craft::behavior::IconId;
 use craft::keymap::CommandRef;
 use craft::theme::variant::Tone;
-use craft::ui::contract::{Scroll, Show as _, ShowContainer as _};
+use craft::ui::contract::{Props as _, Scroll, Show as _, ShowContainer as _};
 use craft::ui::display::{Shade, Text};
 use craft::ui::layout_components::Stack;
 use craft::ui::menu::PanelRow;
@@ -132,19 +132,7 @@ pub fn show(app: &mut VectorcraftApp, ui: &mut Ui) {
     let opts = app.ui.css_properties_panel.options.clone();
     let all = !selected && app.ui.css_properties_panel.all;
     let Some(shown) = shown(app, &opts, all) else { return };
-    Stack::new().fill().surface(SurfaceKind::Well).scroll(Scroll::both()).show(ui, |ui, _| {
-        let globe = NoticeIcon::Custom(IconSpec::svg(IconId::new("globe")));
-        if shown.rules > 0 {
-            SelectableText::spans(tl!("CSS code"), spans(&shown.text)).mono().multiline().show(ui);
-        } else if selected {
-            let hint = tl!("The selected objects have no CSS of their own (see below).");
-            Notice::new(Tone::Neutral, hint).title(tl!("No CSS")).layout(NoticeLayout::Centred).icon(globe).show(ui);
-        } else {
-            let hint = tl!("Select objects to see their CSS, or Generate CSS for the whole document.");
-            Notice::new(Tone::Neutral, hint).title(tl!("No selection")).layout(NoticeLayout::Centred).icon(globe).show(ui);
-        }
-    });
-    let notes = (shown.more > 0)
+    let notes: Vec<_> = (shown.more > 0)
         .then(|| crate::i18n::tn(shown.more as u64, "{n} more rule: Export writes it.", "{n} more rules: Export writes every one."))
         .into_iter()
         .chain((shown.skipped > 0).then(|| {
@@ -154,23 +142,52 @@ pub fn show(app: &mut VectorcraftApp, ui: &mut Ui) {
                 "{n} unnamed objects left out: name them, or turn on Unnamed Objects in the panel menu.",
             )
         }))
-        .chain(shown.warnings.iter().map(|w| sentence(w)));
-    for n in notes {
-        Text::new(n).role(TypeRole::Caption).shade(Shade::Muted).show(ui);
-    }
+        .chain(shown.warnings.iter().map(|w| sentence(w)))
+        .collect();
     let has_css = shown.rules > 0;
     let scope = if all { "all" } else { "selection" };
     // Generate at the start edge; Export at the end edge with Copy before it.
-    let footer = FooterBar::actions([
+    let actions = [
         FooterAction::new(IconId::new("sparkles"), tl!("Generate CSS: the whole document's CSS while nothing is selected"))
             .pressed(all)
             .enabled(!selected),
         FooterAction::new(IconId::new("save"), if all { tl!("Export All…") } else { tl!("Export Selected CSS…") }).enabled(has_css),
         FooterAction::new(IconId::new("copy"), if all { tl!("Copy All Styles") } else { tl!("Copy Selected Style") }).enabled(has_css),
-    ])
-    .at_start(1)
-    .show_footer(ui);
-    match footer.picked {
+    ];
+    let mut picked = None;
+    let notes_room = (ui.available_height() / 3.0).min(72.0);
+    Stack::new()
+        .fill()
+        .footer(|ui, _| {
+            if !notes.is_empty() {
+                Stack::new().label(tl!("Notes")).fill_width().scroll(Scroll::vertical()).room_height(notes_room).show(ui, |ui, _| {
+                    for note in &notes {
+                        Text::new(note.clone()).role(TypeRole::Caption).shade(Shade::Muted).show(ui);
+                    }
+                });
+            }
+            let footer = FooterBar::actions(actions.clone()).at_start(1).show_footer(ui);
+            if !ui.is_sizing_pass() {
+                picked = footer.picked;
+            }
+        })
+        .show(ui, |ui, _| {
+            // The code scrolls both ways; an empty state scrolls only down, so its notice wraps at the well's width.
+            let scroll = if shown.rules > 0 { Scroll::both() } else { Scroll::vertical() };
+            Stack::new().label(tl!("CSS Properties")).fill().surface(SurfaceKind::Well).scroll(scroll).show(ui, |ui, _| {
+                let globe = NoticeIcon::Custom(IconSpec::svg(IconId::new("globe")));
+                if shown.rules > 0 {
+                    SelectableText::spans(tl!("CSS code"), spans(&shown.text)).mono().multiline().show(ui);
+                } else if selected {
+                    let hint = tl!("The selected objects have no CSS of their own (see below).");
+                    Notice::new(Tone::Neutral, hint).title(tl!("No CSS")).layout(NoticeLayout::Centred).icon(globe).show(ui);
+                } else {
+                    let hint = tl!("Select objects to see their CSS, or Generate CSS for the whole document.");
+                    Notice::new(Tone::Neutral, hint).title(tl!("No selection")).layout(NoticeLayout::Centred).icon(globe).show(ui);
+                }
+            });
+        });
+    match picked {
         Some(0) => {
             crate::menus::invoke(app, GENERATE, json!({}));
         }
@@ -203,26 +220,37 @@ pub(crate) fn export_file(app: &mut VectorcraftApp, p: &Value) -> Result<Value, 
     let mut q = p.clone();
     let path = q.as_object_mut().and_then(|o| o.remove("path")).and_then(|v| v.as_str().map(str::to_string));
     let r = app.session.execute("css.export", &q).map_err(|e| e.to_string())?;
-    // PLAN: assumed `io::target_path(app, path, ext, then)` as files-w9 (decide files-2) gives it.
-    io::target_path(app, path, "css", move |app, path| write_export(app, &r, &path))
+    let picked = path.is_none();
+    io::target_path(app, path, "css", move |app, path| {
+        let approved = picked && app.services.exists.as_ref().is_some_and(|exists| exists(&path));
+        write_export(app, r, path, approved)
+    })
 }
 
-/// The sheet and the pictures of `css.export`'s reply `r`, written at `path` and beside it.
-fn write_export(app: &mut VectorcraftApp, r: &Value, path: &str) -> Result<Value, String> {
-    io::write_to(&mut app.services, path, r["data"].as_str().unwrap_or_default().as_bytes())?;
-    let folder = std::path::Path::new(path).parent().map(std::path::Path::to_path_buf);
+/// The sheet and the pictures of `css.export`'s reply `r`, written at `path` and beside it, after
+/// asking whether to replace existing output files except the file confirmed by the save panel ([`io::ReplaceAsk`]).
+fn write_export(app: &mut VectorcraftApp, r: Value, path: String, approved: bool) -> Result<Value, String> {
+    let folder = std::path::Path::new(&path).parent();
+    let beside = |name: &str| folder.map_or_else(|| name.to_string(), |f| f.join(name).to_string_lossy().into_owned());
+    let asking = io::ReplaceAsk::new(app, if approved { &path } else { "" });
+    let mut batch = io::export::OutputBatch::default();
+    batch.push(&path, r["data"].as_str().unwrap_or_default().as_bytes())?;
     let mut images = Vec::new();
     for im in r["images"].as_array().into_iter().flatten() {
         let (Some(name), Some(data)) = (im["name"].as_str(), im["dataBase64"].as_str()) else { continue };
         let bytes = vectorcraft_format::base64_decode(data).ok_or("the export returned unreadable data")?;
-        let at = folder.as_ref().map_or_else(|| name.to_string(), |f| f.join(name).to_string_lossy().into_owned());
-        io::write_to(&mut app.services, &at, &bytes)?;
+        let at = beside(name);
+        batch.push(&at, &bytes)?;
         images.push(at);
     }
+    batch.write(app, asking, Box::new(move |app| report_export(app, r, path, images)))
+}
+
+fn report_export(app: &mut VectorcraftApp, r: Value, path: String, images: Vec<String>) -> Result<Value, String> {
     // The status bar shows the warnings as Export As shows them.
-    let warnings = io::notes_of(r);
+    let warnings = io::notes_of(&r);
     let status = match warnings.first() {
-        Some(first) => io::exported_with_notes(path, warnings.len(), first),
+        Some(first) => io::exported_with_notes(&path, warnings.len(), first),
         None => format!("Exported {path}"),
     };
     io::show_with_notes(app, status, warnings);
@@ -270,17 +298,18 @@ pub(crate) fn menu_states(app: &VectorcraftApp, states: &mut CommandStates) {
     let panel = &app.ui.css_properties_panel;
     let selection = app.session.active().map(|st| !st.selection.is_empty());
     let (has_doc, selected) = (selection.is_some(), selection == Some(true));
-    states.set(CommandRef::new(COPY_SELECTED), CommandState::new().enabled(selected));
-    states.set(CommandRef::new(EXPORT_SELECTED), CommandState::new().enabled(selected));
-    states.set(CommandRef::new(EXPORT_ALL), CommandState::new().enabled(has_doc));
-    states.set(CommandRef::new(GENERATE), CommandState::new().enabled(has_doc).checked(panel.all));
+    states.set(CommandRef::new(COPY_SELECTED), CommandState::new().enabled(selected).title(tl!("Copy Selected Style")));
+    states.set(CommandRef::new(EXPORT_SELECTED), CommandState::new().enabled(selected).title(tl!("Export Selected CSS…")));
+    states.set(CommandRef::new(EXPORT_ALL), CommandState::new().enabled(has_doc).title(tl!("Export All…")));
+    states.set(CommandRef::new(GENERATE), CommandState::new().enabled(has_doc).checked(panel.all).title(tl!("Generate CSS")));
     for units in CssUnits::ALL {
-        states.set(units_ref(units), CommandState::new().checked(panel.options.units == units));
+        states.set(units_ref(units), CommandState::new().checked(panel.options.units == units).title(units.name()));
     }
     let mut options = panel.options.clone();
-    for name in FLAGS {
+    let labels = [tl!("Absolute Position"), tl!("Width and Height"), tl!("Unnamed Objects"), tl!("Rasterize Unsupported Art")];
+    for (name, label) in FLAGS.into_iter().zip(labels) {
         let on = flag_mut(&mut options, name).is_some_and(|on| *on);
-        states.set(option_ref(name), CommandState::new().checked(on));
+        states.set(option_ref(name), CommandState::new().checked(on).title(label));
     }
 }
 
@@ -310,4 +339,40 @@ pub(crate) fn run(app: &mut VectorcraftApp, id: &str, p: &Value) -> Option<Resul
         },
         _ => return None,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::tests::panel_harness::Panel;
+    use vectorcraft_engine::Session;
+
+    #[test]
+    fn generated_css_notices_keep_the_actions_in_a_short_panel() {
+        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        app.run("file.new", json!({ "width": 100, "height": 100 })).unwrap();
+        for card in 0..12 {
+            let id = app.run("shape.rectangle", json!({ "x": 0, "y": 0, "width": 20, "height": 20 })).unwrap()["id"].clone();
+            app.run("layer.setProps", json!({ "id": id, "name": format!("Card-{card}") })).unwrap();
+        }
+        app.run("shape.ellipse", json!({ "x": 30, "y": 0, "width": 20, "height": 20 })).unwrap();
+        app.run("select.none", json!({})).unwrap();
+        let options = CssOptions { unnamed: false, ..CssOptions::default() };
+        let styles = shown(&mut app, &options, true).unwrap();
+        assert_eq!((styles.rules, styles.skipped), (12, 1));
+        app.ui.css_properties_panel = CssPropertiesPanel { options, all: true };
+
+        let mut panel = Panel::new(app, show);
+        let room = egui::vec2(220.0, 220.0);
+        panel.room(room).frame();
+        panel.frame();
+        for name in ["Copy All Styles", "Export All…"] {
+            let action = panel.rect(name);
+            assert!(action.bottom() <= room.y && action.right() <= room.x, "{name} overflows the panel at {action:?}");
+            assert!(panel.enabled(name), "{name} is enabled when there is CSS");
+        }
+        let notice = panel.rect("1 unnamed object left out: name it, or turn on Unnamed Objects in the panel menu.");
+        assert!(notice.top() >= 0.0 && notice.bottom() <= panel.rect("Copy All Styles").top(), "the notice fits above the actions: {notice:?}");
+        assert!(notice.left() >= 0.0 && notice.right() <= room.x, "the notice wraps within the panel: {notice:?}");
+    }
 }

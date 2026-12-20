@@ -20,19 +20,21 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use craft::behavior::{EditEvent, NumberCodec};
+use craft::behavior::{CancelReason, EditEvent, NumberCodec};
 use craft::host::{PickRequest, Picked};
 use craft::table::ui::{
     CellAt, CellDirection, CellEdit, CellGrid, CellSelection, CellSpace, ColumnEdges, GridEdit, GridModel, GridState, LineIndex, Positions,
 };
+use craft::theme::variant::Tone;
 use craft::ui::buttons::Button;
 use craft::ui::choice::Checkbox;
-use craft::ui::contract::{Bind, PaintUi, Props as _, Show as _, ShowContainer as _};
+use craft::ui::contract::{Bind, PaintUi, Politeness, Props as _, Show as _, ShowContainer as _};
 use craft::ui::dialog::{
     DialogId, DialogResult, DialogStack, FieldRefusal, HeldAnswer, HeldOk, StackDialog, dialog_id, serde_fields, set_serde_field,
 };
 use craft::ui::display::Text;
 use craft::ui::layout_components::Row;
+use craft::ui::notices::{Notice, NoticeLayout};
 use craft::ui::patterns::form_dialogs::FormDialog;
 use craft::ui::primitives::TextRun;
 use craft::ui::runtime::env::{Env, Label, Units};
@@ -48,6 +50,8 @@ use crate::file_asks::{self, Owner};
 
 /// The dialog kind of Graph Data, the key of its dialog on the host.
 pub const KIND: &str = "graphData";
+const WRONG_DOCUMENT: &str = "Graph Data belongs to the document that opened this sheet.";
+const REVERTED_DOCUMENT: &str = "Reopen Graph Data after reverting the drawing.";
 
 /// The sheet's size: a row of labels over a graph's categories, a column of labels before its
 /// series; the least rows it shows.
@@ -63,17 +67,20 @@ const DEFAULT_DECIMALS: u64 = 2;
 const DEFAULT_WIDTH: u64 = 7;
 /// A cell's height on the sheet.
 const ROW_H: f32 = 19.0;
+/// A digit's width on the sheet at 100% zoom.
+const DIGIT_W: f32 = 7.0;
+/// The room between a cell's text and each side of its column at 100% zoom.
+const CELL_PAD: f32 = 5.0;
 
 /// Open Graph Data for the selected graph.
 pub fn open(app: &mut VectorcraftApp) -> Result<Value, String> {
     // The query fails without a graph selected, with the engine's own message.
     let v = app.session.execute("graph.setData", &json!({})).map_err(|e| e.to_string())?;
-    let graph = app.session.active().and_then(|st| st.selection.objects.iter().find_map(|id| graph_of(&st.doc, *id)).map(|id| (st, id)));
-    let scatter = graph.is_some_and(|(st, id)| {
-        st.doc.node(id).and_then(|n| n.extras().graph.as_deref()).is_some_and(|g| g.kind == vectorcraft_doc::GraphKind::Scatter)
-    });
-    let id = graph.map(|(_, id)| id.0);
-    let dialog = GraphDataDialog::new(grid_from_data(&v), id, scatter, can_import(app));
+    let st = app.session.active().ok_or("no document open")?;
+    let graph = st.selection.objects.iter().find_map(|id| graph_of(&st.doc, *id));
+    let scatter = graph
+        .is_some_and(|id| st.doc.node(id).and_then(|n| n.extras().graph.as_deref()).is_some_and(|g| g.kind == vectorcraft_doc::GraphKind::Scatter));
+    let dialog = GraphDataDialog::new(grid_from_data(&v), st.uid, st.reverts, graph.map(|id| id.0), scatter, can_import(app));
     let dialogs = app.dialogs().ok_or("no window to show the dialog in")?;
     dialogs.with(|host| host.open(dialog));
     Ok(Value::Null)
@@ -137,6 +144,8 @@ struct Lines {
     columns: LineIndex,
     /// The own width of the column whose edge a drag holds, as it was when the drag began.
     resize_from: Option<Option<u64>>,
+    /// Cell Style's Column Width and the columns' own widths, as they were when typing a Column Width began.
+    width_from: Option<(u64, Vec<Option<u64>>)>,
 }
 
 impl Lines {
@@ -146,6 +155,7 @@ impl Lines {
             rows: LineIndex::uniform(ROW_H, 0),
             columns: LineIndex::uniform(digits_px(DEFAULT_WIDTH), MAX_COLS as u32),
             resize_from: None,
+            width_from: None,
         }
     }
 
@@ -186,9 +196,11 @@ impl GridModel for SheetModel<'_> {
         CellAt::new(data_rows(self.sheet) as u32, column as u32)
     }
 
-    fn paint_cell(&self, ui: &mut PaintUi<'_>, rect: egui::Rect, cell: CellAt<u32>, _zoom: f32) {
+    fn paint_cell(&self, ui: &mut PaintUi<'_>, rect: egui::Rect, cell: CellAt<u32>, zoom: f32) {
         let text = shown(&self.cell_text(cell), self.sheet.decimals);
-        ui.draw().text(rect, &TextRun::new(text).role(TypeRole::Mono).elide());
+        // A column too narrow for the full padding keeps room for one digit.
+        let pad = (CELL_PAD * zoom).min((rect.width() - DIGIT_W * zoom) / 2.0).max(0.0);
+        ui.draw().text(rect.shrink2(egui::vec2(pad, 0.0)), &TextRun::new(text).role(TypeRole::Mono).size_scale(zoom).elide());
     }
 
     fn cell_text(&self, cell: CellAt<u32>) -> String {
@@ -391,9 +403,10 @@ fn graph_grid(app: &mut VectorcraftApp, graph: Option<u64>) -> Result<Grid, Stri
     Ok(grid_from_data(&v))
 }
 
-/// Whether Import Data can ask for a file here: the host has a picker and the app can read files.
+/// Browser picks carry their contents; native picks need a path reader.
 fn can_import(app: &VectorcraftApp) -> bool {
-    file_asks::can(app, craft::host::PickKind::Open) && app.services.read.is_some()
+    file_asks::can(app, craft::host::PickKind::Open)
+        && (app.files_host().files().browser_saves() || app.services.read_head.is_some() || app.services.read.is_some())
 }
 
 /// Import Data's answer: a tab-separated text file's rows into the sheet that asked for it.
@@ -431,6 +444,8 @@ fn import(app: &mut VectorcraftApp, owner: &Arc<()>, picked: Picked) -> Result<V
 
 /// What the window asked of the app since the last [`pump`].
 struct Asks {
+    document: u64,
+    reverts: u64,
     graph: Option<u64>,
     import_owner: Arc<()>,
     apply: Option<Sheet>,
@@ -442,32 +457,62 @@ struct Asks {
 pub(crate) fn pump(app: &mut VectorcraftApp, _ctx: &egui::Context) {
     let Some(dialogs) = app.dialogs() else { return };
     let can = can_import(app);
+    let active = app.session.active().map(|doc| (doc.uid, doc.reverts));
     let asked = dialogs.with(|host| {
         host.get_mut::<GraphDataDialog>().map(|d| {
             d.can_import = can;
+            if active == Some((d.document, d.reverts)) {
+                d.held.clear_refusal();
+            }
             d.take_asks()
         })
     });
-    let Some(Asks { graph, import_owner, apply: filed, actions }) = asked else { return };
+    let Some(Asks { document, reverts, graph, import_owner, apply: filed, actions }) = asked else { return };
+    let refusal = match active {
+        Some((uid, current_reverts)) if uid == document => (current_reverts != reverts).then_some(tl!(REVERTED_DOCUMENT)),
+        _ => Some(tl!(WRONG_DOCUMENT)),
+    };
     if let Some(sheet) = filed {
-        if let Err(e) = apply(app, &sheet, graph) {
-            app.status(e);
-        }
-        dialogs.with(|host| host.get_mut::<GraphDataDialog>().map(GraphDataDialog::applied));
+        let answer = if let Some(reason) = refusal {
+            Err(Label::from(reason))
+        } else {
+            if let Err(e) = apply(app, &sheet, graph) {
+                app.status(e);
+            }
+            Ok(())
+        };
+        dialogs.with(|host| host.get_mut::<GraphDataDialog>().map(|dialog| dialog.applied(answer)));
     }
     for action in actions {
         match action {
             Action::Import => {
                 let request = PickRequest::open("document").filter("Text", &["txt", "tsv", "csv"]);
                 let owner = import_owner.clone();
-                file_asks::ask(app, request, Owner::Document, move |app, picked| import(app, &owner, picked));
+                let current = import_owner.clone();
+                file_asks::ask_while(
+                    app,
+                    request,
+                    Owner::Document,
+                    move |app| {
+                        app.dialogs().is_some_and(|dialogs| {
+                            dialogs.with(|host| host.get::<GraphDataDialog>().is_some_and(|d| Arc::ptr_eq(&d.import_owner, &current)))
+                        })
+                    },
+                    move |app, picked| import(app, &owner, picked),
+                );
             }
-            Action::Revert => match graph_grid(app, graph) {
-                Ok(grid) => {
-                    dialogs.with(|host| host.get_mut::<GraphDataDialog>().map(|d| d.replace(grid)));
+            Action::Revert => {
+                if let Some(reason) = refusal {
+                    app.status(reason.to_owned());
+                } else {
+                    match graph_grid(app, graph) {
+                        Ok(grid) => {
+                            dialogs.with(|host| host.get_mut::<GraphDataDialog>().map(|d| d.replace(grid)));
+                        }
+                        Err(e) => app.status(e),
+                    }
                 }
-                Err(e) => app.status(e),
-            },
+            }
         }
     }
 }
@@ -505,12 +550,12 @@ fn set_col_digits(sheet: &mut Sheet, c: usize, n: u64) {
 
 /// A column `n` digits wide, in points on the sheet.
 fn digits_px(n: u64) -> f32 {
-    (n.min(MAX_WIDTH) as f32 * 7.0 + 10.0).max(12.0)
+    (n.min(MAX_WIDTH) as f32 * DIGIT_W + 2.0 * CELL_PAD).max(12.0)
 }
 
 /// The width in digits nearest to `px` points, within Cell Style's 0 to MAX_WIDTH.
 fn px_digits(px: f32) -> u64 {
-    if px.is_finite() { ((px - 10.0) / 7.0).round().clamp(0.0, MAX_WIDTH as f32) as u64 } else { 0 }
+    if px.is_finite() { ((px - 2.0 * CELL_PAD) / DIGIT_W).round().clamp(0.0, MAX_WIDTH as f32) as u64 } else { 0 }
 }
 
 /// A column's edge dragged: the width the drag gives it in whole digits, on every update and at the commit; a
@@ -597,16 +642,31 @@ fn body(ui: &mut egui::Ui, values: &mut Sheet, pane: &mut Pane<'_>) -> bool {
         let field = whole(&units, tl!("Number of Decimals"), values.decimals.unwrap_or(DEFAULT_DECIMALS), MAX_DECIMALS)
             .enabled(values.decimals.is_some())
             .show(ui);
-        if let Some(n) = digits(field.edit.value().copied().flatten(), MAX_DECIMALS) {
+        if let Some(n) = digits(field.edit.events.landed().copied().flatten(), MAX_DECIMALS) {
             values.decimals = Some(n);
         }
         Text::new(tl!("Column Width:")).show(ui);
         let field = whole(&units, tl!("Column Width"), width(values), MAX_WIDTH).show(ui);
-        // A value entered with Enter sets every column, also when it is the width shown. Leaving the
-        // field without a new value keeps the columns' own widths.
-        let typed = digits(field.edit.value().copied().flatten(), MAX_WIDTH);
-        if typed.is_some() || field.edit.submitted {
-            set_width(values, typed.unwrap_or_else(|| width(values)));
+        let events = &field.edit.events;
+        if events.began() {
+            lines.width_from = Some((values.width, values.widths.clone()));
+        }
+        if let Some(reason) = events.cancel_reason() {
+            // A user rollback restores Cell Style's width and the columns' own widths; other cancels keep the host's values.
+            if let Some((shown, own)) = lines.width_from.take().filter(|_| matches!(reason, CancelReason::Escape | CancelReason::Blur)) {
+                values.width = shown;
+                values.widths = own;
+            }
+        } else {
+            // A value entered with Enter sets every column, also when it is the width shown. Leaving the
+            // field without a new value keeps the columns' own widths.
+            let typed = digits(events.value().copied().flatten(), MAX_WIDTH);
+            if typed.is_some() || field.edit.submitted {
+                set_width(values, typed.unwrap_or_else(|| width(values)));
+            }
+            if events.ended().is_some() {
+                lines.width_from = None;
+            }
         }
     });
     lines.sync(extent(values, active(state)), values);
@@ -646,6 +706,8 @@ pub(crate) struct GraphDataDialog {
     sheet: Sheet,
     state: GridState,
     entry: Entry,
+    document: u64,
+    reverts: u64,
     /// The graph the sheet opened on.
     graph: Option<u64>,
     scatter: bool,
@@ -658,7 +720,7 @@ pub(crate) struct GraphDataDialog {
 
 impl GraphDataDialog {
     /// The window over `grid`, the data of `graph`; Switch x/y is on for a `scatter` graph.
-    fn new(grid: Grid, graph: Option<u64>, scatter: bool, can_import: bool) -> Self {
+    fn new(grid: Grid, document: u64, reverts: u64, graph: Option<u64>, scatter: bool, can_import: bool) -> Self {
         let sheet = Sheet { grid, ..Sheet::default() };
         let state = GridState::new(CellSelection::cell(CellAt::new(0, 1)), 1.0);
         let mut entry = Entry { text: String::new(), at: (0, 1) };
@@ -669,6 +731,8 @@ impl GraphDataDialog {
             sheet,
             state,
             entry,
+            document,
+            reverts,
             graph,
             scatter,
             can_import,
@@ -680,12 +744,19 @@ impl GraphDataDialog {
 
     /// Everything the window asked since the last call, once.
     fn take_asks(&mut self) -> Asks {
-        Asks { graph: self.graph, import_owner: self.import_owner.clone(), apply: self.held.take(), actions: std::mem::take(&mut self.actions) }
+        Asks {
+            document: self.document,
+            reverts: self.reverts,
+            graph: self.graph,
+            import_owner: self.import_owner.clone(),
+            apply: self.held.take(),
+            actions: std::mem::take(&mut self.actions),
+        }
     }
 
     /// The pump sent Apply's sheet to the graph; the window stays open and Apply is ready again.
-    fn applied(&mut self) {
-        self.held.answer(Ok(()));
+    fn applied(&mut self, answer: Result<(), Label>) {
+        self.held.answer(answer);
         self.held.finish();
     }
 
@@ -716,6 +787,7 @@ impl StackDialog for GraphDataDialog {
     fn show(&mut self, ui: &mut egui::Ui, _: &DialogStack) -> Option<DialogResult<()>> {
         let GraphDataDialog { sheet, state, entry, scatter, can_import, lines, actions, held, .. } = self;
         let mut pane = Pane { state, entry, lines, actions, scatter: *scatter, can_import: *can_import };
+        let refusal = held.refusal().map(|(reason, _)| reason.clone());
         let shown = FormDialog::new(tl!("Graph Data"), Bind::bound(&mut *sheet))
             .ok_label(tl!("Apply"))
             .ok_enabled(!held.is_waiting())
@@ -723,7 +795,12 @@ impl StackDialog for GraphDataDialog {
             // The sheet owns the scroll; the controls above it stay in view.
             .collection_body(true)
             .shaped(|dialog| dialog.initial_focus(Initial::Default))
-            .show(ui, |ui, _, values| body(ui, values, &mut pane));
+            .show(ui, |ui, _, values| {
+                if let Some(reason) = refusal.clone() {
+                    Notice::new(Tone::Bad, reason).layout(NoticeLayout::Inline).announce(Politeness::Assertive).show(ui);
+                }
+                body(ui, values, &mut pane)
+            });
         // The pass reports a press only in the pass that took the input, so a second pass of the frame files nothing.
         if shown.picked == Some(0) && !held.is_waiting() {
             commit_text(sheet, pane.entry);
@@ -776,6 +853,9 @@ impl StackDialog for GraphDataDialog {
                 limit(&mut self.sheet);
                 load(&self.sheet, &self.state, &mut self.entry);
             }
+        }
+        if matches!(field, "width" | "widths") {
+            self.lines.width_from = None;
         }
         Ok(())
     }
@@ -833,6 +913,107 @@ mod tests {
         let closed = app.dialogs().expect("a window").with(|host| host.confirm::<GraphDataDialog>(&ctx));
         assert!(!closed, "Apply leaves the window open");
         pump(app, &ctx);
+    }
+
+    fn sheet_with_matching_graphs() -> (VectorcraftApp, u64) {
+        let (mut app, id) = app_with("1,2\n3,4", "column");
+        app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
+        let other = app.run("graph.create", json!({"type": "column", "x": 0, "y": 0, "width": 200, "height": 150, "csv": "7,8\n9,10"})).unwrap();
+        assert_eq!(other["id"], id);
+        app.run("document.activate", json!({"index": 0})).unwrap();
+        app.run("select.set", json!({"ids": [id]})).unwrap();
+        open(&mut app).unwrap();
+        set_field(&app, "grid", json!([[""], ["", "5", "6"]])).unwrap();
+        app.run("document.activate", json!({"index": 1})).unwrap();
+        (app, id)
+    }
+
+    #[test]
+    fn graph_data_apply_cannot_change_the_other_drawings_graph() {
+        let (mut app, id) = sheet_with_matching_graphs();
+        let other = data(&mut app, id);
+        let undo = app.session.active().unwrap().history.undo.len();
+        apply_through_host(&mut app);
+        assert_eq!(data(&mut app, id), other);
+        assert_eq!(app.session.active().unwrap().history.undo.len(), undo);
+        assert!(matches!(read(&app, GraphDataDialog::held_state), Some(HeldOk::Refused(_))));
+
+        app.run("document.activate", json!({"index": 0})).unwrap();
+        apply_through_host(&mut app);
+        assert_eq!(data(&mut app, id)["rows"], json!([[5.0, 6.0]]));
+    }
+
+    #[test]
+    fn graph_data_revert_keeps_the_draft_in_the_other_drawing() {
+        let (mut app, id) = sheet_with_matching_graphs();
+        let draft = read(&app, |dialog| dialog.sheet.grid.clone());
+        let revert = |app: &mut VectorcraftApp| {
+            edit(app, |dialog| dialog.actions.push(Action::Revert));
+            pump(app, &crate::testing::ui_context());
+        };
+        revert(&mut app);
+        assert_eq!(read(&app, |dialog| dialog.sheet.grid.clone()), draft);
+
+        app.run("document.activate", json!({"index": 0})).unwrap();
+        let expected = grid_from_data(&data(&mut app, id));
+        revert(&mut app);
+        assert_eq!(read(&app, |dialog| dialog.sheet.grid.clone()), expected);
+    }
+
+    fn stale_sheet_after_file_revert(test: &str) -> (VectorcraftApp, u64, Value) {
+        struct SavedFile(std::path::PathBuf);
+        impl Drop for SavedFile {
+            fn drop(&mut self) {
+                let _ = std::fs::remove_file(&self.0);
+            }
+        }
+
+        let (mut app, id) = app_with(",Original\nQ1,1", "column");
+        app.services.read = Some(Box::new(|path| std::fs::read(path).map_err(|e| e.to_string())));
+        app.services.write = Some(Box::new(|path, bytes| std::fs::write(path, bytes).map_err(|e| e.to_string())));
+        let path = SavedFile(std::env::temp_dir().join(format!("vc-ui-graph-data-revert-{}-{test}.vectorcraft", std::process::id())));
+        app.run("file.saveAs", json!({"path": path.0})).unwrap();
+        assert!(path.0.is_file());
+        let saved = data(&mut app, id);
+        app.run("graph.setData", json!({"id": id, "series": ["Unsaved"], "categories": ["Q2"], "rows": [[3.0]]})).unwrap();
+        assert_ne!(data(&mut app, id), saved);
+        app.run("select.set", json!({"ids": [id]})).unwrap();
+        open(&mut app).unwrap();
+        set_field(&app, "grid", json!([["", "Draft"], ["Q2", "9"]])).unwrap();
+        let state = app.session.active().unwrap();
+        let (uid, reverts) = (state.uid, state.reverts);
+        app.run("file.revert", json!({"confirmed": true})).unwrap();
+        let state = app.session.active().unwrap();
+        assert_eq!((state.uid, state.reverts), (uid, reverts + 1));
+        app.run("select.set", json!({"ids": [id]})).unwrap();
+        assert_eq!(data(&mut app, id), saved, "the restored graph uses the same ID");
+        (app, id, saved)
+    }
+
+    #[test]
+    fn graph_data_after_file_revert_cannot_apply_the_old_draft() {
+        let (mut app, id, saved) = stale_sheet_after_file_revert("apply");
+        let undo = app.session.active().unwrap().history.undo.len();
+        apply_through_host(&mut app);
+        assert_eq!(data(&mut app, id), saved);
+        assert_eq!(app.session.active().unwrap().history.undo.len(), undo);
+        assert!(matches!(read(&app, GraphDataDialog::held_state), Some(HeldOk::Refused(_))));
+
+        app.run("select.set", json!({"ids": [id]})).unwrap();
+        open(&mut app).unwrap();
+        set_field(&app, "grid", json!([["", "Fresh"], ["Q3", "7"]])).unwrap();
+        apply_through_host(&mut app);
+        assert_eq!(data(&mut app, id)["rows"], json!([[7.0]]));
+    }
+
+    #[test]
+    fn graph_data_after_file_revert_keeps_the_old_sheet_on_worksheet_revert() {
+        let (mut app, id, saved) = stale_sheet_after_file_revert("worksheet");
+        let draft = read(&app, |dialog| dialog.sheet.grid.clone());
+        edit(&app, |dialog| dialog.actions.push(Action::Revert));
+        pump(&mut app, &crate::testing::ui_context());
+        assert_eq!(read(&app, |dialog| dialog.sheet.grid.clone()), draft);
+        assert_eq!(data(&mut app, id), saved);
     }
 
     /// The app with the window drawn each frame as the shell draws it.
@@ -968,6 +1149,27 @@ mod tests {
     }
 
     #[test]
+    fn browser_graph_data_import_reads_picked_bytes_without_a_path_reader() {
+        let (mut app, _) = app_with(",original\nQ1,1", "column");
+        app.services.read = None;
+        app.services.read_head = None;
+        let files = Arc::new(ScriptedFiles::held().in_browser());
+        // The web shell installs its browser file service in the window's context only.
+        app.host.with_files(files.clone()).install(app.ui_ctx.as_ref().unwrap());
+        open(&mut app).unwrap();
+        let mut h = harness(app);
+        h.run_steps(4);
+        h.get_by_label("Import Data…").click();
+        h.run_steps(3);
+        assert_eq!(files.open(), 1, "the browser can open the Import Data picker");
+        files.answer(Picked::Contents(vec![("data.txt".into(), b"\timported\nQ2\t8".to_vec())]));
+        h.run_steps(4);
+        assert_eq!(read(h.state(), |d| cell_of(&d.sheet.grid, 0, 1)), "imported");
+        assert_eq!(read(h.state(), |d| cell_of(&d.sheet.grid, 1, 0)), "Q2");
+        assert_eq!(read(h.state(), |d| cell_of(&d.sheet.grid, 1, 1)), "8");
+    }
+
+    #[test]
     fn graph_data_import_keeps_late_answers_out_of_a_reopened_sheet() {
         let (mut app, _) = app_with(",first\nQ1,1", "column");
         let files = Arc::new(ScriptedFiles::held());
@@ -996,6 +1198,31 @@ mod tests {
         assert!(files.answer(Picked::Contents(vec![("second.txt".into(), b"\timported\nQ2\t8".to_vec())])).is_some());
         h.run_steps(4);
         assert_eq!(series(&h), "imported");
+    }
+
+    #[test]
+    fn graph_data_import_does_not_reactivate_the_document_of_a_closed_sheet() {
+        let (mut app, _) = app_with(",first\nQ1,1", "column");
+        let picker = crate::tests::picks::scripted(&mut app);
+        let ctx = app.ui_ctx.as_ref().unwrap().clone();
+        let first = app.session.active().unwrap().uid;
+        open(&mut app).unwrap();
+        edit(&app, |d| d.actions.push(Action::Import));
+        pump(&mut app, &ctx);
+        assert_eq!(picker.requests().len(), 1);
+
+        app.dialogs().unwrap().with(|host| host.cancel::<GraphDataDialog>(&ctx));
+        app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
+        app.run("graph.create", json!({"type": "column", "x": 20, "y": 20, "width": 100, "height": 100, "csv": ",second\nQ2,2"})).unwrap();
+        let second = app.session.active().unwrap().uid;
+        assert_ne!(first, second);
+        assert_eq!(app.session.documents().len(), 2);
+        open(&mut app).unwrap();
+
+        picker.answer_contents(&[("first.txt", b"\tstale\nQ1\t7")]);
+        file_asks::poll(&mut app);
+        assert_eq!(app.session.active().unwrap().uid, second);
+        assert_eq!(read(&app, |d| cell_of(&d.sheet.grid, 0, 1)), "second");
     }
 
     #[test]
@@ -1198,5 +1425,169 @@ mod tests {
         }
         edit(&app, |d| set_col_digits(&mut d.sheet, 1, 4));
         assert_eq!(read(&app, |d| (col_digits(&d.sheet, 1), col_digits(&d.sheet, 3))), (4, 7), "a drag after it gives that column its own width");
+    }
+
+    /// A cell's text starts past the gridline before it, clear of the selected cell's border and fill handle. A column
+    /// still holds as many digits as Cell Style gives it, and a column of 0 digits still shows one digit whole.
+    #[test]
+    fn cell_text_stands_clear_of_the_gridlines_and_the_selected_cell() {
+        use craft::ui::contract::Role;
+
+        use crate::tests::panel_harness::Panel;
+
+        let (app, _) = app_with(",Alpha,Beta\nQ1,1,8", "column");
+        let mut panel = Panel::new(app, crate::tests::picks::dialogs);
+        panel.room(egui::vec2(1280.0, 1100.0));
+        open(&mut panel.app()).unwrap();
+        let twenty = "12345678901234567890";
+        // The selected cell is the one before Beta's.
+        set_field(&panel.app(), "grid", json!([["", "Alpha", "Beta"], ["Q1", "1234567", "8"], ["Q2", twenty, "9"]])).unwrap();
+        panel.frame();
+        panel.frame();
+        let cell = |panel: &Panel, text: &str| panel.rect_role(text, Role::GRID_CELL);
+        // The run painted in the cell: the entry box paints the picked cell's text too.
+        let run = |panel: &Panel, text: &str| {
+            let cell = cell(panel, text);
+            let runs: Vec<_> = panel.painted(text).into_iter().filter(|run| cell.contains(run.center())).collect();
+            assert_eq!(runs.len(), 1, "{text:?} is painted once in its cell");
+            runs[0]
+        };
+        for text in ["Alpha", "Beta", "Q1", "Q2", "8", "9"] {
+            let (cell, run) = (cell(&panel, text), run(&panel, text));
+            assert!(run.left() >= cell.left() + 4.0, "{text:?} at {run:?} starts inside its cell {cell:?}");
+        }
+        let handle = craft::behavior::PartKey::new("fill_handle");
+        let handle = panel.part_rect_role("Graph Data", Role::GRID, handle).expect("the selected cell has a fill handle");
+        assert_eq!(handle.center(), cell(&panel, "Alpha").right_bottom(), "the handle is on the cell before Beta's");
+        assert!(run(&panel, "Beta").left() > handle.right(), "Beta's text is clear of the fill handle");
+        // A text cut to its column is narrower than the same text in a column with room for it.
+        let width_at = |panel: &mut Panel, width: u64, text: &str| {
+            set_field(&panel.app(), "width", json!(width)).unwrap();
+            panel.frame();
+            panel.frame();
+            run(panel, text).width()
+        };
+        let whole = width_at(&mut panel, MAX_WIDTH, "1234567");
+        assert_eq!(width_at(&mut panel, 7, "1234567"), whole, "a column of 7 digits holds 7");
+        let one = width_at(&mut panel, MAX_WIDTH, "8");
+        assert!((width_at(&mut panel, MAX_WIDTH, twenty) - 20.0 * one).abs() < 1.0, "a column of 20 digits holds 20");
+        assert_eq!(width_at(&mut panel, 0, "8"), one, "a column of 0 digits shows one whole");
+        let (cell, run) = (cell(&panel, "8"), run(&panel, "8"));
+        assert!(run.left() >= cell.left() + 2.0 && run.right() <= cell.right(), "{run:?} lies in its narrow cell {cell:?}");
+    }
+
+    /// Text and padding scale together: fitting values stay whole, while overflowing values stay elided.
+    #[test]
+    fn cell_text_scales_with_the_sheet_zoom() {
+        use craft::ui::contract::Role;
+
+        use crate::tests::panel_harness::Panel;
+
+        let (app, _) = app_with(",Series\nQ1,1", "column");
+        let mut panel = Panel::new(app, crate::tests::picks::dialogs);
+        panel.room(egui::vec2(1280.0, 1100.0));
+        open(&mut panel.app()).unwrap();
+        let digits = "1234567";
+        let overflow = "123456789012345678901234567890";
+        set_field(&panel.app(), "grid", json!([["", "Series"], ["Q1", digits], ["Q2", "8"], ["Q3", overflow]])).unwrap();
+        let mut full_size = None;
+        for zoom in [1.0, 0.5, 2.0] {
+            edit(&panel.app(), |d| d.state.zoom = zoom);
+            for width in [7, 20, 0] {
+                set_field(&panel.app(), "width", json!(width)).unwrap();
+                panel.frame();
+                panel.frame();
+                let cell = panel.rect_role("8", Role::GRID_CELL);
+                let runs: Vec<_> = panel.painted("8").into_iter().filter(|run| cell.contains(run.center())).collect();
+                assert_eq!(runs.len(), 1, "the digit is drawn once at {zoom} zoom and {width} digits");
+                let run = runs[0];
+                let size = *full_size.get_or_insert(run.size());
+                assert!((run.width() - size.x * zoom).abs() < 1.0, "the digit width scales at {zoom}: {run:?}");
+                // Font metrics round to pixels, so the height follows the zoom without being an exact multiple.
+                assert_eq!(run.height().total_cmp(&size.y), zoom.total_cmp(&1.0), "the digit height follows {zoom}: {run:?}");
+                assert!(cell.contains_rect(run), "the digit stays inside its cell at {zoom}: {run:?}, {cell:?}");
+                assert!(!panel.elided("8"), "one digit stays whole even in a zero-digit column at {zoom}");
+                assert_eq!(panel.elided(digits), width == 0, "seven digits fit a seven-digit column at {zoom}");
+                assert!(panel.elided(overflow), "overflow still elides at {zoom}");
+            }
+        }
+    }
+
+    /// Leaving Number of Decimals or Column Width on text that is not a number cancels the typing: the decimals go back
+    /// to what they were, and so do Column Width and the widths columns were given of their own.
+    #[test]
+    fn a_canceled_cell_style_number_restores_the_decimals_and_the_widths() {
+        use craft::ui::contract::Role;
+        use egui::{Key, Modifiers};
+
+        use crate::tests::panel_harness::Panel;
+
+        let (app, _) = app_with(",a,b\nQ1,1,2", "column");
+        let mut panel = Panel::new(app, crate::tests::picks::dialogs);
+        panel.room(egui::vec2(1280.0, 1100.0));
+        open(&mut panel.app()).unwrap();
+        panel.frame();
+        set_field(&panel.app(), "decimals", json!(2)).unwrap();
+        edit(&panel.app(), |d| set_col_digits(&mut d.sheet, 1, 4));
+        panel.frame();
+        let style = |panel: &Panel| read(&panel.app(), |d| (d.sheet.decimals, d.sheet.width, d.sheet.widths.clone()));
+        for name in ["Number of Decimals", "Column Width"] {
+            let before = style(&panel);
+            panel.click_role(name, Role::SPIN_BUTTON);
+            panel.key(Key::A, Modifiers::COMMAND);
+            panel.type_text("5");
+            assert_ne!(style(&panel), before, "typing into {name} proposes a value");
+            panel.type_text("x");
+            panel.key(Key::Tab, Modifiers::NONE);
+            panel.frame();
+            assert_eq!(style(&panel), before, "leaving {name} on text that is not a number restores Cell Style");
+        }
+    }
+
+    /// An outside Column Width replaces a running edit and keeps the columns at the assigned width.
+    #[test]
+    fn an_outside_column_width_survives_a_running_edit() {
+        use craft::ui::contract::Role;
+        use egui::{Key, Modifiers};
+
+        use crate::tests::panel_harness::Panel;
+
+        let (app, _) = app_with(",a,b\nQ1,1,2", "column");
+        let mut panel = Panel::new(app, crate::tests::picks::dialogs);
+        panel.room(egui::vec2(1280.0, 1100.0));
+        open(&mut panel.app()).unwrap();
+        panel.frame();
+        edit(&panel.app(), |d| set_col_digits(&mut d.sheet, 1, 4));
+        panel.frame();
+        panel.click_role("Column Width", Role::SPIN_BUTTON);
+        panel.key(Key::A, Modifiers::COMMAND);
+        panel.type_text("5");
+        set_field(&panel.app(), "width", json!(13)).unwrap();
+        let assigned = read(&panel.app(), |d| (d.sheet.width, d.sheet.widths.clone()));
+        panel.frame();
+        assert_eq!(read(&panel.app(), |d| (d.sheet.width, d.sheet.widths.clone())), assigned, "the host's column widths survive cancellation");
+    }
+
+    /// Outside per-column widths survive invalid Column Width text.
+    #[test]
+    fn an_outside_per_column_width_survives_a_running_edit() {
+        use craft::ui::contract::Role;
+        use egui::{Key, Modifiers};
+
+        use crate::tests::panel_harness::Panel;
+
+        let (app, _) = app_with(",a,b\nQ1,1,2", "column");
+        let mut panel = Panel::new(app, crate::tests::picks::dialogs);
+        panel.room(egui::vec2(1280.0, 1100.0));
+        open(&mut panel.app()).unwrap();
+        panel.frame();
+        panel.click_role("Column Width", Role::SPIN_BUTTON);
+        panel.key(Key::A, Modifiers::COMMAND);
+        panel.type_text("5");
+        set_field(&panel.app(), "widths", json!([null, 13, null])).unwrap();
+        panel.type_text("x");
+        panel.key(Key::Tab, Modifiers::NONE);
+        panel.frame();
+        assert_eq!(read(&panel.app(), |d| d.sheet.widths.clone()), vec![None, Some(13), None], "invalid Column Width text preserves assigned widths");
     }
 }

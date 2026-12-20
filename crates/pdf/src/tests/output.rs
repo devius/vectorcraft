@@ -5,11 +5,11 @@ use std::sync::Arc;
 
 use craft::pdf::syntax::Pdf;
 use craft::pdf::syntax::object::{Array, Dict, Name, ObjectIdentifier, Stream};
+use craft_geom::{Affine, Rect, shapes};
 use serde_json::{Value, json};
 use vectorcraft_color::cms::{self, Cms, ColorSettings, DEVICE_CMYK, GENERIC_CMYK, SRGB};
 use vectorcraft_color::{Color, Gradient, GradientKind, GradientMethod, GradientPaint, GradientStop, Paint, Swatch};
 use vectorcraft_doc::{Appearance, ColorMode, Document, ImageBlob, ImageObject, Node, NodeKind};
-use vectorcraft_geom::{Affine, Rect, shapes};
 
 use crate::*;
 
@@ -117,6 +117,49 @@ fn preserve_numbers_keeps_cmyk_values_that_destination_converts() {
     // …unless the destination is their own profile.
     let own = fills("destination", &cms::active_settings().cmyk);
     assert!(close(&own[0].1, &numbers), "{own:?}");
+}
+
+#[test]
+fn keeps_process_numbers_tells_which_settings_write_cmyk_as_it_is() {
+    let d = doc(ColorMode::Cmyk, &[Color::cmyk(1.0, 0.0, 0.0, 0.0)]);
+    let keeps = |settings: Value| keeps_process_numbers(&d, &serde_json::from_value(settings).unwrap());
+    assert!(keeps(json!({})), "no conversion");
+    assert!(keeps(json!({"output": {"conversion": "preserveNumbers", "destination": DEVICE_CMYK}})), "Preserve Numbers to CMYK");
+    assert!(keeps(json!({"output": {"conversion": "destination", "destination": &cms::active_settings().cmyk}})), "the document's own CMYK profile");
+    assert!(!keeps(json!({"output": {"conversion": "preserveNumbers", "destination": SRGB}})), "Preserve Numbers to RGB converts CMYK");
+    assert!(!keeps(json!({"output": {"conversion": "destination", "destination": DEVICE_CMYK}})), "another CMYK profile");
+    assert!(!keeps(json!({"output": {"conversion": "destination", "destination": "No Such Profile"}})), "an unusable destination");
+    assert!(!keeps(json!({"output": {"profiles": "all"}})), "colours tagged with ICC profiles");
+    let mut x3: PdfSettings = serde_json::from_value(json!({"standard": "pdfX3"})).unwrap();
+    x3.compatibility = x3.standard.version();
+    assert!(keeps_process_numbers(&d, &x3), "DeviceCMYK in the output intent's profile");
+}
+
+#[test]
+fn printing_tells_which_jobs_keep_process_numbers_and_spot_plates() {
+    let d = doc(ColorMode::Cmyk, &[Color::cmyk(1.0, 0.0, 0.0, 0.0)]);
+    let mut set = PrintSettings::default();
+    assert!(prints_process_numbers(&d, &set, false), "no printer profile");
+    set.color.profile = SRGB.into();
+    assert!(!prints_process_numbers(&d, &set, false), "an RGB printer profile converts CMYK");
+    assert!(prints_process_numbers(&d, &set, true), "PostScript prints the document's colours");
+    set.output.mode = OutputMode::Separations;
+    assert!(prints_process_numbers(&d, &set, false), "separations with Preserve CMYK Numbers");
+    set.color.preserve_numbers = false;
+    assert!(!prints_process_numbers(&d, &set, true), "separations that separate CMYK again");
+    let mut d = d;
+    // Names no default swatch has.
+    for name in ["Ink A", "Ink B"] {
+        d.swatches.push(Swatch { name: name.into(), paint: Paint::solid(Color::cmyk(0.0, 0.2, 0.8, 0.1)), global: true, spot: true });
+    }
+    let converted = |set: &PrintSettings| spots_printed_as_process(&d, set).into_iter().filter(|n| n.starts_with("Ink ")).collect::<Vec<_>>();
+    assert!(converted(&set).is_empty(), "spot inks on their own plates");
+    set.output.inks = vec![InkSettings { name: "Ink A".into(), convert_to_process: true, ..Default::default() }];
+    assert_eq!(converted(&set), ["Ink A"], "one ink set to convert");
+    set.output.spots_to_process = true;
+    assert_eq!(converted(&set), ["Ink A", "Ink B"], "Convert All Spot Colors to Process");
+    set.output.mode = OutputMode::Composite;
+    assert!(converted(&set).is_empty(), "composite output");
 }
 
 #[test]
@@ -705,4 +748,151 @@ fn colours_are_in_the_profiles_assigned_to_the_document() {
     let r = standard_pdf(&d, json!({"standard": "pdfX4"}));
     assert!(r.warnings.iter().any(|w| w.contains("No Such Press")), "{:?}", r.warnings);
     assert!(icc_streams(&r.bytes) == [cms::icc_bytes(&working).unwrap().to_vec()]);
+}
+
+/// A 4 × 4 greyscale PNG of one level.
+fn grey_png(level: u8) -> Vec<u8> {
+    let img = craft_image_codecs::Image::from_raw(4, 4, craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8, vec![level; 16])
+        .unwrap();
+    craft_image_codecs::encode(&img, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default()).unwrap()
+}
+
+/// The CMYK document warning says what happens to its RGB images (#1242): with No conversion
+/// they are written in RGB, and it names the settings that write them in CMYK; with a CMYK
+/// destination they are converted. Grey images stay grey either way and aren't counted.
+#[test]
+fn the_cmyk_document_warning_says_whether_rgb_images_are_converted() {
+    let warning = |d: &Document, settings: Value| {
+        let r = pdf(d, settings);
+        let w: Vec<_> = r.warnings.iter().filter(|w| w.contains("this CMYK document")).cloned().collect();
+        assert!(w.len() <= 1, "{w:?}");
+        w.into_iter().next()
+    };
+    let mut d = image_doc(png([200, 30, 30]));
+    d.color_mode = ColorMode::Cmyk;
+
+    // No conversion: the image is written in RGB, and the warning doesn't say otherwise.
+    let kept = warning(&d, json!({})).unwrap();
+    assert!(kept.contains("1 RGB image") && kept.contains("written in RGB"), "{kept}");
+    assert!(!kept.contains("converted to CMYK"), "{kept}");
+    assert!(kept.contains("Convert to destination") && kept.contains("PDF/X-1a"), "{kept}");
+
+    // A CMYK destination converts it.
+    for settings in
+        [json!({"output": {"conversion": "destination", "destination": GENERIC_CMYK}}), json!({"standard": "pdfX1a", "compatibility": "1.3"})]
+    {
+        let converted = warning(&d, settings.clone()).unwrap();
+        assert!(converted.contains("1 RGB image") && converted.contains("converted to CMYK"), "{settings}: {converted}");
+        assert!(!converted.contains("written in RGB"), "{settings}: {converted}");
+    }
+
+    // A grey image is not an RGB image: nothing to warn about.
+    let mut grey = image_doc(grey_png(90));
+    grey.color_mode = ColorMode::Cmyk;
+    for settings in [json!({}), json!({"output": {"conversion": "destination", "destination": GENERIC_CMYK}})] {
+        assert_eq!(warning(&grey, settings.clone()), None, "{settings}");
+    }
+
+    // RGB colours keep their wording beside images kept in RGB.
+    let mut both = image_doc(png([200, 30, 30]));
+    both.color_mode = ColorMode::Cmyk;
+    let l = both.layers[0].id;
+    let n = Node::path(
+        both.alloc_id(),
+        shapes::rectangle(Rect::new(50.0, 50.0, 70.0, 70.0)),
+        Appearance::basic(Paint::solid(Color::Rgb { r: 0.1, g: 0.1, b: 0.1 }), Paint::None, 0.0),
+    );
+    both.insert(Some(l), 1, n).unwrap();
+    let w = warning(&both, json!({})).unwrap();
+    assert!(w.contains("1 RGB colour") && w.contains("converted to CMYK") && w.contains("rich blacks"), "{w}");
+    assert!(w.contains("1 RGB image") && w.contains("written in RGB"), "{w}");
+}
+
+/// The CMYK document warning counts an RGB image by what is written: an image left out of the
+/// file is not counted, and one whose pixels can't be read for the conversion, and that is written
+/// as it is, is counted as written in RGB even with a CMYK destination.
+#[test]
+fn the_cmyk_document_warning_counts_only_rgb_images_that_are_written() {
+    let warning = |d: &Document, settings: Value| {
+        let r = pdf(d, settings);
+        let w: Vec<_> = r.warnings.iter().filter(|w| w.contains("this CMYK document")).cloned().collect();
+        assert!(w.len() <= 1, "{w:?}");
+        (w.into_iter().next(), String::from_utf8_lossy(&r.bytes).into_owned())
+    };
+    let to_cmyk = json!({"output": {"conversion": "destination", "destination": GENERIC_CMYK}});
+    let jpeg_doc = |bytes: Vec<u8>| {
+        let mut d = image_doc(vec![]);
+        d.images.insert("img".into(), ImageBlob::new("image/jpeg", bytes));
+        d.color_mode = ColorMode::Cmyk;
+        d
+    };
+    let mut jpeg = vec![];
+    let img = image::RgbImage::from_fn(4, 4, |x, y| image::Rgb([200, 30 * x as u8, 40 * y as u8]));
+    image::DynamicImage::ImageRgb8(img).write_to(&mut std::io::Cursor::new(&mut jpeg), image::ImageFormat::Jpeg).unwrap();
+    // The start and length of the first segment with marker `m`.
+    let segment = |b: &[u8], m: u8| {
+        let p = b.windows(2).position(|w| w == [0xFF, m])?;
+        Some((p, 2 + usize::from(u16::from_be_bytes([*b.get(p + 2)?, *b.get(p + 3)?]))))
+    };
+
+    // Images that can't be read are left out, with or without a conversion: nothing to count.
+    // One whose bytes are no image at all, and a color JPEG cut off before its scan.
+    let mut unread = image_doc(vec![1, 2, 3]);
+    unread.color_mode = ColorMode::Cmyk;
+    let (sos, _) = segment(&jpeg, 0xDA).unwrap();
+    let cut = jpeg_doc([&jpeg[..sos], &[0xFF, 0xD9]].concat());
+    for (d, settings) in [(&unread, json!({})), (&unread, to_cmyk.clone()), (&cut, json!({})), (&cut, to_cmyk.clone())] {
+        let (w, text) = warning(d, settings.clone());
+        assert!(!text.contains("/Subtype/Image"), "{settings}: an image was written");
+        assert_eq!(w, None, "{settings}");
+    }
+
+    // A color JPEG without its Huffman tables: its pixels can't be decoded for the conversion,
+    // so its JPEG data is written as it is, in RGB.
+    let mut untabled = jpeg.clone();
+    while let Some((p, len)) = segment(&untabled, 0xC4) {
+        untabled.drain(p..p + len);
+    }
+    let (w, text) = warning(&jpeg_doc(untabled), to_cmyk);
+    assert!(
+        text.contains("/Subtype/Image") && text.contains("/DCTDecode") && !text.contains("/ColorSpace/DeviceCMYK"),
+        "the JPEG was not written as it is"
+    );
+    let w = w.unwrap();
+    assert!(w.contains("1 RGB image") && w.contains("written in RGB"), "{w}");
+    assert!(!w.contains("converted to CMYK"), "{w}");
+}
+
+/// A CMYK document's RGB image and RGB fill converted to a CMYK destination follow the Profile
+/// Inclusion Policy: the destination profile tags both with `destination` and `all`, and neither
+/// with `none`, `taggedSource` (the document has no assigned profile) or the default.
+#[test]
+fn a_cmyk_destination_tags_converted_images_and_colors_as_profiles_says() {
+    let mut d = image_doc(png([200, 30, 30]));
+    d.color_mode = ColorMode::Cmyk;
+    let l = d.layers[0].id;
+    let n = Node::path(
+        d.alloc_id(),
+        shapes::rectangle(Rect::new(50.0, 50.0, 70.0, 70.0)),
+        Appearance::basic(Paint::solid(Color::Rgb { r: 0.1, g: 0.5, b: 0.1 }), Paint::None, 0.0),
+    );
+    d.insert(Some(l), 1, n).unwrap();
+    let destination = cms::icc_bytes(DEVICE_CMYK).unwrap().to_vec();
+    for (profiles, tagged) in [("none", false), ("destination", true), ("all", true), ("taggedSource", false), ("default", false)] {
+        let r = pdf(&d, json!({"output": {"conversion": "destination", "destination": DEVICE_CMYK, "profiles": profiles}}));
+        let text = String::from_utf8_lossy(&r.bytes).into_owned();
+        let image = text.split("/Subtype/Image").nth(1).unwrap();
+        let space = image.split("/ColorSpace").nth(1).unwrap();
+        let fills: Vec<String> = colours(&r.bytes).into_iter().map(|c| c.0).collect();
+        if tagged {
+            assert_eq!(icc_profiles(&r.bytes), [(4, destination.clone())], "{profiles}");
+            assert!(!space.starts_with("/DeviceCMYK"), "{profiles}: the image is tagged");
+            assert_eq!(fills, ["scn"], "{profiles}");
+        } else {
+            assert!(icc_profiles(&r.bytes).is_empty(), "{profiles}");
+            assert!(space.starts_with("/DeviceCMYK"), "{profiles}: {space:.40}");
+            assert_eq!(fills, ["k"], "{profiles}");
+        }
+        assert!(!r.warnings.iter().any(|w| w.contains("written in RGB")), "{profiles}: {:?}", r.warnings);
+    }
 }

@@ -85,15 +85,28 @@ pub(crate) use wrapped_dialog;
 /// A confirmation: its tag is an [`Asked`].
 pub(crate) struct Question(StandardPrompt);
 
+/// What OK does: writes bytes taken when the question was asked, for one.
+pub(crate) type Then = Box<dyn FnOnce(&mut VectorcraftApp) -> Result<Value, String> + Send>;
+
 /// The tag of a confirmation ([`ask`]): the command OK runs, and the access it runs under.
 struct Asked {
     command: String,
     params: Value,
+    /// Run on OK instead of `command` ([`ask_then`]).
+    then: Option<Then>,
+    /// The document that must still be active for a document-specific confirmation.
+    document: Option<DocumentOwner>,
     /// The automation roots in force when asked: the command runs under them.
     scope: ScopeHandle,
     /// Automation asked ([`VectorcraftApp::automation_asked`]): the command runs as automation.
     automated: bool,
 }
+
+struct DocumentOwner {
+    uid: u64,
+    reverts: Option<u64>,
+}
+
 wrapped_dialog!(Question, StandardPrompt, KIND);
 
 /// A message with a Close button.
@@ -116,10 +129,8 @@ pub(crate) struct ReplaceFiles {
     pub(crate) files: Vec<String>,
     /// The files an earlier OK allowed.
     pub(crate) allowed: Vec<String>,
-    /// The command OK runs again on that document.
-    pub(crate) command: String,
-    /// Its params.
-    pub(crate) params: Value,
+    /// The write OK runs again on that document.
+    pub(crate) then: Then,
     /// The automation roots in force when asked: the command runs again under them.
     pub(crate) scope: ScopeHandle,
     /// Automation asked ([`VectorcraftApp::automation_asked`]): the command runs again as automation.
@@ -129,6 +140,48 @@ pub(crate) struct ReplaceFiles {
 /// Ask `message` (with an optional `detail` line), both in the UI language; OK runs `command`
 /// with `params`.
 pub fn ask(app: &mut VectorcraftApp, message: &str, detail: &str, command: &str, params: Value) {
+    ask_for(app, None, message, detail, command, params);
+}
+
+/// Ask about the active document. OK is valid only while that document is active.
+pub(crate) fn ask_in_document(app: &mut VectorcraftApp, message: &str, detail: &str, command: &str, params: Value) {
+    if let Some(document) = app.session.active().map(|st| DocumentOwner { uid: st.uid, reverts: None }) {
+        ask_for(app, Some(document), message, detail, command, params);
+    }
+}
+
+/// Ask about the active document. OK runs `then` only while that document is active.
+pub(crate) fn ask_in_document_then(app: &mut VectorcraftApp, message: &str, detail: &str, then: Then) {
+    if let Some(document) = app.session.active().map(|st| DocumentOwner { uid: st.uid, reverts: None }) {
+        ask_with(app, Some(document), message, detail, String::new(), Value::Null, Some(then));
+    }
+}
+
+/// Ask about items in the active document. Reverting its contents invalidates the approval.
+pub(crate) fn ask_in_document_contents(app: &mut VectorcraftApp, message: &str, detail: &str, command: &str, params: Value) {
+    if let Some(document) = app.session.active().map(|st| DocumentOwner { uid: st.uid, reverts: Some(st.reverts) }) {
+        ask_for(app, Some(document), message, detail, command, params);
+    }
+}
+
+/// Ask `message` (with an optional `detail` line); OK runs `then`.
+pub(crate) fn ask_then(app: &mut VectorcraftApp, message: &str, detail: &str, then: Then) {
+    ask_with(app, None, message, detail, String::new(), Value::Null, Some(then));
+}
+
+fn ask_for(app: &mut VectorcraftApp, document: Option<DocumentOwner>, message: &str, detail: &str, command: &str, params: Value) {
+    ask_with(app, document, message, detail, command.to_string(), params, None);
+}
+
+fn ask_with(
+    app: &mut VectorcraftApp,
+    document: Option<DocumentOwner>,
+    message: &str,
+    detail: &str,
+    command: String,
+    params: Value,
+    then: Option<Then>,
+) {
     let Some(dialogs) = app.dialogs() else {
         app.status(format!("{message} (no window to ask in)"));
         return;
@@ -137,7 +190,7 @@ pub fn ask(app: &mut VectorcraftApp, message: &str, detail: &str, command: &str,
     if !detail.is_empty() {
         prompt = prompt.paragraph(detail.to_string());
     }
-    let asked = Asked { command: command.to_string(), params, scope: ScopeHandle::capture(), automated: app.automation_asked() };
+    let asked = Asked { command, params, then, document, scope: ScopeHandle::capture(), automated: app.automation_asked() };
     let prompt = prompt.button(PromptChoice::Proceed, tl!("OK")).button(PromptChoice::Cancel, tl!("Cancel")).tag(asked);
     dialogs.with(|host| host.open(Question(prompt)));
 }
@@ -188,20 +241,31 @@ fn open_or_wait<D: StackDialog>(host: &mut DialogHost, dialog: D) {
 /// linked image). OK runs `command` with `params` again on that document, now replacing those
 /// files and `allowed` (those an earlier OK allowed); Cancel writes nothing.
 pub(crate) fn ask_replace_files(app: &mut VectorcraftApp, doc: u64, files: &[String], allowed: &[String], command: &str, params: Value) {
+    let command = command.to_string();
+    ask_replace_files_then(app, doc, files, allowed, Box::new(move |app| app.run(&command, params)));
+}
+
+/// Ask before replacing `files`. OK runs `then` on document `doc` and allows replacing those files and `allowed`.
+pub(crate) fn ask_replace_files_then(app: &mut VectorcraftApp, doc: u64, files: &[String], allowed: &[String], then: Then) {
+    ask_replace_files_noting(app, doc, files, allowed, "", then);
+}
+
+/// A late collision can follow completed output files. Explain what Cancel still skips.
+pub(crate) fn ask_replace_files_noting(app: &mut VectorcraftApp, doc: u64, files: &[String], allowed: &[String], note: &str, then: Then) {
     let Some(dialogs) = app.dialogs() else {
         return;
     };
     let name = |f: &String| vectorcraft_engine::cmd::fileio::file_name(f);
     let first = files.first().map(name).unwrap_or_default();
-    let prompt = StandardPrompt::replace_file(first, None).lines(files.iter().skip(1).map(|f| name(f).into())).tag(ReplaceFiles {
-        doc,
-        files: files.to_vec(),
-        allowed: allowed.to_vec(),
-        command: command.to_string(),
-        params,
-        scope: ScopeHandle::capture(),
-        automated: app.automation_asked(),
-    });
+    let prompt =
+        StandardPrompt::replace_file(first, None).paragraph(note.to_string()).lines(files.iter().skip(1).map(|f| name(f).into())).tag(ReplaceFiles {
+            doc,
+            files: files.to_vec(),
+            allowed: allowed.to_vec(),
+            then,
+            scope: ScopeHandle::capture(),
+            automated: app.automation_asked(),
+        });
     // Asked when a Background Save or Export ends: a dialog open then stays, and this waits its turn
     // (however many messages wait: the save or export needs the answer).
     dialogs.with(|host| open_or_wait(host, ReplaceFilesPrompt(prompt)));
@@ -211,8 +275,9 @@ pub(crate) fn ask_replace_files(app: &mut VectorcraftApp, doc: u64, files: &[Str
 /// tool names in `p` (`token`, `missing` and `style`: "family style" names, `more`: how many more
 /// there are). The detail names each font (family and style, the family's own names, which are
 /// not translated). OK starts the edit where the type was clicked; Cancel and Escape start nothing.
-/// While another dialog is open (a press sent with `ui.pointer` reaches the tool then), that dialog
-/// stays and the Type tool forgets the edit, as Cancel would.
+/// While another dialog or a popup is open (a press sent with `ui.pointer` reaches the tool then),
+/// it stays and the Type tool forgets the edit, as Cancel would. A panel in an icon column's flyout
+/// does not count, and the question asks over it ([`VectorcraftApp::dialog_has_keys`]).
 pub(crate) fn ask_missing_font_edit(app: &mut VectorcraftApp, p: &Value) {
     let Some(token) = p.get("token").and_then(Value::as_u64) else {
         return;
@@ -221,7 +286,7 @@ pub(crate) fn ask_missing_font_edit(app: &mut VectorcraftApp, p: &Value) {
         answer_missing_font_edit(app, token, false);
         return;
     };
-    if app.any_dialog_open() && !dialogs.with(|host| host.is_open::<MissingFontQuestion>()) {
+    if app.dialog_has_keys() && !dialogs.with(|host| host.is_open::<MissingFontQuestion>()) {
         answer_missing_font_edit(app, token, false);
         return;
     }
@@ -263,10 +328,24 @@ pub(crate) fn pump(app: &mut VectorcraftApp, _ctx: &Context) {
     };
     if let Some(DialogResult::Ok(mut answer)) = dialogs.with(|host| host.take::<Question>())
         && answer.choice == PromptChoice::Proceed
-        && let Some(Asked { command, params, scope, automated }) = answer.take_tag::<Asked>()
-        && let Err(e) = scope.run(|| crate::file_asks::as_automated(app, automated, |app| app.run(&command, params)))
+        && let Some(Asked { command, params, then, document, scope, automated }) = answer.take_tag::<Asked>()
     {
-        app.status(e);
+        let refusal = document.and_then(|owner| match app.session.active() {
+            Some(st) if st.uid == owner.uid => {
+                owner.reverts.filter(|reverts| *reverts != st.reverts).map(|_| tl!("The document was reverted. Reopen this dialog to continue."))
+            }
+            _ => Some(tl!("This dialog was opened in a different document.")),
+        });
+        if let Some(reason) = refusal {
+            app.status(reason);
+        } else if let Err(e) = scope.run(|| {
+            crate::file_asks::as_automated(app, automated, |app| match then {
+                Some(then) => then(app),
+                None => app.run(&command, params),
+            })
+        }) {
+            app.status(e);
+        }
     }
     // The host opens queued messages in `enqueue` order, so the one closed is the oldest.
     while dialogs.with(|host| host.take::<Message>()).is_some() {

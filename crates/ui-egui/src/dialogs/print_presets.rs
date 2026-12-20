@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 use vectorcraft_engine::cmd::printpresets::{DEFAULT_PRESET, PRESET_EXTS, PRESET_FORMAT, changes};
 
 use super::preset_manager::{self, Detail, ManagerAction, ManagerEvent, ManagerRow, Source};
-use super::print::{changed_lines, open_preset, section_of};
+use super::print::{changed_lines, labelled, open_preset, section_of};
 use crate::VectorcraftApp;
 
 /// The key of the Print Presets dialog.
@@ -48,10 +48,11 @@ fn stored(app: &VectorcraftApp, name: &str) -> Value {
 fn detail(app: &VectorcraftApp, name: &str) -> Vec<Detail> {
     let builtin = name == DEFAULT_PRESET;
     let title = if builtin { tl!(DEFAULT_PRESET).to_string() } else { name.to_string() };
-    let mut out = vec![Detail::Title(title), Detail::Note(crate::i18n::fmt(tl!("Differences from {preset}:"), &[("preset", DEFAULT_PRESET)]))];
+    let mut out = vec![Detail::Title(title), Detail::Note(crate::i18n::fmt(tl!("Differences from {preset}:"), &[("preset", tl!(DEFAULT_PRESET))]))];
     let settings = app.session.prefs.print_presets.iter().find(|p| p.name == name).map(|p| &p.settings);
     let mut changed = settings.map(|s| changes(s, &Default::default())).unwrap_or_default();
     changed.sort_by_key(|c| section_of(c["option"].as_str().unwrap_or_default()).0);
+    labelled(&mut changed);
     let lines = changed_lines(&changed);
     if lines.is_empty() {
         out.push(Detail::Note(tl!("None.").to_string()));

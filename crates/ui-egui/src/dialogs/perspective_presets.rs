@@ -9,6 +9,8 @@
 //!
 //! Field: `selected` (a preset's name).
 
+use std::sync::Arc;
+
 use craft::behavior::{DisplayOrder, ItemSource, Selection};
 use craft::host::PickRequest;
 use craft::ui::buttons::Button;
@@ -70,7 +72,7 @@ fn details(p: &GridDefinition) -> Vec<(&'static str, String)> {
                 .unwrap_or_default()
                 .to_string(),
         ),
-        (tl!("Units:"), u.label().to_string()),
+        (tl!("Units:"), tl!(u.label()).to_string()),
         (tl!("Scale:"), format!("{}:{}", Unit::Points.number(p.scale[0]), Unit::Points.number(p.scale[1]))),
         (tl!("Gridline every:"), len(p.gridline)),
     ];
@@ -117,13 +119,22 @@ pub(super) struct PresetsDialog {
     names: Vec<String>,
     /// The button pressed in the last pass, for [`pump`] to run outside the host's lock.
     action: Option<Action>,
+    /// Identifies the manager that opened an Import picker.
+    import_owner: Arc<()>,
     open: bool,
 }
 
 impl PresetsDialog {
     fn new(selected: &str, presets: Vec<GridDefinition>) -> Self {
-        let mut dialog =
-            PresetsDialog { id: dialog_id(KIND), selected: selected.to_owned(), presets: Vec::new(), names: Vec::new(), action: None, open: true };
+        let mut dialog = PresetsDialog {
+            id: dialog_id(KIND),
+            selected: selected.to_owned(),
+            presets: Vec::new(),
+            names: Vec::new(),
+            action: None,
+            import_owner: Arc::new(()),
+            open: true,
+        };
         dialog.set_presets(presets);
         dialog
     }
@@ -296,12 +307,18 @@ pub(super) fn run(app: &mut VectorcraftApp, act: Action, current: &str) -> Resul
             select(app, &next);
         }
         Action::Import => {
+            let Some(owner) = with_dialog(app, |manager| Arc::clone(&manager.import_owner)) else { return Ok(()) };
             let request = PickRequest::open(KIND).filter("Perspective grid presets", PRESET_EXTS);
-            file_asks::ask(app, request, Owner::Free, |app, picked| {
-                let path = picked.first_path().ok_or("cancelled")?;
-                let r = app.run("perspective.presets.import", json!({ "path": path }))?;
+            file_asks::ask(app, request, Owner::Free, move |app, picked| {
+                let mut params = file_asks::open_params(&picked).ok_or("cancelled")?;
+                params.remove("name");
+                let r = app.run("perspective.presets.import", Value::Object(params))?;
                 if let Some(first) = r["imported"].get(0).and_then(Value::as_str) {
-                    select(app, first);
+                    with_dialog(app, |manager| {
+                        if Arc::ptr_eq(&manager.import_owner, &owner) {
+                            manager.selected = first.to_owned();
+                        }
+                    });
                 }
                 Ok(r)
             });
@@ -337,4 +354,25 @@ pub fn menu(kind: u8, slots: [&'static str; SLOTS]) -> Vec<Node> {
         .collect();
     items.extend(slots.map(|id| c("User Preset", id)));
     items
+}
+
+#[cfg(test)]
+mod tests {
+    use vectorcraft_tools::distort::perspective::GridDefinition;
+
+    use crate::i18n::LangExt as _;
+
+    /// A preset's Units row names its unit in the interface language.
+    #[test]
+    fn the_units_row_names_the_unit_in_the_interface_language() {
+        let pt = crate::i18n::Lang::from_code("pt-br").expect("pt-br registered");
+        let millimeters = crate::i18n::tr(pt, "Millimeters");
+        assert_ne!(millimeters, "Millimeters", "pt-br translates Millimeters");
+        let preset = GridDefinition { units: "millimeters".into(), ..GridDefinition::default() };
+        crate::i18n::set_current(pt);
+        let rows = super::details(&preset);
+        crate::i18n::set_current(crate::i18n::Lang::EN);
+        let units = rows.iter().find(|(l, _)| *l == crate::i18n::tr(pt, "Units:")).map(|(_, v)| v.as_str());
+        assert_eq!(units, Some(millimeters), "{rows:?}");
+    }
 }

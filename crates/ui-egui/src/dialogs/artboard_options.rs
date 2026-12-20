@@ -23,10 +23,11 @@ use craft::color_ui::ui::{ChosenColor, ColorChoice, NamedColor};
 use craft::theme::Srgba;
 use craft::theme::variant::Tone;
 use craft::ui::choice::Checkbox;
-use craft::ui::contract::{Bind, Props as _, Show as _, ShowContainer as _};
+use craft::ui::contract::{Bind, Gap, Props as _, Show as _, ShowContainer as _};
 use craft::ui::dialog::{DialogId, DialogResult, DialogStack, FieldRefusal, HeldAnswer, HeldOk, StackDialog, dialog_id};
 use craft::ui::display::Text;
 use craft::ui::form::Field;
+use craft::ui::layout_components::Stack;
 use craft::ui::patterns::form_dialogs::HostRequests; // PLAN: assumed re-export of the host requests the form output carries
 use craft::ui::patterns::form_dialogs::{FormCx, FormDialog, ResetFooter, ResetPick};
 use craft::ui::pickers::{Anchor9, ReferencePoint, ReferencePointLook};
@@ -34,13 +35,13 @@ use craft::ui::runtime::env::{Label, LengthUnits};
 use craft::ui::runtime::overlay::CloseReason;
 use craft::ui::runtime::requests::ColorRequest;
 use craft::ui::text::{NumberField, TextField};
+use craft_geom::{Point, Rect};
 use egui::Ui;
 use serde_json::{Value, json};
 use vectorcraft_color::Color;
 use vectorcraft_doc::{LAYER_COLORS, LayerColor, VIDEO_PIXEL_ASPECT_RANGE};
 use vectorcraft_engine::cmd::color_value;
 use vectorcraft_engine::cmd::newdoc::DocSettings;
-use vectorcraft_geom::{Point, Rect};
 
 use crate::VectorcraftApp;
 use crate::panels::artboards::{FILLS, fill_colors};
@@ -137,9 +138,10 @@ impl ArtboardOptionsValue {
     }
 }
 
-/// What the dialog shows but does not edit; read from the app when it opens, since a modal dialog's
-/// document, presets and preferences cannot change while it is open.
+/// What the dialog shows but does not edit, read from the app when it opens.
 struct Setup {
+    /// The owning document's profiles, retained for delayed picker answers and Custom selections.
+    color_context: super::color_context::ColorContext,
     /// The lengths the fields keep and show.
     lengths: LengthUnits,
     /// The ruler origin X and Y count from.
@@ -152,9 +154,18 @@ struct Setup {
     fit_bounds: [Option<Rect>; 2],
 }
 
+#[derive(Clone, Copy)]
+struct Target {
+    document: u64,
+    reverts: u64,
+    /// The current artboard's ID, or no ID while creating a new artboard.
+    artboard: Option<u32>,
+}
+
 /// Artboard Options on the dialog host: the artboard's value, the held OK and the color requests.
 pub struct ArtboardOptionsDialog {
     id: DialogId,
+    target: Target,
     value: ArtboardOptionsValue,
     setup: Setup,
     held: HeldAnswer<ArtboardOptionsValue>,
@@ -162,8 +173,8 @@ pub struct ArtboardOptionsDialog {
 }
 
 impl ArtboardOptionsDialog {
-    fn new(value: ArtboardOptionsValue, setup: Setup) -> Self {
-        ArtboardOptionsDialog { id: dialog_id(KIND), value, setup, held: HeldAnswer::new(), requests: HostRequests::new() }
+    fn new(target: Target, value: ArtboardOptionsValue, setup: Setup) -> Self {
+        ArtboardOptionsDialog { id: dialog_id(KIND), target, value, setup, held: HeldAnswer::new(), requests: HostRequests::new() }
     }
 }
 
@@ -241,7 +252,7 @@ impl StackDialog for ArtboardOptionsDialog {
         match key {
             BACKGROUND => {
                 v.custom_background = Some(color);
-                v.color = custom_background_json(color);
+                v.color = custom_background_json(color, &self.setup.color_context.profiles);
             }
             GUIDE_LABEL => {
                 v.custom_guide = Some(color);
@@ -322,9 +333,10 @@ fn swatch(c: &Color) -> Srgba {
     srgba([r, g, b])
 }
 
-/// A picked custom color as the background field keeps it.
-fn custom_background_json(c: Srgba) -> Value {
-    crate::panels::color_json(&Color::rgb(c.r, c.g, c.b))
+/// A picked custom color as the background field keeps it: the RGB color that shows as the picked display sRGB in the
+/// owning document's RGB space.
+fn custom_background_json(c: Srgba, profiles: &vectorcraft_color::cms::Cms) -> Value {
+    crate::panels::color_json(&crate::screen_color::sampled(profiles, [c.r, c.g, c.b]))
 }
 
 /// The nine points are row-major from the top left, as `Anchor9::ALL` and the reference index are.
@@ -343,7 +355,8 @@ fn length_row(ui: &mut Ui, label: impl Into<Label>, salt: &str, value: f64, leng
     let label = label.into();
     let mut typed = None;
     Field::new(label.clone()).id_salt(salt).show(ui, |ui, _| {
-        typed = NumberField::length(label.clone(), Bind::given(Some(value)), lengths).id_salt(salt).show(ui).value().copied().flatten();
+        typed =
+            NumberField::length(label.clone(), Bind::given(Some(value)), lengths).id_salt(salt).show(ui).edit.events.committed().copied().flatten();
     });
     typed
 }
@@ -383,20 +396,40 @@ fn color_row(
 /// the marks, the Video Ruler Pixel Aspect Ratio and, under Global, the two preferences. The reference
 /// point is the one the Transform panel shares (#1876); X and Y are where it lies on the rulers, counted
 /// from the ruler origin (#1212), and a new Width or Height keeps it where it was.
+///
+/// The groups are a section gap apart: the preset, the size and position, the colors, the marks and Global.
 fn body(ui: &mut Ui, cx: &mut FormCx<'_, '_>, v: &mut ArtboardOptionsValue, s: &Setup) {
-    let lengths = s.lengths;
-    let (was, w0, h0) = (v.placed(), v.width, v.height);
-    let (choice, fit) = artboard_size_controls(ui, &s.presets, w0, h0, Some(s.fit_bounds.map(|b| b.is_some())));
-    let mut refi = v.reference;
-    let picked = choice.is_some();
-    if let Some(choice) = choice {
-        if let Some((w, h)) = choice.size_for(w0, h0) {
-            v.set_rect(artboard_rect(was, refi, None, None, Some(w), Some(h), false));
+    Stack::new().gap(Gap::Section).fill_width().show(ui, |ui, _| {
+        let (was, w0, h0) = (v.placed(), v.width, v.height);
+        let (choice, fit) = artboard_size_controls(ui, &s.presets, w0, h0, Some(s.fit_bounds.map(|b| b.is_some())));
+        let picked = choice.is_some();
+        if let Some(choice) = choice {
+            if let Some((w, h)) = choice.size_for(w0, h0) {
+                v.set_rect(artboard_rect(was, v.reference, None, None, Some(w), Some(h), false));
+            }
+            v.size_choice = Some(choice);
+            (v.ref_x, v.ref_y, v.fit) = (v.reference % 3, v.reference / 3, false);
         }
-        v.size_choice = Some(choice);
-        (v.ref_x, v.ref_y, v.fit) = (refi % 3, refi / 3, false);
-    }
-    ui.add_space(8.0);
+        Stack::new().fill_width().show(ui, |ui, _| place_rows(ui, v, s, (was, w0, h0), picked, fit));
+        Stack::new().fill_width().show(ui, |ui, _| {
+            background_row(ui, cx, v, s);
+            guide_label_row(ui, cx, v);
+        });
+        Stack::new().fill_width().show(ui, |ui, _| mark_rows(ui, v));
+        Stack::new().fill_width().show(ui, |ui, _| {
+            Text::new(tl!("Global")).show(ui);
+            check(ui, tl!("Fade Region Outside Artboard"), FADE, &mut v.fade);
+            check(ui, tl!("Update While Dragging"), UPDATE_WHILE_DRAGGING, &mut v.update_while_dragging);
+        });
+    });
+}
+
+/// Name, Width and Height, the reference point with X and Y, and a Fit chosen from the Preset menu. `was`, `w0` and
+/// `h0` are the artboard's rectangle, width and height before this pass's edits; `picked` is whether a size was chosen
+/// this pass.
+fn place_rows(ui: &mut Ui, v: &mut ArtboardOptionsValue, s: &Setup, (was, w0, h0): (Rect, f64, f64), picked: bool, fit: Option<bool>) {
+    let lengths = s.lengths;
+    let mut refi = v.reference;
     let name = Label::from(tl!("Name:"));
     Field::new(name.clone()).id_salt("name").show(ui, |ui, _| {
         TextField::new(name.clone(), Bind::bound(&mut v.name)).show(ui);
@@ -427,7 +460,7 @@ fn body(ui: &mut Ui, cx: &mut FormCx<'_, '_>, v: &mut ArtboardOptionsValue, s: &
         }
     });
     v.reference = refi;
-    let (r, at) = (v.placed(), vectorcraft_geom::reference_point(v.placed(), refi));
+    let (r, at) = (v.placed(), craft_geom::reference_point(v.placed(), refi));
     if let Some(typed) = length_row(ui, tl!("X:"), "x", at.x - s.origin.x, lengths) {
         v.x = artboard_rect(r, refi, Some(typed + s.origin.x), None, None, None, false).x0;
     }
@@ -442,10 +475,10 @@ fn body(ui: &mut Ui, cx: &mut FormCx<'_, '_>, v: &mut ArtboardOptionsValue, s: &
         v.set_rect(bounds);
         (v.fit, v.size_choice) = (true, None);
     }
-    ui.add_space(8.0);
-    background_row(ui, cx, v, s);
-    guide_label_row(ui, cx, v);
-    ui.add_space(8.0);
+}
+
+/// The marks and the Video Ruler Pixel Aspect Ratio.
+fn mark_rows(ui: &mut Ui, v: &mut ArtboardOptionsValue) {
     check(ui, tl!("Show Center Mark"), "showCenterMark", &mut v.show_center_mark);
     check(ui, tl!("Show Cross Hairs"), "showCrossHairs", &mut v.show_cross_hairs);
     check(ui, tl!("Show Video Safe Areas"), "showVideoSafeAreas", &mut v.show_video_safe_areas);
@@ -456,17 +489,15 @@ fn body(ui: &mut Ui, cx: &mut FormCx<'_, '_>, v: &mut ArtboardOptionsValue, s: &
             .fixed_decimals(4)
             .id_salt(PIXEL_ASPECT)
             .show(ui)
-            .value()
+            .edit
+            .events
+            .committed()
             .copied()
             .flatten();
         if let Some(n) = typed {
             v.pixel_aspect = n;
         }
     });
-    ui.add_space(8.0);
-    Text::new(tl!("Global")).show(ui);
-    check(ui, tl!("Fade Region Outside Artboard"), FADE, &mut v.fade);
-    check(ui, tl!("Update While Dragging"), UPDATE_WHILE_DRAGGING, &mut v.update_while_dragging);
 }
 
 /// Background Color: None, White and Black (in the document's color mode), Custom and Select Custom Color….
@@ -486,7 +517,7 @@ fn background_row(ui: &mut Ui, cx: &mut FormCx<'_, '_>, v: &mut ArtboardOptionsV
         }
         Some(ChosenColor::Custom) => {
             if let Some(c) = v.custom_background {
-                v.color = custom_background_json(c);
+                v.color = custom_background_json(c, &s.color_context.profiles);
             }
         }
         _ => {}
@@ -546,21 +577,24 @@ pub(crate) fn active_index(app: &VectorcraftApp) -> usize {
 
 /// Opens the dialog over `value`, with the preferences, the shared reference point and what the dialog
 /// shows read from the app.
-fn present(app: &mut VectorcraftApp, mut value: ArtboardOptionsValue) -> Result<Value, String> {
+fn present(app: &mut VectorcraftApp, mut value: ArtboardOptionsValue, artboard: Option<u32>) -> Result<Value, String> {
     let host = app.dialogs().ok_or("no window")?;
+    let st = app.session.active().ok_or("no document")?;
+    let target = Target { document: st.uid, reverts: st.reverts, artboard };
+    let artwork = vectorcraft_render::encode::art_bounds(&st.doc);
     let [(_, fade), (_, update_while_dragging)] = global_fields(app);
     (value.fade, value.update_while_dragging, value.reference) = (fade, update_while_dragging, app.ui.transform_panel.reference_point);
     let fills = fill_colors(app);
     value.seed_customs(&fills);
-    let artwork = app.session.active().and_then(|st| vectorcraft_render::encode::art_bounds(&st.doc));
     let setup = Setup {
+        color_context: super::color_context::ColorContext::new(&st.doc),
         lengths: crate::canvas::rulers::general_lengths(app),
         origin: app.ruler_origin(),
         presets: artboard_presets(app),
         fills,
         fit_bounds: [artwork, app.selection_bounds()],
     };
-    host.with(|h| h.open(ArtboardOptionsDialog::new(value, setup)));
+    host.with(|h| h.open(ArtboardOptionsDialog::new(target, value, setup)));
     Ok(json!({ "dialog": KIND }))
 }
 
@@ -569,6 +603,7 @@ pub fn open(app: &mut VectorcraftApp) -> Result<Value, String> {
     let index = active_index(app);
     let st = app.session.active().ok_or("no document")?;
     let a = st.doc.artboards.get(index).ok_or("no artboard")?;
+    let artboard = a.id;
     let r = a.rect;
     let value = ArtboardOptionsValue {
         index,
@@ -585,7 +620,7 @@ pub fn open(app: &mut VectorcraftApp) -> Result<Value, String> {
         pixel_aspect: a.video_ruler_pixel_aspect_ratio,
         ..Default::default()
     };
-    present(app, value)
+    present(app, value, Some(artboard))
 }
 
 /// `ui.newArtboard` (Alt-click on the Artboards panel's New Artboard): Artboard Options for a new
@@ -605,7 +640,7 @@ pub fn open_new(app: &mut VectorcraftApp) -> Result<Value, String> {
         pixel_aspect: 1.0,
         ..Default::default()
     };
-    present(app, value)
+    present(app, value, None)
 }
 
 /// Runs once per frame after the shell pass: runs the artboard command of a filed OK and answers it
@@ -613,12 +648,16 @@ pub fn open_new(app: &mut VectorcraftApp) -> Result<Value, String> {
 /// point picked in the dialog.
 pub(crate) fn pump(app: &mut VectorcraftApp, _ctx: &egui::Context) {
     let Some(host) = app.dialogs() else { return };
-    let Some((held, reference)) = host.with(|h| h.get_mut::<ArtboardOptionsDialog>().map(|d| (d.held.take(), d.value.reference))) else { return };
+    let Some((target, color_context, held, reference)) =
+        host.with(|h| h.get_mut::<ArtboardOptionsDialog>().map(|d| (d.target, d.setup.color_context.clone(), d.held.take(), d.value.reference)))
+    else {
+        return;
+    };
     if app.ui.transform_panel.reference_point != reference {
         app.ui.transform_panel.reference_point = reference;
     }
     if let Some(value) = held {
-        let answer = confirm(app, &value).map(drop).map_err(Label::from);
+        let answer = confirm(app, target, &color_context, &value).map(drop).map_err(Label::from);
         host.with(|h| {
             if let Some(d) = h.get_mut::<ArtboardOptionsDialog>() {
                 d.held.answer(answer);
@@ -633,21 +672,37 @@ pub(crate) fn pump(app: &mut VectorcraftApp, _ctx: &egui::Context) {
 /// used (its column and row), all in one undo step. Fitting applies only to this artboard and never
 /// moves its artwork. The Global checkboxes' preferences are set only after the artboard command
 /// succeeds, so an error leaves them as they were.
-fn confirm(app: &mut VectorcraftApp, v: &ArtboardOptionsValue) -> Result<Value, String> {
+fn confirm(
+    app: &mut VectorcraftApp,
+    target: Target,
+    color_context: &super::color_context::ColorContext,
+    v: &ArtboardOptionsValue,
+) -> Result<Value, String> {
+    let st = app
+        .session
+        .active()
+        .filter(|st| st.uid == target.document)
+        .ok_or(tl!("Artboard Options can only change the document where it was opened."))?;
+    if st.reverts != target.reverts {
+        return Err(tl!("The document was reverted. Reopen this dialog to continue.").to_owned());
+    }
+    color_context.validate(&st.doc)?;
     let globals = global_changes(app, v);
     if v.new {
         let r = confirm_new(app, v)?;
         set_globals(app, globals)?;
         return Ok(r);
     }
-    let p = v.params();
-    let was = app.session.active().and_then(|st| st.doc.artboards.get(v.index)).map(|a| a.rect);
-    let changed = |k: &str, old: Option<f64>| p[k].as_f64().filter(|n| old.is_some_and(|old| (n - old).abs() > 1e-6));
-    let (w, h) = (changed("width", was.map(|r| r.width())), changed("height", was.map(|r| r.height())));
+    let (index, board) =
+        st.doc.artboards.iter().enumerate().find(|(_, board)| Some(board.id) == target.artboard).ok_or(tl!("This artboard was removed."))?;
+    let mut p = v.params();
+    p["index"] = json!(index);
+    let changed = |k: &str, old: f64| p[k].as_f64().filter(|n| (n - old).abs() > 1e-6);
+    let (w, h) = (changed("width", board.rect.width()), changed("height", board.rect.height()));
     let refi = v.ref_y.min(2) * 3 + v.ref_x.min(2);
     let mut entries = vec![];
     if !v.fit && (v.size_choice.is_some() || w.is_some() || h.is_some()) {
-        for i in crate::panels::artboards::resized_with(app, v.index).into_iter().filter(|i| *i != v.index) {
+        for i in crate::panels::artboards::resized_with(app, index).into_iter().filter(|i| *i != index) {
             if let Some(r) = app.session.active().and_then(|st| st.doc.artboards.get(i)).map(|a| a.rect) {
                 let (w, h) = if let Some(choice) = v.size_choice {
                     let Some((w, h)) = choice.size_for(r.width(), r.height()) else { continue };
@@ -753,6 +808,175 @@ mod tests {
         app.session.doc().unwrap().history.undo.len()
     }
 
+    fn actual_value(panel: &crate::tests::panel_harness::Panel) -> ArtboardOptionsValue {
+        panel.app().dialogs().unwrap().with(|host| host.get::<ArtboardOptionsDialog>().unwrap().value.clone())
+    }
+
+    #[test]
+    fn canceled_numbers_preserve_the_pending_orientation_and_reference_metadata() {
+        use crate::tests::panel_harness::Panel;
+        use craft::ui::contract::Role;
+        use egui::{Key, Modifiers};
+
+        for (label, typed) in [("Width:", "300"), ("Height:", "250"), ("X:", "25"), ("Y:", "35"), ("Video Ruler Pixel Aspect Ratio:", "1.75")] {
+            let mut app = app();
+            app.run("artboard.new", json!({"x": 400, "y": 0, "width": 50, "height": 100})).unwrap();
+            app.select_tool("artboard");
+            crate::panels::artboards::select(&mut app, 0);
+            app.session.set_tool_option("selected", &json!([0, 1]));
+            let document = app.session.active().unwrap().doc.clone();
+            let revision = app.session.active().unwrap().revision;
+            let undo = undo_len(&app);
+            let mut panel = Panel::new(app, crate::tests::picks::dialogs);
+            panel.room(egui::vec2(1100.0, 1100.0));
+            open(&mut panel.app()).unwrap();
+            panel.frame();
+            panel.click("Landscape");
+            let pending = actual_value(&panel);
+            assert_eq!(pending.size_choice, Some(ArtboardSizeChoice::Orientation(true)));
+            panel.click_role(label, Role::SPIN_BUTTON);
+            panel.key(Key::A, Modifiers::COMMAND);
+            panel.type_text(&crate::tests::regional_text(typed));
+            assert_eq!(actual_value(&panel), pending, "typing must not discard the pending orientation or reference-point policy");
+            panel.key(Key::Escape, Modifiers::NONE);
+            assert!(!is_open(&panel.app()), "Escape discards the modal for {label}");
+            assert_eq!(panel.app().session.active().unwrap().doc, document);
+            assert_eq!(panel.app().session.active().unwrap().revision, revision);
+            assert_eq!(undo_len(&panel.app()), undo);
+            open(&mut panel.app()).unwrap();
+            panel.frame();
+            panel.click("Landscape");
+            panel.click("OK");
+            panel.frame();
+            assert!(!is_open(&panel.app()));
+            {
+                let app = panel.app();
+                let rects = boards(&app);
+                assert_eq!((rects[0].width(), rects[0].height()), (200.0, 150.0));
+                assert_eq!(
+                    (rects[1].width(), rects[1].height()),
+                    (100.0, 50.0),
+                    "OK still applies the accepted orientation to the other selected artboard"
+                );
+                assert_eq!(undo_len(&app), undo + 1);
+            }
+            panel.app().run("edit.undo", json!({})).unwrap();
+            assert_eq!(panel.app().session.active().unwrap().doc, document);
+        }
+    }
+
+    #[test]
+    fn accepted_width_and_pixel_aspect_commit_before_ok_and_cancel_remains_safe() {
+        use crate::tests::panel_harness::Panel;
+        use craft::ui::contract::Role;
+        use egui::{Key, Modifiers};
+
+        for (label, typed, blur, cancel) in [
+            ("Width:", "300", true, false),
+            ("Width:", "300", false, false),
+            ("Width:", "300", true, true),
+            ("Video Ruler Pixel Aspect Ratio:", "1.75", true, false),
+        ] {
+            let app = app();
+            let document = app.session.active().unwrap().doc.clone();
+            let undo = undo_len(&app);
+            let mut panel = Panel::new(app, crate::tests::picks::dialogs);
+            panel.room(egui::vec2(1100.0, 1100.0));
+            open(&mut panel.app()).unwrap();
+            panel.frame();
+            panel.click_role(label, Role::SPIN_BUTTON);
+            panel.key(Key::A, Modifiers::COMMAND);
+            panel.type_text(&crate::tests::regional_text(typed));
+            if blur {
+                panel.key(Key::Tab, Modifiers::NONE);
+            }
+            panel.click(if cancel { "Cancel" } else { "OK" });
+            panel.frame();
+            assert!(!is_open(&panel.app()));
+            if cancel {
+                assert_eq!(panel.app().session.active().unwrap().doc, document);
+                assert_eq!(undo_len(&panel.app()), undo);
+            } else {
+                {
+                    let app = panel.app();
+                    let artboard = &app.session.active().unwrap().doc.artboards[0];
+                    if label == "Width:" {
+                        assert_eq!(artboard.rect.width(), 300.0, "OK receives a focused field's accepted value in the same pass");
+                        assert_eq!(artboard.rect.height(), 150.0);
+                    } else {
+                        assert_eq!(artboard.video_ruler_pixel_aspect_ratio, 1.75);
+                    }
+                    assert_eq!(undo_len(&app), undo + 1);
+                }
+                panel.app().run("edit.undo", json!({})).unwrap();
+                assert_eq!(panel.app().session.active().unwrap().doc, document);
+            }
+        }
+    }
+
+    #[test]
+    fn confirmation_follows_the_original_artboard_after_reorder() {
+        let mut app = app();
+        app.run("artboard.new", json!({"x": 400, "y": 0, "width": 100, "height": 50})).unwrap();
+        crate::panels::artboards::select(&mut app, 0);
+        let original = app.session.active().unwrap().doc.artboards[0].id;
+        open(&mut app).unwrap();
+        set(&app, &[("name", json!("Renamed"))]).unwrap();
+
+        app.run("artboard.reorder", json!({"index": 0, "to": 1})).unwrap();
+        assert_eq!(app.session.active().unwrap().doc.artboards[1].id, original);
+        let undo = undo_len(&app);
+        ok(&mut app).unwrap();
+        let artboards = &app.session.active().unwrap().doc.artboards;
+        assert_eq!((artboards[0].name.as_str(), artboards[1].name.as_str()), ("Artboard 2", "Renamed"));
+        assert_eq!(undo_len(&app), undo + 1);
+    }
+
+    #[test]
+    fn confirmation_refuses_to_edit_or_add_artboards_in_another_document() {
+        for create in [false, true] {
+            let mut app = app();
+            app.run("file.new", json!({"width": 300, "height": 200})).unwrap();
+            app.run("document.activate", json!({"index": 0})).unwrap();
+            if create {
+                open_new(&mut app).unwrap();
+            } else {
+                open(&mut app).unwrap();
+            }
+            set(&app, &[("name", json!("Source"))]).unwrap();
+
+            app.run("document.activate", json!({"index": 1})).unwrap();
+            let undo = undo_len(&app);
+            let answer = ok(&mut app);
+            let artboards = &app.session.active().unwrap().doc.artboards;
+            assert_eq!((artboards.len(), artboards[0].name.as_str()), (1, "Artboard 1"));
+            assert_eq!(undo_len(&app), undo);
+            assert!(answer.is_err() && is_open(&app));
+
+            app.run("document.activate", json!({"index": 0})).unwrap();
+            ok(&mut app).unwrap();
+            let artboards = &app.session.active().unwrap().doc.artboards;
+            assert_eq!(artboards.len(), if create { 2 } else { 1 });
+            assert_eq!(artboards.last().unwrap().name, "Source");
+        }
+    }
+
+    #[test]
+    fn confirmation_refuses_to_edit_a_deleted_artboards_replacement() {
+        let mut app = app();
+        app.run("artboard.new", json!({"x": 400, "y": 0, "width": 100, "height": 50})).unwrap();
+        crate::panels::artboards::select(&mut app, 0);
+        open(&mut app).unwrap();
+        set(&app, &[("name", json!("Renamed"))]).unwrap();
+
+        app.run("artboard.delete", json!({"index": 0})).unwrap();
+        let undo = undo_len(&app);
+        let answer = ok(&mut app);
+        assert_eq!(app.session.active().unwrap().doc.artboards[0].name, "Artboard 2");
+        assert_eq!(undo_len(&app), undo);
+        assert!(answer.is_err() && is_open(&app));
+    }
+
     /// A new X moves the art only with Move Artwork with Artboard on, and Undo restores the document.
     #[test]
     fn position_moves_art_only_with_the_tool_option_on() {
@@ -810,6 +1034,98 @@ mod tests {
         ok(&mut app).unwrap();
         let ab = board(&app);
         assert_eq!((ab.show_center_mark, ab.show_cross_hairs), (true, true));
+    }
+
+    /// A picked custom background shows as the picked colour when the working RGB space is wide, and the list's Custom
+    /// row shows it again when the dialog reopens. It changes Color Settings, so it runs in its own process.
+    #[test]
+    fn a_picked_background_shows_as_picked_in_a_wide_working_space() {
+        use vectorcraft_color::cms;
+        if !crate::testing::in_own_process("dialogs::artboard_options::tests::a_picked_background_shows_as_picked_in_a_wide_working_space") {
+            return;
+        }
+        cms::set_active(&cms::ColorSettings { rgb: cms::DISPLAY_P3.into(), ..Default::default() }).unwrap();
+        let mut app = app();
+        open(&mut app).unwrap();
+        let picked = Srgba::from_hex("#336699").unwrap();
+        app.dialogs().unwrap().with(|h| h.answer_color(id(), BACKGROUND, picked));
+        ok(&mut app).unwrap();
+        let color = app.session.doc().unwrap().doc.artboards[0].color.unwrap();
+        assert_eq!(rgb8(swatch(&color)), rgb8(picked), "the stored color displays as the picked color");
+        let [r, g, b] = color.to_rgb_uncalibrated();
+        assert_ne!(rgb8(Srgba::rgb(r, g, b)), rgb8(picked), "Display P3 stores other numbers than sRGB");
+        open(&mut app).unwrap();
+        let custom = app.dialogs().unwrap().with(|h| h.get::<ArtboardOptionsDialog>().unwrap().value.custom_background);
+        assert_eq!(custom.map(rgb8), Some(rgb8(picked)));
+    }
+
+    /// A delayed picker answer belongs to the opening document, for existing and new artboards alike.
+    /// Refused confirmation in another document leaves that document unchanged and can be retried in the owner.
+    /// It runs in an isolated process because document activation installs global profiles.
+    #[test]
+    fn picked_background_keeps_the_owning_document_profiles() {
+        use vectorcraft_color::cms;
+        if !crate::testing::in_own_process("dialogs::artboard_options::tests::picked_background_keeps_the_owning_document_profiles") {
+            return;
+        }
+        for (owner, other) in [(cms::SRGB, cms::DISPLAY_P3), (cms::DISPLAY_P3, cms::SRGB)] {
+            for create in [false, true] {
+                let mut app = app();
+                app.run("edit.assignProfile", json!({"rgb": owner})).unwrap();
+                if create {
+                    open_new(&mut app).unwrap();
+                } else {
+                    open(&mut app).unwrap();
+                }
+                app.run("file.new", json!({"width": 100, "height": 100})).unwrap();
+                app.run("edit.assignProfile", json!({"rgb": other})).unwrap();
+                let before = app.session.active().unwrap().doc.clone();
+                let picked = Srgba::from_hex("#336699").unwrap();
+                app.dialogs().unwrap().with(|h| h.answer_color(id(), BACKGROUND, picked));
+                assert!(ok(&mut app).is_err());
+                assert_eq!(app.session.active().unwrap().doc, before, "refused OK leaves the other drawing alone");
+                app.run("document.activate", json!({"index": 0})).unwrap();
+                ok(&mut app).unwrap();
+                let color = app.session.active().unwrap().doc.artboards.last().unwrap().color.unwrap();
+                assert_eq!(rgb8(swatch(&color)), rgb8(picked), "{owner}, create={create}");
+            }
+        }
+    }
+
+    /// Delayed background answers and existing custom selections must not escape a changed owner context.
+    /// Document profile assignment changes global profiles, so these dialog lifecycles run in isolation.
+    #[test]
+    fn changed_color_context_refuses_artboard_drafts() {
+        use vectorcraft_color::cms;
+        if !crate::testing::in_own_process("dialogs::artboard_options::tests::changed_color_context_refuses_artboard_drafts") {
+            return;
+        }
+        for create in [false, true] {
+            let mut app = app();
+            app.run("edit.assignProfile", json!({"rgb": cms::DISPLAY_P3})).unwrap();
+            if create {
+                open_new(&mut app).unwrap();
+            } else {
+                open(&mut app).unwrap();
+            }
+            app.run("edit.assignProfile", json!({"rgb": cms::SRGB})).unwrap();
+            let picked = Srgba::from_hex("#336699").unwrap();
+            app.dialogs().unwrap().with(|h| h.answer_color(id(), BACKGROUND, picked));
+            let before = app.session.active().unwrap().doc.clone();
+            assert!(ok(&mut app).is_err());
+            assert_eq!(app.session.active().unwrap().doc, before, "refused OK preserves the document");
+            assert!(is_open(&app));
+            app.dialogs().unwrap().with(|h| h.cancel_by_id(&crate::testing::ui_context(), id()));
+            if create {
+                open_new(&mut app).unwrap();
+            } else {
+                open(&mut app).unwrap();
+            }
+            app.dialogs().unwrap().with(|h| h.answer_color(id(), BACKGROUND, picked));
+            ok(&mut app).unwrap();
+            let color = app.session.active().unwrap().doc.artboards.last().unwrap().color.unwrap();
+            assert_eq!(rgb8(swatch(&color)), rgb8(picked), "reopening uses the new profile");
+        }
     }
 
     /// A name that is no field, and a value of the wrong type, are refused and change nothing.
@@ -979,5 +1295,93 @@ mod tests {
         app.dialogs().unwrap().with(|h| h.cancel_by_id(&ctx, id()));
         assert!(!is_open(&app));
         assert_eq!(*app.session.doc().unwrap().doc, *before);
+    }
+
+    #[test]
+    fn artboard_options_refuses_a_stale_draft_after_confirmed_revert() {
+        let file = std::env::temp_dir().join(format!("vectorcraft-artboard-options-revert-{}.vectorcraft", std::process::id()));
+        let path = file.to_string_lossy();
+        let mut app = app();
+        app.services.read = Some(Box::new(|path| std::fs::read(path).map_err(|err| err.to_string())));
+        app.services.write = Some(Box::new(|path, bytes| std::fs::write(path, bytes).map_err(|err| err.to_string())));
+        app.run("file.saveAs", json!({"path": path})).unwrap();
+        let original = app.session.active().unwrap();
+        let (uid, reverts, artboard) = (original.uid, original.reverts, original.doc.artboards[0].id);
+        app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 20, "height": 20})).unwrap();
+
+        open(&mut app).unwrap();
+        set(&app, &[("name", json!("Stale Draft"))]).unwrap();
+        app.run("file.revert", json!({"confirmed": true})).unwrap();
+        let _ = std::fs::remove_file(&file);
+        let reverted = app.session.active().unwrap();
+        assert_eq!((reverted.uid, reverted.reverts, reverted.doc.artboards[0].id), (uid, reverts + 1, artboard));
+        let undo = undo_len(&app);
+
+        let answer = ok(&mut app);
+        assert_eq!(app.session.active().unwrap().doc.artboards[0].name, "Artboard 1");
+        assert_eq!(undo_len(&app), undo);
+        assert_eq!(answer, Err("The document was reverted. Reopen this dialog to continue.".into()));
+        assert!(is_open(&app));
+        let host = app.dialogs().unwrap();
+        let ctx = app.ui_ctx.clone().unwrap();
+        assert_eq!(host.with(|h| h.get::<ArtboardOptionsDialog>().unwrap().value.name.clone()), "Stale Draft");
+        host.with(|h| h.cancel_by_id(&ctx, id()));
+        open(&mut app).unwrap();
+        set(&app, &[("name", json!("Fresh Draft"))]).unwrap();
+        ok(&mut app).unwrap();
+        assert_eq!(app.session.active().unwrap().doc.artboards[0].name, "Fresh Draft");
+    }
+
+    /// Left and Right, with or without Shift, move the caret in Width and Height and leave the value; a digit typed
+    /// where the caret went edits the number there. Up still steps the value (#11153).
+    #[test]
+    fn left_and_right_move_the_caret_in_width_and_height_and_leave_the_value() {
+        use crate::tests::panel_harness::Panel;
+        use craft::ui::contract::Role;
+        use egui::{Key, Modifiers};
+
+        for (label, want, stepped) in [("Width:", (2900.0, 150.0), "201 pt"), ("Height:", (200.0, 1950.0), "151 pt")] {
+            let app = app();
+            let document = app.session.active().unwrap().doc.clone();
+            let undo = undo_len(&app);
+            let mut panel = Panel::new(app, crate::tests::picks::dialogs);
+            panel.room(egui::vec2(1100.0, 1100.0));
+            open(&mut panel.app()).unwrap();
+            panel.frame();
+            panel.click_role(label, Role::SPIN_BUTTON);
+            let (shown, value) = (panel.value_role(label, Role::SPIN_BUTTON), actual_value(&panel));
+            panel.key(Key::Home, Modifiers::NONE);
+            for (key, mods) in [
+                (Key::ArrowRight, Modifiers::SHIFT),
+                (Key::ArrowLeft, Modifiers::SHIFT),
+                (Key::ArrowRight, Modifiers::NONE),
+                (Key::ArrowLeft, Modifiers::NONE),
+                (Key::ArrowRight, Modifiers::NONE),
+            ] {
+                panel.key(key, mods);
+                assert_eq!(panel.value_role(label, Role::SPIN_BUTTON), shown, "{key:?} with {mods:?} in {label} leaves the value shown");
+                assert_eq!(actual_value(&panel), value, "{key:?} with {mods:?} in {label} leaves the dialog's value");
+            }
+            // The caret is after the first digit: "200" and "150" become "2900" and "1950".
+            panel.type_text("9");
+            panel.key(Key::Tab, Modifiers::NONE);
+            panel.click("OK");
+            panel.frame();
+            assert!(!is_open(&panel.app()));
+            {
+                let app = panel.app();
+                let rect = boards(&app)[0];
+                assert_eq!((rect.width(), rect.height()), want, "the digit typed after Left and Right lands at the caret in {label}");
+                assert_eq!(undo_len(&app), undo + 1);
+            }
+            panel.app().run("edit.undo", json!({})).unwrap();
+            assert_eq!(panel.app().session.active().unwrap().doc, document);
+
+            open(&mut panel.app()).unwrap();
+            panel.frame();
+            panel.click_role(label, Role::SPIN_BUTTON);
+            panel.key(Key::ArrowUp, Modifiers::NONE);
+            assert_eq!(panel.value_role(label, Role::SPIN_BUTTON).as_deref(), Some(stepped), "Up still steps {label} by one");
+        }
     }
 }

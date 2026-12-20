@@ -15,6 +15,7 @@ use std::sync::Arc;
 use serde_json::{Value, json};
 use vectorcraft_doc::Document;
 use vectorcraft_engine::cmd::webexport::{self, Optimized, WebOutput, WebRender, WebSettings};
+use vectorcraft_render::effects::stroke::{trim_key, with_trim_inner_lobes};
 use vectorcraft_render::encode::quantize::Reduction;
 
 use craft::behavior::PixelSize;
@@ -37,12 +38,21 @@ use crate::{VectorcraftApp, io};
 pub(super) mod color_table;
 
 pub const KIND: &str = "saveForWeb";
+const WRONG_DOCUMENT: &str = "Save for Web belongs to the document that opened the dialog.";
 
 /// What the open dialog's pump keeps between frames: data keyed by its inputs, never UI state.
 #[derive(Default)]
 pub(crate) struct WebExport {
+    document: Option<(u64, u64)>,
+    opening: Arc<()>,
+    /// The exact destination whose replacement the native save panel approved.
+    approved: Option<PathBuf>,
     /// The rendering of the art before optimisation, by [`render_key`].
     render: Option<(String, Result<Arc<WebRender>, String>)>,
+    /// The stroke trimming key last used to refresh the dialog's panes.
+    trim: u64,
+    /// The last pane requests, used to refresh the pictures when stroke trimming changes.
+    variants: Vec<WantedVariant>,
     /// The Original pane's picture, `None` while the dialog has not been given the current rendering's.
     original: Option<SizedTexture>,
     /// The last Optimize to File Size result with the art it measured ([`art_key`]).
@@ -55,7 +65,7 @@ pub(crate) struct WebExport {
     kept: Value,
 }
 
-/// The engine's settings keys the dialog does not show; they pass through it unchanged.
+/// Engine settings to keep when the dialog has no matching field.
 const KEPT: [&str; 2] = ["transparencyDither", "transparencyDitherAmount"];
 
 /// The [`KEPT`] keys of the engine's settings `s`.
@@ -149,7 +159,9 @@ fn settings_of(options: &SaveForWebOptions, table: &Value, kept: &Value, path: O
     let mut v = serde_json::to_value(options).unwrap_or(Value::Null);
     if let Some(o) = v.as_object_mut() {
         if let Some(kept) = kept.as_object() {
-            o.extend(kept.clone());
+            for (key, value) in kept {
+                o.entry(key.clone()).or_insert_with(|| value.clone());
+            }
         }
         let [r, g, b] = options.matte;
         o.insert("matte".into(), json!(format!("#{r:02x}{g:02x}{b:02x}")));
@@ -183,11 +195,22 @@ fn settings_of(options: &SaveForWebOptions, table: &Value, kept: &Value, path: O
 
 /// Open on the document's active artboard, keeping the other remembered settings.
 pub fn open(app: &mut VectorcraftApp) -> Result<Value, String> {
-    app.session.active().ok_or("no document")?;
+    let active = app.session.active().ok_or("no document")?;
+    let document = (active.uid, active.reverts);
     let host = app.dialogs().ok_or("no window")?;
     let ctx = app.ui_ctx.clone().ok_or("no window")?;
+    // Settle a completed opening while its settings and source are still available.
+    if let Some(DialogResult::Ok(result)) = host.with(|dialog| dialog.take::<HostedSaveForWeb>()) {
+        finish(app, result);
+    }
     let s = remembered(app);
-    app.web_export = WebExport { table: serde_json::to_value(&s.color_table).unwrap_or_default(), kept: kept_of(&s), ..WebExport::default() };
+    app.web_export = WebExport {
+        document: Some(document),
+        trim: trim_key(),
+        table: serde_json::to_value(&s.color_table).unwrap_or_default(),
+        kept: kept_of(&s),
+        ..WebExport::default()
+    };
     let (name, artboards, slices) = {
         let st = app.session.active().ok_or("no document")?;
         let slices: Vec<WebSlice> = st
@@ -286,19 +309,52 @@ pub(crate) fn save(app: &mut VectorcraftApp, mut p: Value) -> Result<Value, Stri
         return Ok(json!({ "files": names, "bytes": r["bytes"], "warnings": r["warnings"] }));
     }
     let ext = if s.output == WebOutput::Html { "html" } else { s.format.ext() };
+    let picked = path.is_none();
     io::target_path(app, path, ext, move |app, path| {
         if let Some(o) = p.as_object_mut() {
             o.insert("path".into(), json!(path));
         }
-        let r = app.run("document.exportForWeb", p)?;
-        let n = r["files"].as_array().map_or(0, Vec::len);
-        if n > 1 && !has_warnings(&r) {
-            app.status(format!("Saved {n} files beside {path}"));
-        } else {
-            io::report_saved(app, &path, &r);
-        }
-        Ok(r)
+        let approved = picked && app.services.exists.as_ref().is_some_and(|exists| exists(&path));
+        write(app, p, path, approved)
     })
+}
+
+/// Writes the export `p` to its `path` and beside it, asking first whether to replace existing output files
+/// except the file confirmed by the save panel ([`io::ReplaceAsk`]).
+fn write(app: &mut VectorcraftApp, p: Value, path: String, approved: bool) -> Result<Value, String> {
+    let asking = io::ReplaceAsk::new(app, if approved { &path } else { "" });
+    let at = app.session.journal.len();
+    let snapshot = crate::panels::actions::WriteSnapshot::capture(app);
+    let prepared = app.session.prepare_web_export(&p);
+    app.session.take_back_journaled(at, "document.exportForWeb");
+    let prepared = prepared.map_err(|e| e.to_string())?;
+    let step = crate::panels::actions::WrittenStep::new(app, "document.exportForWeb", p, snapshot)?;
+    let mut batch = io::export::OutputBatch::engine_files();
+    for (target, bytes) in prepared.files {
+        // As with the engine export, only companion images need a child directory.
+        if target != path
+            && let Some(parent) = std::path::Path::new(&target).parent()
+        {
+            vectorcraft_engine::file_access::check_write(&target)?;
+            std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+        }
+        batch.push(&target, &bytes)?;
+    }
+    let r = prepared.reply;
+    batch.write(
+        app,
+        asking,
+        Box::new(move |app| {
+            let n = r["files"].as_array().map_or(0, Vec::len);
+            if n > 1 && !has_warnings(&r) {
+                app.status(format!("Saved {n} files beside {path}"));
+            } else {
+                io::report_saved(app, &path, &r);
+            }
+            step.journal(app);
+            Ok(r)
+        }),
+    )
 }
 
 /// Whether an export's reply `r` has warnings (an image that couldn't be decoded):
@@ -339,10 +395,10 @@ fn temp_folder() -> Result<String, String> {
 
 /// What the rendering for `s` depends on: the active document, its revision and the settings that
 /// change the image's pixels.
-fn render_key(app: &VectorcraftApp, s: &WebSettings) -> Option<String> {
+fn render_key(app: &VectorcraftApp, s: &WebSettings, trim: u64) -> Option<String> {
     let st = app.session.active()?;
     Some(format!(
-        "{}:{}:{:?}:{:?}:{:?}:{}:{}:{:?}:{:?}",
+        "{}:{}:{trim}:{:?}:{:?}:{:?}:{}:{}:{:?}:{:?}",
         st.uid,
         st.revision,
         s.width,
@@ -361,21 +417,25 @@ pub(super) fn optimized_result<'a>(optimized: &'a Option<Value>, art: &str) -> O
     optimized.as_ref().filter(|r| r["art"] == json!(art))
 }
 
-/// The active document, its revision and its selected objects and slices, which an Optimize to File
-/// Size result was measured on. The selection decides the slices Save writes with `slices: selected`
+/// The active document, its revision, selected objects, slices and stroke trimming key for
+/// an Optimize to File Size result. The selection decides the slices Save writes with `slices: selected`
 /// and the slice Current Slice measures, and a selection made on the canvas or with the Slice
 /// Selection tool leaves the revision as it is.
 pub(super) fn art_key(app: &VectorcraftApp) -> String {
-    app.session.active().map_or_else(String::new, |st| format!("{}:{}:{:?}:{:?}", st.uid, st.revision, st.selection.objects, st.selection.slices))
+    app.session
+        .active()
+        .map_or_else(String::new, |st| format!("{}:{}:{}:{:?}:{:?}", st.uid, st.revision, trim_key(), st.selection.objects, st.selection.slices))
 }
 
 /// The rendering for `s`, made again only when [`render_key`] differs from the kept one. A new
 /// rendering makes the Original pane's picture stale ([`WebExport::original`]).
 fn render_for(app: &mut VectorcraftApp, s: &WebSettings) -> Result<(String, Arc<WebRender>), String> {
-    let key = render_key(app, s).ok_or("no document")?;
+    let trim = trim_key();
+    let key = render_key(app, s, trim).ok_or("no document")?;
     if app.web_export.render.as_ref().is_none_or(|(k, _)| *k != key) {
         let st = app.session.active().ok_or("no document")?;
-        app.web_export.render = Some((key.clone(), webexport::render(&st.doc, s).map(Arc::new)));
+        let render = with_trim_inner_lobes(trim & 1 != 0, || webexport::render(&st.doc, s));
+        app.web_export.render = Some((key.clone(), render.map(Arc::new)));
         app.web_export.original = None;
     }
     match &app.web_export.render {
@@ -449,6 +509,15 @@ fn on_dialog<R>(host: &craft::ui::shell::WindowDialogs, f: impl FnOnce(&mut Host
     host.with(|h| h.get_mut::<HostedSaveForWeb>().map(f))
 }
 
+fn document_problem(app: &VectorcraftApp) -> Option<&'static str> {
+    match (app.web_export.document, app.session.active()) {
+        (Some((uid, reverts)), Some(active)) if uid == active.uid => {
+            (reverts != active.reverts).then(|| tl!("The document was reverted. Reopen this dialog to continue."))
+        }
+        _ => Some(tl!(WRONG_DOCUMENT)),
+    }
+}
+
 /// Answers the open dialog once per frame: its result when it closed, else its requests.
 /// Colour requests (the matte, a palette cell) are routed by the host-wide colour picker routing;
 /// a palette cell's pick is applied to the table by [`take_palette_pick`].
@@ -456,13 +525,32 @@ pub(crate) fn pump(app: &mut VectorcraftApp, ctx: &egui::Context) {
     let Some(host) = app.dialogs() else { return };
     match host.with(|h| h.take::<HostedSaveForWeb>()) {
         Some(DialogResult::Ok(result)) => return finish(app, result),
-        Some(_) => {
+        Some(_) if on_dialog(&host, |_| ()).is_none() => {
             app.web_export = WebExport::default();
             return;
         }
-        None => {}
+        _ => {}
     }
     let Some(asked) = on_dialog(&host, Asked::take) else { return };
+    if let Some(reason) = document_problem(app) {
+        let restore = asked.tables.iter().any(|event| matches!(event.edit, ColorTableEdit::Restore));
+        if restore {
+            color_table::restore(&mut app.web_export.table);
+            let marks = color_table::marks(&app.web_export.table);
+            on_dialog(&host, |dialog| dialog.set_marks(marks));
+        }
+        let requested = asked.path.is_some()
+            || asked.browser
+            || asked.optimize_open
+            || asked.optimize.is_some()
+            || asked.tables.iter().any(|event| !matches!(event.edit, ColorTableEdit::Restore));
+        update_presets(app, &host, asked.presets, restore);
+        if requested {
+            on_dialog(&host, HostedSaveForWeb::cancel_requests);
+            app.status(reason);
+        }
+        return;
+    }
     // The framework keeps the result line while the settings are the ones it found; the art is the app's.
     let art = art_key(app);
     if app.web_export.optimized.is_some() && optimized_result(&app.web_export.optimized, &art).is_none() {
@@ -474,12 +562,7 @@ pub(crate) fn pump(app: &mut VectorcraftApp, ctx: &egui::Context) {
     }
     let marks = color_table::marks(&app.web_export.table);
     on_dialog(&host, |d| d.set_marks(marks));
-    let refresh_presets = !asked.tables.is_empty() || !asked.presets.is_empty();
-    store_presets(app, asked.presets);
-    if refresh_presets {
-        let presets = dialog_presets(app);
-        on_dialog(&host, |d| d.set_presets(presets));
-    }
+    update_presets(app, &host, asked.presets, !asked.tables.is_empty());
     if asked.optimize_open {
         let bytes = optimize_start(app, &asked.options);
         on_dialog(&host, |d| d.answer_optimize_start(bytes));
@@ -498,12 +581,34 @@ pub(crate) fn pump(app: &mut VectorcraftApp, ctx: &egui::Context) {
         ask_path(app, &host, asked.id, req, &asked.options);
     }
     let wanted = on_dialog(&host, HostedSaveForWeb::wanted_variants).unwrap_or_default();
-    if !wanted.is_empty() {
+    let trim = trim_key();
+    let trim_changed = std::mem::replace(&mut app.web_export.trim, trim) != trim;
+    let has_requests = !wanted.is_empty();
+    if has_requests {
         answer_variants(app, ctx, &host, &wanted);
+        app.web_export.variants = wanted;
+    } else if trim_changed {
+        let visible = on_dialog(&host, |d| match d.json_fields().as_ref().and_then(|fields| fields["view"].as_str()) {
+            Some("fourUp") => 3,
+            Some("optimized" | "twoUp") => 1,
+            _ => 0,
+        })
+        .unwrap_or_default();
+        let variants: Vec<_> = app.web_export.variants.iter().filter(|w| w.index < visible).cloned().collect();
+        answer_variants(app, ctx, &host, &variants);
+    }
+    if trim_changed {
+        let p = settings_of(&asked.options, &app.web_export.table, &app.web_export.kept, None);
+        if let Ok(s) = app.session.web_settings(&p) {
+            let _ = render_for(app, &s);
+        }
+    }
+    if has_requests || trim_changed {
+        answer_original(app, ctx, &host);
     }
 }
 
-/// The encodes the dialog wants, as pictures, and the Original pane's picture when the rendering is new.
+/// The encodes the dialog wants, as pictures.
 fn answer_variants(app: &mut VectorcraftApp, ctx: &egui::Context, host: &craft::ui::shell::WindowDialogs, wanted: &[WantedVariant]) {
     let (table, kept) = (app.web_export.table.clone(), app.web_export.kept.clone());
     let mut answers = Vec::with_capacity(wanted.len());
@@ -517,6 +622,11 @@ fn answer_variants(app: &mut VectorcraftApp, ctx: &egui::Context, host: &craft::
             (Ok(_), None) => WebVariant::failed(index, revision, "no document"),
         });
     }
+    on_dialog(host, |d| answers.into_iter().for_each(|v| d.set_variant(v)));
+}
+
+/// Send the Original pane's picture when its rendering is new.
+fn answer_original(app: &mut VectorcraftApp, ctx: &egui::Context, host: &craft::ui::shell::WindowDialogs) {
     let fresh = match (&app.web_export.original, &app.web_export.render) {
         (None, Some((key, Ok(r)))) => Some(original_texture(ctx, key, r)),
         _ => None,
@@ -525,7 +635,6 @@ fn answer_variants(app: &mut VectorcraftApp, ctx: &egui::Context, host: &craft::
         app.web_export.original = Some(texture);
         on_dialog(host, |d| d.set_original(texture));
     }
-    on_dialog(host, |d| answers.into_iter().for_each(|v| d.set_variant(v)));
 }
 
 /// Applies the colour table edits the dialog filed. A Delete clears the dialog's colour selection.
@@ -565,6 +674,10 @@ pub(crate) fn take_palette_pick(app: &mut VectorcraftApp, parent: DialogId, key:
     let Some(options) = host.with(|h| h.get_mut_by_id::<HostedSaveForWeb>(parent).map(|d| d.current().clone())) else {
         return false;
     };
+    if let Some(reason) = document_problem(app) {
+        app.status(reason);
+        return true;
+    }
     let rgb = |c: Srgba| {
         let [r, g, b, _] = c.to_rgba().0;
         [r, g, b]
@@ -578,7 +691,8 @@ pub(crate) fn take_palette_pick(app: &mut VectorcraftApp, parent: DialogId, key:
 }
 
 /// Runs what the preset list asked for and shows a failure in the status line.
-fn store_presets(app: &mut VectorcraftApp, events: Vec<WebPresetEvent>) {
+fn update_presets(app: &mut VectorcraftApp, host: &craft::ui::shell::WindowDialogs, events: Vec<WebPresetEvent>, table_changed: bool) {
+    let refresh = table_changed || !events.is_empty();
     for event in events {
         let r = match event {
             WebPresetEvent::Saved(p) => {
@@ -594,6 +708,10 @@ fn store_presets(app: &mut VectorcraftApp, events: Vec<WebPresetEvent>) {
         if let Err(e) = r {
             app.status(e);
         }
+    }
+    if refresh {
+        let presets = dialog_presets(app);
+        on_dialog(host, |d| d.set_presets(presets));
     }
 }
 
@@ -660,6 +778,10 @@ fn run_optimize(app: &mut VectorcraftApp, req: &OptimizeRequest) -> Result<Optim
     );
     let natural = WebSettings { width: None, height: None, percent: None, ..found.clone() };
     let natural = render_for(app, &natural).ok().map(|(_, r)| PixelSize::new(r.width, r.height));
+    let notes = io::notes_of(&r);
+    if let Some(first) = notes.first() {
+        io::show_with_notes(app, first.clone(), notes);
+    }
     Ok(OptimizeAnswer::new(
         Some(options_of(&found, natural)),
         r["bytes"].as_u64().unwrap_or(0),
@@ -692,7 +814,18 @@ fn ask_path(app: &mut VectorcraftApp, host: &craft::ui::shell::WindowDialogs, id
         pick = pick.filter(f.name.clone(), &extensions);
     }
     // A cancelled panel has no path.
+    let opening = app.web_export.opening.clone();
     file_asks::ask(app, pick, Owner::Free, move |app, picked| {
+        if !Arc::ptr_eq(&opening, &app.web_export.opening) {
+            return Ok(Value::Null);
+        }
+        if let Some(reason) = document_problem(app) {
+            if let Some(host) = app.dialogs() {
+                on_dialog(&host, HostedSaveForWeb::cancel_requests);
+            }
+            app.status(reason);
+            return Ok(Value::Null);
+        }
         match picked.first_path() {
             Some(path) => answer_path(app, id, &key, path),
             None => {
@@ -706,7 +839,9 @@ fn ask_path(app: &mut VectorcraftApp, host: &craft::ui::shell::WindowDialogs, id
 }
 
 /// Gives the dialog `id` the path its request `key` asked for.
-fn answer_path(app: &VectorcraftApp, id: DialogId, key: &str, path: PathBuf) {
+fn answer_path(app: &mut VectorcraftApp, id: DialogId, key: &str, path: PathBuf) {
+    app.web_export.approved =
+        (!io::is_web(app) && app.services.exists.as_ref().is_some_and(|exists| exists(&path.to_string_lossy()))).then(|| path.clone());
     if let Some(host) = app.dialogs() {
         host.with(|h| h.get_mut_by_id::<HostedSaveForWeb>(id).map(|d| d.answer_path(key, path)));
     }
@@ -715,9 +850,14 @@ fn answer_path(app: &VectorcraftApp, id: DialogId, key: &str, path: PathBuf) {
 /// The dialog closed with Save… or Done: the settings are remembered, and with a path the files are
 /// written. Failures show in the status line; the dialog has closed.
 fn finish(app: &mut VectorcraftApp, result: SaveForWebResult) {
+    let problem = document_problem(app).filter(|_| result.path.is_some());
     let table = std::mem::take(&mut app.web_export.table);
     let kept = std::mem::take(&mut app.web_export.kept);
+    let approved = app.web_export.approved.take();
     app.web_export = WebExport::default();
+    if let Some(reason) = problem {
+        return app.status(reason);
+    }
     let params = settings_of(&result.options, &table, &kept, None);
     if let Err(e) = app.run("webExport.settings", params.clone()) {
         return app.status(e);
@@ -728,7 +868,14 @@ fn finish(app: &mut VectorcraftApp, result: SaveForWebResult) {
     if !io::is_web(app) {
         p["path"] = json!(path.to_string_lossy().replace('\\', "/"));
     }
-    if let Err(e) = save(app, p) {
+    let result = if io::is_web(app) {
+        save(app, p)
+    } else {
+        let approved = approved.as_ref() == Some(&path);
+        let path = path.to_string_lossy().replace('\\', "/");
+        write(app, p, path, approved)
+    };
+    if let Err(e) = result {
         app.status(e);
     }
 }
