@@ -4158,7 +4158,7 @@ digits	Malayalam	მალაიალამური
 	Search All	ყველგან ძიება
 	Graphics	გრაფიკა
 	Show Contrast	კონტრასტის ჩვენება
-	Contrast For	კონტრასტი ამისთვის
+	Contrast For	კონტრასტის კატეგორია
 	Normal Text	ჩვეულებრივი ტექსტი
 	Large Text	დიდი ტექსტი
 	Contrast Background	კონტრასტის ფონი
@@ -4167,8 +4167,8 @@ digits	Malayalam	მალაიალამური
 	Pass	აკმაყოფილებს
 	Fail	არ აკმაყოფილებს
 	WCAG 2.2 contrast minimums: normal text AA 4.5:1 (1.4.3) and AAA 7:1 (1.4.6), large text AA 3:1 and AAA 4.5:1, graphics and controls AA 3:1 (1.4.11).	WCAG 2.2-ის მინიმალური კონტრასტი: ჩვეულებრივი ტექსტი AA 4.5:1 (1.4.3) და AAA 7:1 (1.4.6), დიდი ტექსტი AA 3:1 და AAA 4.5:1, გრაფიკა და მართვის ელემენტები AA 3:1 (1.4.11).
-	The background is read at the center of the selection.	ფონი იკითხება მონიშნულის ცენტრში.
-	The closest color that passes {level}: click to apply it.	უახლოესი ფერი, რომელიც აკმაყოფილებს {level}-ს: დააწკაპუნეთ მის გამოსაყენებლად.
+	The background is read at the center of the selection.	ფონის ფერი მონიშნულის ცენტრიდან აიღება.
+	The closest color that passes {level}: click to apply it.	უახლოესი ფერი, რომელიც აკმაყოფილებს {level}-ს: დაწკაპეთ მის გამოსაყენებლად.
 	Local Libraries	ლოკალური ბიბლიოთეკები
 	Add Content	შიგთავსის დამატება
 	Click to apply to the selected type	დაწკაპეთ მონიშნულ ტექსტზე გამოსაყენებლად
@@ -8703,7 +8703,7 @@ liquify-list-end	{0}, {1}	{0} და {1}
 @msg	`answer` for a script's file dialog must be one of: once, always, deny, stop	სკრიპტის ფაილის დიალოგისთვის `answer` უნდა იყოს ერთ-ერთი: once, always, deny, stop
 @msg	choose a file or folder first, or deny	ჯერ აირჩიეთ ფაილი ან საქაღალდე, ან უარყავით
 @msg	the script file permissions could not be saved: {e}	სკრიპტების ფაილების ნებართვების შენახვა ვერ მოხერხდა: {e}
-@msg	the script file permissions could not be read: {e}	სკრიპტების ფაილების ნებართვების წაკითხვა ვერ მოხერხდა: {e}
+@msg	the script file permissions could not be read: {e}	სკრიპტების ფაილებზე წვდომის ნებართვების წაკითხვა ვერ მოხერხდა: {e}
 @msg	this script's file access can be allowed only once	ამ სკრიპტის წვდომა ფაილებზე მხოლოდ ერთხელ შეიძლება დაიშვას
 @msg	Only the person at the keyboard can allow a script's file access	სკრიპტის წვდომას ფაილებზე მხოლოდ კლავიატურასთან მყოფი ადამიანი უშვებს
 @msg	A script is given at most 2,048 files: the files picked after them were left out	სკრიპტი იღებს მაქსიმუმ 2 048 ფაილს: მათ შემდეგ არჩეული ფაილები გამოტოვებულია
@@ -9584,13 +9584,13 @@ axis	Y Axis	Y ღერძი
 @msg	a list of {min_items} to {max_items} numbers	{min_items}-დან {max_items}-მდე რიცხვის სია
 @msg	a new object needs a `path`	ახალ ობიექტს სჭირდება `path`
 @msg	a number	რიცხვი
-@msg	a painted live effect returns only `objects` and `notice`	მხატვრული ცოცხალი ეფექტი აბრუნებს მხოლოდ `objects`-სა და `notice`-ს
+@msg	a painted live effect returns only `objects` and `notice`	`paintOutput`-ის მქონე ცოცხალი ეფექტი აბრუნებს მხოლოდ `objects`-სა და `notice`-ს
 @msg	a painted live effect's piece has only `path`, `fillRule`, `fills` and `strokes`	მხატვრული ცოცხალი ეფექტის ნაწილს აქვს მხოლოდ `path`, `fillRule`, `fills` და `strokes`
 @msg	a read-only object was left out	გამოტოვებულია მხოლოდ წასაკითხი ობიექტი
 @msg	a read-only object was left out: return it, as {{"id": …}} alone or as it was given	გამოტოვებულია მხოლოდ წასაკითხი ობიექტი: დააბრუნეთ ის მხოლოდ {{"id": …}}-ის სახით ან ისე, როგორც მიიღეთ
 @msg	a string	სტრიქონი
 @msg	a stroke has only `paint`, `width`, `join`, `cap` and `miterLimit`	კონტურს აქვს მხოლოდ `paint`, `width`, `join`, `cap` და `miterLimit`
-@msg	a painted live effect's piece has only `path`, `fillRule`, `fills`, `strokes`, `opacity`, `blend` and `effects`	მხატვრული ცოცხალი ეფექტის ნაწილს აქვს მხოლოდ `path`, `fillRule`, `fills`, `strokes`, `opacity`, `blend` და `effects`
+@msg	a painted live effect's piece has only `path`, `fillRule`, `fills`, `strokes`, `opacity`, `blend` and `effects`	`paintOutput`-ის მქონე ცოცხალი ეფექტის ნაწილს აქვს მხოლოდ `path`, `fillRule`, `fills`, `strokes`, `opacity`, `blend` და `effects`
 @msg	a stroke has only `paint`, `width`, `join`, `cap`, `miterLimit`, `opacity`, `blend` and `effects`	კონტურს აქვს მხოლოდ `paint`, `width`, `join`, `cap`, `miterLimit`, `opacity`, `blend` და `effects`
 @msg	`appearanceOutput` may only be true	`appearanceOutput` შეიძლება იყოს მხოლოდ true
 @msg	`appearanceOutput` is only for a live effect that declares `paintOutput`, at `api` 3	`appearanceOutput` მხოლოდ ცოცხალი ეფექტისთვისაა, რომელიც აცხადებს `paintOutput`-ს, `api` 3-ზე
@@ -9699,7 +9699,7 @@ axis	Y Axis	Y ღერძი
 @msg	`api` is {_1}; this host implements plug-in API levels 1 to {API_LEVEL}	`api` არის {_1}; ეს ჰოსტი პლაგინის API-ის დონეებს 1-დან {API_LEVEL}-მდე უჭერს მხარს
 @msg	`paintOutput` may only be true	`paintOutput` შეიძლება იყოს მხოლოდ true
 @msg	`paintOutput` is only for a live effect (`kind` "effect") at `api` 2	`paintOutput` მხოლოდ ცოცხალი ეფექტისთვისაა (`kind` "effect") `api` 2-ზე
-@msg	`place` is only for an importer (`kind` "importer")	`place` მხოლოდ იმპორტერისთვისაა (`kind` "importer")
+@msg	`place` is only for an importer (`kind` "importer")	`place` მხოლოდ იმპორტის პლაგინისთვისაა (`kind` "importer")
 @msg	“{shown}” opens files but doesn't place them: its manifest doesn't set `place`	„{shown}“ ხსნის ფაილებს, მაგრამ არ ათავსებს: მის მანიფესტში `place` არ არის მითითებული
 @msg	`grant` must be a list of permission names	`grant` ნებართვების სახელების სია უნდა იყოს
 @msg	`grant` names an unknown permission `{shown}`	`grant` უცნობ ნებართვას ასახელებს: `{shown}`
@@ -10801,7 +10801,7 @@ breakText	Glyphs	გლიფები
 	Tangent Circle	მხები წრე
 	Tangent Circle Tool	მხები წრის ხელსაწყო
 	No tangent circle here	აქ მხები წრე არ არის
-	Ask For Circle Radius	წრის რადიუსის კითხვა
+	Ask For Circle Radius	წრის რადიუსის მოთხოვნა
 	Auto-Update Default	ნაგულისხმევის ავტომატური განახლება
 	Circle:	წრე:
 @msg	`ids` names an object twice	`ids` ერთსა და იმავე ობიექტს ორჯერ მიუთითებს
@@ -11086,9 +11086,9 @@ font-script	Japanese	იაპონური
 @msg	`pixelSize` must be [width, height]: two whole numbers from 1 to {MAX_IMAGE_SIDE}	`pixelSize` უნდა იყოს [width, height]: ორი მთელი რიცხვი 1-დან {MAX_IMAGE_SIDE}-მდე
 @msg	`pixelsBase64` must hold 4 × width × height = {want} bytes as base64	`pixelsBase64` უნდა შეიცავდეს 4 × სიგანე × სიმაღლე = {want} ბაიტს base64-ში
 @msg	`rect` must be [x, y, width, height]: finite numbers within ±{MAX_COORD}, width and height above 0	`rect` უნდა იყოს [x, y, width, height]: სასრული რიცხვები ±{MAX_COORD}-ის ფარგლებში, სიგანე და სიმაღლე 0-ზე მეტი
-@msg	`text` is {len} bytes (limit {MAX_TYPE_TEXT})	`text` არის {len} ბაიტი (ზღვარი {MAX_TYPE_TEXT})
-@msg	`text` must not hold control characters other than line breaks and tabs	`text` არ უნდა შეიცავდეს მართვის სიმბოლოებს, გარდა ხაზის გადატანისა და ტაბულაციისა
-@msg	`{key}` must be 1-{MAX_NAME_CHARS} characters, without control or text direction characters	`{key}` უნდა იყოს 1-{MAX_NAME_CHARS} სიმბოლო, მართვის და ტექსტის მიმართულების სიმბოლოების გარეშე
+@msg	`text` is {len} bytes (limit {MAX_TYPE_TEXT})	`text` არის {len} ბაიტი (ლიმიტი {MAX_TYPE_TEXT})
+@msg	`text` must not hold control characters other than line breaks and tabs	`text` არ უნდა შეიცავდეს მმართველ სიმბოლოებს, გარდა სტრიქონის წყვეტებისა და ტაბულაციისა
+@msg	`{key}` must be 1-{MAX_NAME_CHARS} characters, without control or text direction characters	`{key}` უნდა იყოს 1-{MAX_NAME_CHARS} სიმბოლო, მმართველი და ტექსტის მიმართულების სიმბოლოების გარეშე
 @msg	`{key}` must be six finite numbers within ±{MAX_COORD} that don't flatten the object	`{key}` უნდა იყოს ექვსი სასრული რიცხვი ±{MAX_COORD}-ის ფარგლებში, რომლებიც ობიექტს არ აბრტყელებს
 @msg	`{key}` must hold 1 to {max} entries (it holds {n})	`{key}` უნდა შეიცავდეს 1-დან {max}-მდე ჩანაწერს (შეიცავს {n}-ს)
 @msg	a type fill must be a color or a gradient	ტექსტის შევსება უნდა იყოს ფერი ან გრადიენტი
@@ -11099,7 +11099,7 @@ font-script	Japanese	იაპონური
 @msg	the output holds `{kind}`, which the importer's `outputKinds` doesn't list	გამოტანა შეიცავს `{kind}`-ს, რომელიც იმპორტის პლაგინის `outputKinds`-ში არ არის ჩამოთვლილი
 @msg	the type holds more than {MAX_TEXT_TOTAL} bytes of text	ტექსტი {MAX_TEXT_TOTAL} ბაიტზე მეტს შეიცავს
 @msg	unknown field `{key}`	უცნობი ველი `{key}`
-@msg	{w} × {h} pixels (limit {MAX_IMAGE_SIDE} pixels a side)	{w} × {h} პიქსელი (ზღვარი {MAX_IMAGE_SIDE} პიქსელი თითო მხარეს)
+@msg	{w} × {h} pixels (limit {MAX_IMAGE_SIDE} pixels a side)	{w} × {h} პიქსელი (ლიმიტი {MAX_IMAGE_SIDE} პიქსელი თითო მხარეს)
 @msg	the file is larger than the {MAX_INPUT_BYTES} bytes an importer reads	ფაილი აღემატება {MAX_INPUT_BYTES} ბაიტს, რომელსაც იმპორტის პლაგინი კითხულობს
 @msg	an importer declares 1 to {MAX_EXTENSIONS} `extensions`	იმპორტის პლაგინი აცხადებს 1-დან {MAX_EXTENSIONS}-მდე `extensions`-ს
 @msg	only an exporter or an importer declares `extensions`	`extensions`-ს მხოლოდ ექსპორტის ან იმპორტის პლაგინი აცხადებს
