@@ -73,6 +73,8 @@ pub(crate) fn paint_only(a: &CharStyle, b: &CharStyle) -> bool {
         font_style,
         file_font_id,
         font_version,
+        // The name a file gave the font: type is drawn in the face of the family and style.
+        font_postscript: _,
         font_axes,
         size,
         leading,
@@ -106,6 +108,8 @@ pub(crate) fn paint_only(a: &CharStyle, b: &CharStyle) -> bool {
         warichu_gap,
         warichu_scale,
         warichu_align,
+        warichu_chars_before,
+        warichu_chars_after,
         digits,
         diacritic_horizontal: _,
         diacritic_vertical: _,
@@ -114,6 +118,8 @@ pub(crate) fn paint_only(a: &CharStyle, b: &CharStyle) -> bool {
         language,
         glyph_alternate,
         glyph_form: _,
+        // Where the language and Character Alignment came from, not how the characters look.
+        new_type: _,
         fill,
         stroke,
         stroke_width,
@@ -163,6 +169,8 @@ pub(crate) fn paint_only(a: &CharStyle, b: &CharStyle) -> bool {
         && warichu_gap == &b.warichu_gap
         && warichu_scale == &b.warichu_scale
         && warichu_align == &b.warichu_align
+        && warichu_chars_before == &b.warichu_chars_before
+        && warichu_chars_after == &b.warichu_chars_after
         && digits == &b.digits
         && font_height_reference == &b.font_height_reference
         && no_break == &b.no_break

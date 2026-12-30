@@ -2,16 +2,22 @@
 //! over the inks below instead of knocking them out ([`crate::FillLayer::overprint`]).
 //! Edit → Edit Colors → Overprint Black sets it on black fills and strokes ([`OverprintBlack`]).
 
+use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
+use std::ops::ControlFlow;
 use std::sync::Arc;
 
-use vectorcraft_color::{BlendMode, Color, GradientKind, Paint};
+use vectorcraft_color::{BlendMode, Color, GradientKind, GradientStop, Paint};
 
-use crate::{Document, ImageBlob, Node, NodeId, NodeKind};
+use crate::{Document, ImageBlob, Node, NodeId, NodeKind, StrokeLayer};
 
 /// `Document.unknown` key of files from before per-fill/stroke overprint: the ids of objects
 /// marked Overprint Black ([`Document::migrate_overprint_black`]).
 pub const LEGACY_OVERPRINT_KEY: &str = "overprintBlack";
+
+/// The most objects of symbol art that [`Document::used_placements`] looks at as instances repaint it. Instances in one
+/// another multiply the looks of an art; past this it is looked at as its symbol has it.
+const MAX_CHANGED_OBJECTS: usize = 100_000;
 
 /// Black ink of at least `min_k` (0..1): CMYK with that much K and, unless `rich`, no cyan,
 /// magenta or yellow; or a grey that dark. RGB and Lab colours are never black ink.
@@ -66,6 +72,17 @@ impl OverprintBlack {
         }
     }
 
+    /// Whether [`Self::fill`] or [`Self::stroke`] covers `it` and its paint is [`Self::black`]. A
+    /// piece of a gradient mesh that mixes one of the spot swatches `spots`
+    /// ([`crate::FillLayer::mesh_inks`]) counts as linked to it.
+    fn black_item(&self, it: &crate::AppearanceItem, spots: &[String]) -> bool {
+        let linked = |n: &str| spots.iter().any(|s| s == n);
+        let mixes_spot = |f: &crate::FillLayer| f.mesh_inks.as_ref().is_some_and(|m| m.of(&f.paint).is_some() && m.links(linked));
+        (if it.is_fill() { self.fill } else { self.stroke })
+            && self.black(it.paint(), spots)
+            && (self.spot || !matches!(it, crate::AppearanceItem::Fill(f) if mixes_spot(f)))
+    }
+
     /// Set (or clear) the overprint of `n`'s own black fills and strokes, its characters' and,
     /// for a colorized image, its color's.
     /// `spots`: the document's spot swatch names ([`Document::spot_names`]). Returns whether
@@ -78,7 +95,7 @@ impl OverprintBlack {
             *flag = on;
         };
         for it in &mut n.appearance.items {
-            if (if it.is_fill() { self.fill } else { self.stroke }) && self.black(it.paint(), spots) {
+            if self.black_item(it, spots) {
                 set(it.overprint_mut());
             }
         }
@@ -140,9 +157,7 @@ impl OverprintBlack {
     /// Whether [`Self::apply`] changes a fill, stroke or character of `n` itself.
     fn changes(&self, n: &Node, spots: &[String]) -> bool {
         let on = !self.remove;
-        let item = |it: &crate::AppearanceItem| {
-            it.overprint() != on && (if it.is_fill() { self.fill } else { self.stroke }) && self.black(it.paint(), spots)
-        };
+        let item = |it: &crate::AppearanceItem| it.overprint() != on && self.black_item(it, spots);
         let run = |r: &crate::TextRun| {
             (self.fill && r.style.overprint_fill != on && self.black(&r.style.fill, spots))
                 || (self.stroke && r.style.overprint_stroke != on && self.black(&r.style.stroke, spots))
@@ -202,6 +217,14 @@ fn darkens(overprint: bool, blend: BlendMode, paint: &Paint, discard_white: &Dis
     overprint && blend == BlendMode::Normal && !discard_white.discards(paint)
 }
 
+/// Whether a file that keeps overprints marks an overprinting fill or stroke of blend mode `mode`, or the
+/// overprinting color of an image in it. The canvas draws one in another mode than Normal in that mode
+/// only. Spot inks take some modes as Normal ([`BlendMode::on_spot_ink`]), and there the paint
+/// still overprints them.
+pub fn mode_overprints(mode: BlendMode) -> bool {
+    mode.on_spot_ink() == BlendMode::Normal
+}
+
 /// The effects that only move or reshape what an object draws, keeping its own colors, besides
 /// those whose ids start with `warp.`, `convertToShape.` or `addon.path.` ([`reshapes_only`]).
 const RESHAPING_EFFECTS: [&str; 12] = [
@@ -223,7 +246,9 @@ const RESHAPING_EFFECTS: [&str; 12] = [
 /// Any other effect (a shadow, a glow, a raster effect, a color adjustment, a plug-in effect)
 /// paints colors of its own.
 pub fn reshapes_only(id: &str) -> bool {
-    ["warp.", "convertToShape.", "addon.path."].iter().any(|p| id.starts_with(p)) || RESHAPING_EFFECTS.contains(&id)
+    ["warp.", "convertToShape.", "addon.path."].iter().any(|p| id.starts_with(p))
+        || RESHAPING_EFFECTS.contains(&id)
+        || crate::open_fills::is_part_effect(id)
 }
 
 /// Whether `n` is an image with no pixels of its own and a colorize paint.
@@ -284,7 +309,8 @@ pub fn image_rows_overprint(n: &Node, discard_white: &DiscardWhite) -> bool {
 /// stronger ink of each plate (and each additive channel), so a colour overprinting itself stays
 /// that colour, where Multiply would darken it. White fills and strokes that `discard_white`
 /// (Document Setup → Discard White Overprint) knocks out do so instead. A colorized image
-/// darkens as a whole ([`image_overprints_whole`], with the document's `images`).
+/// darkens as a whole ([`image_overprints_whole`], with the document's `images`). The fills and
+/// strokes it changes are marked ([`crate::FillLayer::darkened`]).
 pub fn darken_overprints(a: &mut Arc<Node>, discard_white: &DiscardWhite, images: &BTreeMap<String, ImageBlob>) {
     darken_overprints_except(a, discard_white, images, &|_| false);
 }
@@ -294,6 +320,134 @@ pub fn darken_overprints_except(
     a: &mut Arc<Node>,
     discard_white: &DiscardWhite,
     images: &BTreeMap<String, ImageBlob>,
+    defer_stroke: &impl Fn(&crate::StrokeLayer) -> bool,
+) {
+    darken_where(a, discard_white, images, &|_| true, defer_stroke);
+}
+
+/// On the plate of one ink, prepared for PostScript, draw the overprinting art that can leave the
+/// ink below it as it is in one part and print in another as the PostScript writer prints it:
+/// gradients that are paper white somewhere are clear there and replace the ink below them
+/// elsewhere ([`clear_paper`]), and patterns and colorized images draw with Darken. Another paint that overprints
+/// there has some of the ink everywhere, which replaces the ink below it, so it stays as it is, and
+/// so do the strokes for which `defer_stroke` is true. Characters darken as they are drawn when
+/// they overprint, so only those painted with a pattern keep overprinting.
+pub fn darken_uneven_overprints(a: &mut Arc<Node>, images: &BTreeMap<String, ImageBlob>, defer_stroke: &impl Fn(&crate::StrokeLayer) -> bool) {
+    darken_where(a, &DiscardWhite::new(false), images, &|p| matches!(p, Paint::Pattern { .. }), defer_stroke);
+    clear_paper_overprints(a, defer_stroke);
+}
+
+/// Clear the paper white parts of the overprinting fills and strokes of `a`'s subtree
+/// ([`clear_paper`]), but for those with a blend mode of their own and the strokes `defer_stroke`
+/// accepts, and stop its characters overprinting, but for those painted with a pattern.
+fn clear_paper_overprints(a: &mut Arc<Node>, defer_stroke: &impl Fn(&crate::StrokeLayer) -> bool) {
+    if !overprints_anywhere(a, false, true) {
+        return;
+    }
+    let n = Arc::make_mut(a);
+    let frame = match &mut n.kind {
+        NodeKind::Text(t) => {
+            for style in t.runs.iter_mut().map(|r| &mut r.style) {
+                // Those painted with a pattern darken as they are drawn.
+                if style.overprint_fill && !matches!(style.fill, Paint::Pattern { .. }) {
+                    style.overprint_fill = false;
+                    clear_paper(&mut style.fill);
+                }
+                if style.overprint_stroke && !matches!(style.stroke, Paint::Pattern { .. }) {
+                    style.overprint_stroke = false;
+                    clear_paper(&mut style.stroke);
+                }
+            }
+            t.type_path_paint.as_deref_mut()
+        }
+        _ => None,
+    };
+    for it in n.appearance.items.iter_mut().chain(frame.into_iter().flat_map(|appearance| &mut appearance.items)) {
+        let deferred = matches!(&*it, crate::AppearanceItem::Stroke(l) if defer_stroke(l));
+        if it.overprint() && it.blend() == BlendMode::Normal && !deferred {
+            clear_paper(it.paint_mut());
+        }
+    }
+    for c in n.children_mut().into_iter().flatten() {
+        clear_paper_overprints(c, defer_stroke);
+    }
+}
+
+/// How much of a gradient [`clear_paper`] clears next to an end that is paper white: one step of the
+/// 1024 levels the renderer samples a gradient of several stops at, so that the padding past the
+/// end takes the clear stop. A stretch shorter than two steps keeps its half next to the ink.
+const CLEAR_END: f32 = 1.0 / 1024.0;
+
+/// Make gradient `p` of a plate clear between adjacent paper white stops and past a paper white
+/// end stop. For Pad with a paper white stop, omit stops outside the first and last stretches of
+/// positive length, if any, so each end pads with the color of the nearest stretch. For a freeform
+/// gradient, clear the cells whose mixed color and opacity round to no ink. A contour gradient is
+/// written as cells too, so a stop of it is paper white when its color rounds to no ink.
+fn clear_paper(p: &mut Paint) {
+    use vectorcraft_color::freeform::is_paper;
+    let Paint::Gradient(g) = p else { return };
+    if g.gradient.kind == GradientKind::Freeform {
+        let clears = match g.freeform.as_ref().filter(|f| !f.points.is_empty()) {
+            Some(f) => f.points.iter().any(|pt| is_paper(&pt.color, pt.opacity)),
+            None => g.gradient.stops.iter().any(|s| is_paper(&s.color, s.opacity)),
+        };
+        if clears {
+            g.freeform.get_or_insert_with(Default::default).clears_paper = true;
+        }
+        return;
+    }
+    let contour = g.gradient.kind == GradientKind::Contour;
+    let paper = |color: &Color| if contour { is_paper(color, 1.0) } else { is_white(&Paint::solid(*color)) };
+    // Repeat and Reflect start another run at an end, so an end stop there has nothing past it.
+    let spread = g.gradient.is_spread();
+    let mut stops = g.gradient.stops.as_slice();
+    if !spread && stops.iter().any(|s| paper(&s.color)) {
+        let positive = |pair: &[GradientStop]| pair[0].offset < pair[1].offset;
+        if let (Some(first), Some(last)) = (stops.windows(2).position(positive), stops.windows(2).rposition(positive)) {
+            stops = &stops[first..last + 2];
+        }
+    }
+    let count = stops.len();
+    let clear = |s: &GradientStop| GradientStop { opacity: 0.0, ..s.clone() };
+    let mut out: Vec<GradientStop> = Vec::with_capacity(count + 4);
+    let mut at = 0;
+    for run in stops.chunk_by(|a, b| paper(&a.color) == paper(&b.color)) {
+        let (starts, ends) = (at == 0, at + run.len() == count);
+        at += run.len();
+        let (Some(first), Some(last)) = (run.first(), run.last()) else { continue };
+        let padding = (starts && (!spread || first.offset > 0.0)) || (ends && (!spread || last.offset < 1.0));
+        if !paper(&first.color) || (run.len() == 1 && !padding) {
+            out.extend_from_slice(run);
+            continue;
+        }
+        // The stretches to the inked stops around it keep their own ends, opaque.
+        if let Some(before) = out.last().map(|s| s.offset) {
+            let mut edge = first.clone();
+            if ends {
+                edge.offset = edge.offset.min((1.0 - CLEAR_END).max(before.midpoint(edge.offset)));
+            }
+            let clear = clear(&edge);
+            out.extend([edge, clear]);
+        }
+        out.extend(run.iter().map(clear));
+        if let Some(after) = stops.get(at).map(|s| s.offset) {
+            let mut edge = last.clone();
+            if starts {
+                edge.offset = edge.offset.max(CLEAR_END.min(edge.offset.midpoint(after)));
+            }
+            out.extend([clear(&edge), edge]);
+        }
+    }
+    g.gradient.stops = out;
+}
+
+/// Darken the overprinting images of `a`'s subtree, and its overprinting fills and strokes whose
+/// paint `darkened` accepts, but for the strokes `defer_stroke` accepts.
+fn darken_where(
+    a: &mut Arc<Node>,
+    discard_white: &DiscardWhite,
+    images: &BTreeMap<String, ImageBlob>,
+    darkened: &impl Fn(&Paint) -> bool,
     defer_stroke: &impl Fn(&crate::StrokeLayer) -> bool,
 ) {
     if !a.has_overprint() {
@@ -306,10 +460,15 @@ pub fn darken_overprints_except(
         _ => None,
     };
     for it in n.appearance.items.iter_mut().chain(frame.into_iter().flat_map(|appearance| &mut appearance.items)) {
+        if !darkened(it.paint()) {
+            continue;
+        }
         match it {
-            crate::AppearanceItem::Fill(l) if darkens(l.overprint, l.blend, &l.paint, discard_white) => l.blend = BlendMode::Darken,
+            crate::AppearanceItem::Fill(l) if darkens(l.overprint, l.blend, &l.paint, discard_white) => {
+                (l.blend, l.darkened) = (BlendMode::Darken, true);
+            }
             crate::AppearanceItem::Stroke(l) if darkens(l.overprint, l.blend, &l.paint, discard_white) && !defer_stroke(l) => {
-                l.blend = BlendMode::Darken;
+                (l.blend, l.darkened) = (BlendMode::Darken, true);
             }
             _ => {}
         }
@@ -318,7 +477,7 @@ pub fn darken_overprints_except(
         n.blend = BlendMode::Darken;
     }
     for c in n.children_mut().into_iter().flatten() {
-        darken_overprints_except(c, discard_white, images, defer_stroke);
+        darken_where(c, discard_white, images, darkened, defer_stroke);
     }
 }
 
@@ -360,6 +519,12 @@ impl DiscardWhite {
         Self { on: doc.setup.discard_white_overprint, spot_inks: doc.spot_ink_names().into_iter().filter(|n| spot(n)).collect() }
     }
 
+    /// The setting `on`, that of the document which shows or prints placed file `file`, with the file's
+    /// spot inks.
+    pub fn in_file(on: bool, file: &Document) -> Self {
+        Self { on, ..Self::of(file) }
+    }
+
     /// The setting `on`, with no spot inks.
     pub fn new(on: bool) -> Self {
         Self { on, spot_inks: BTreeSet::new() }
@@ -391,6 +556,131 @@ impl Document {
         self.swatches_iter().filter(|s| s.spot).map(|s| s.name.clone()).collect()
     }
 
+    /// Whether any fill, stroke, character or image color of the layers, and of the symbols and
+    /// patterns their art uses, is set to overprint, whether or not it is drawn. The art of placed
+    /// documents counts once it is read ([`Document::with_placed_art`]); that of brushes and
+    /// opacity masks isn't looked at.
+    pub fn has_overprint(&self) -> bool {
+        self.any_used_art(false, |_, _, _| vec![], |n| has_own_overprint_flags(n, true, true, false))
+    }
+
+    /// As [`Self::has_overprint`], for what a file that keeps overprints marks. It leaves out the fills,
+    /// strokes and image colors that only blend ([`mode_overprints`]) or paint nothing, and the whites that
+    /// Discard White Overprint knocks out ([`DiscardWhite::discards`]). It looks at the art of the brushes
+    /// that strokes draw with too. Hidden art counts only where drawing can use it. `brush_art` gives the tiles that a
+    /// stroke draws with its brush, from the file placed under the first argument, if any, with any
+    /// omitted symbol instances and pattern paints removed. A tile in colors of the stroke is an owned
+    /// copy, and `brush_art` gives each such copy once.
+    pub fn has_marked_overprint<'a>(&'a self, brush_art: impl Fn(Option<&str>, &Node, &StrokeLayer) -> Vec<Cow<'a, Node>>) -> bool {
+        let white = DiscardWhite::of(self);
+        self.any_used_art(true, brush_art, |n| marks_overprint(n, &white))
+    }
+
+    /// Whether `test` holds for the art of a layer, or of a symbol, pattern, placed file or brush (in
+    /// `brush_art`) it uses.
+    fn any_used_art<'a>(
+        &'a self,
+        visible_only: bool,
+        brush_art: impl Fn(Option<&str>, &Node, &StrokeLayer) -> Vec<Cow<'a, Node>>,
+        test: impl Fn(&Node) -> bool,
+    ) -> bool {
+        let mut found = false;
+        let stop = |art: &Node| {
+            found = test(art);
+            found
+        };
+        self.used_placements(visible_only, brush_art, stop);
+        found
+    }
+
+    /// Calls `stop` with the art of the layers, of the symbols and patterns it uses and of the files
+    /// placed in it, one node at a time until it returns true. Gives the keys of the placed files found.
+    ///
+    /// `brush_art` gives the art that a stroke of an object draws with its brush, with names as this
+    /// document has them, to look at too: the first argument is the key of the placed file whose brush
+    /// it is, if any. Borrowed art is looked at once, and owned art each time it is given. With
+    /// `visible_only`, hidden objects and what only they use are left out, except where the steps of a blend
+    /// can show them, and so are the members of a compound path, which paints them with its own fills and
+    /// strokes. The art of a symbol is then given as each instance paints it, once for the same changes, up
+    /// to [`MAX_CHANGED_OBJECTS`].
+    pub(crate) fn used_placements<'a>(
+        &'a self,
+        visible_only: bool,
+        brush_art: impl Fn(Option<&str>, &Node, &StrokeLayer) -> Vec<Cow<'a, Node>>,
+        mut stop: impl FnMut(&Node) -> bool,
+    ) -> BTreeSet<String> {
+        let mut waiting: Vec<_> = self.layers.iter().map(|l| PendingArt::new(l)).collect();
+        // Brush art is known by its address: strokes can draw with other tiles of one brush.
+        let (mut used, mut read, mut tiles) = (BTreeSet::new(), BTreeSet::new(), BTreeSet::<*const Node>::new());
+        // Each symbol is counted once, however many instances repaint it.
+        let (mut changed_left, mut sizes) = (MAX_CHANGED_OBJECTS, BTreeMap::new());
+        while let Some(PendingArt { art, prefix, file, force, strips_brushes }) = waiting.pop() {
+            if visible_only && !force && !art.visible {
+                continue;
+            }
+            let result = walk_used_art(&art, visible_only, false, &mut |n| {
+                if stop(n) {
+                    return ControlFlow::Break(());
+                }
+                if let NodeKind::PlacedDocument(p) = &n.kind {
+                    let key = format!("{prefix}{}", p.key);
+                    if let Some((art, prefix)) = self.mounted_art(&key).filter(|_| read.insert(key.clone())) {
+                        let file = (!prefix.is_empty()).then_some(key);
+                        waiting.push(PendingArt { prefix, file, ..PendingArt::new(art) });
+                    }
+                }
+                let (runs, type_path) = match &n.kind {
+                    NodeKind::Text(t) => (t.runs.as_slice(), t.type_path_appearance()),
+                    _ => (&[][..], None),
+                };
+                let rows = n.appearance.items.iter().chain(type_path.into_iter().flat_map(|a| &a.items));
+                for stroke in rows.filter(|_| !strips_brushes).filter_map(brushed_stroke) {
+                    let owner = stroke.brush_placement.as_deref().or(file.as_deref());
+                    let unseen = brush_art(owner, n, stroke).into_iter().filter(|art| match art {
+                        Cow::Borrowed(art) => tiles.insert(std::ptr::from_ref(*art)),
+                        Cow::Owned(_) => true,
+                    });
+                    waiting.extend(unseen.map(|art| PendingArt {
+                        art,
+                        prefix: String::new(),
+                        file: None,
+                        force: false,
+                        strips_brushes: visible_only,
+                    }));
+                }
+                let inline = runs.iter().filter_map(|r| r.inline.as_ref()).map(|a| (false, a.symbol.as_str()));
+                let overrides = crate::swatches::override_paints(n).filter_map(crate::depth::pattern_used);
+                let changes = if visible_only { instance_changes(n) } else { None };
+                for (pattern, name) in crate::depth::uses(n).chain(inline).chain(overrides) {
+                    let name = format!("{prefix}{name}");
+                    if pattern {
+                        let def = self.pattern(&name).filter(|_| used.insert((pattern, name.clone(), None)));
+                        waiting.extend(def.into_iter().flat_map(|p| &p.art).map(|a| PendingArt::new(a)));
+                    } else {
+                        let Some(def) = self.symbol(&name) else { continue };
+                        let size = changes.as_ref().map(|_| *sizes.entry(std::ptr::from_ref(def)).or_insert_with(|| def.art.count().max(1)));
+                        let size = size.filter(|size| *size <= changed_left);
+                        if !used.insert((pattern, name, changes.clone().filter(|_| size.is_some()))) {
+                            continue;
+                        }
+                        // A symbol instance draws its definition's root even when that root is hidden.
+                        let mut pending = PendingArt { force: true, ..PendingArt::new(&def.art) };
+                        if let Some(size) = size {
+                            changed_left -= size;
+                            pending.art = Cow::Owned(changed_art(&def.art, n, &prefix));
+                        }
+                        waiting.push(pending);
+                    }
+                }
+                ControlFlow::Continue(())
+            });
+            if result.is_break() {
+                break;
+            }
+        }
+        read
+    }
+
     /// Files from before per-fill/stroke overprint listed the objects marked Overprint Black
     /// under [`LEGACY_OVERPRINT_KEY`]: their 100% black fills and strokes overprint now.
     pub fn migrate_overprint_black(&mut self) {
@@ -408,12 +698,115 @@ impl Document {
     }
 }
 
+/// Art that [`Document::used_placements`] has yet to look at.
+struct PendingArt<'a> {
+    art: Cow<'a, Node>,
+    /// What comes before the names the art uses in this document: the art of a placed document has the
+    /// names its own file gives them, unless this document replaced it.
+    prefix: String,
+    /// The key of the placed file whose names the art has.
+    file: Option<String>,
+    /// Whether the art is drawn when its root is hidden.
+    force: bool,
+    /// Whether its own strokes draw without the brushes they name, as in the tile of a brush. Resources
+    /// that it names draw with theirs.
+    strips_brushes: bool,
+}
+
+impl<'a> PendingArt<'a> {
+    fn new(art: &'a Node) -> Self {
+        Self { art: Cow::Borrowed(art), prefix: String::new(), file: None, force: false, strips_brushes: false }
+    }
+}
+
+/// What tells the art of symbol instance `n` apart from that of other instances of the symbol: its own changes to the
+/// parts, its stain and its Repeater color. `None` for an instance that shows the art as the symbol has it, and for other
+/// objects.
+fn instance_changes(n: &Node) -> Option<String> {
+    let NodeKind::SymbolInstance { .. } = n.kind else { return None };
+    let extras = n.extras();
+    let stain = crate::symbol_overrides::stain(n).and_then(|(_, amount)| Some((&n.appearance.fill()?.paint, amount)));
+    let changed = !extras.symbol_overrides.is_empty() || stain.is_some() || extras.repeater_color.is_some();
+    changed.then(|| format!("{:?}", (&extras.symbol_overrides, stain, &extras.repeater_color)))
+}
+
+/// Symbol art `art` as instance `n` shows it ([`crate::symbol_overrides::instance_art`]). The patterns that the instance
+/// gives it get `prefix` before their names, as the art around the instance is named.
+fn changed_art(art: &Node, n: &Node, prefix: &str) -> Node {
+    if prefix.is_empty() {
+        return crate::symbol_overrides::instance_art(art, n);
+    }
+    let mut n = n.clone();
+    for paint in n.extras_mut().symbol_overrides.iter_mut().flat_map(|o| [&mut o.fill, &mut o.stroke]).flatten() {
+        if let Paint::Pattern { pattern, .. } = paint {
+            pattern.insert_str(0, prefix);
+        }
+    }
+    crate::symbol_overrides::instance_art(art, &n)
+}
+
+/// The stroke of `row`, when it is shown, has a width and names a brush.
+fn brushed_stroke(row: &crate::AppearanceItem) -> Option<&StrokeLayer> {
+    match row {
+        crate::AppearanceItem::Stroke(stroke) if stroke.visible && stroke.width > 0.0 && stroke.brush.is_some() => Some(stroke),
+        _ => None,
+    }
+}
+
+/// Visits a root and its descendants, following hidden blend keys when they can supply drawn steps. With
+/// `visible_only`, the members of a compound path are not visited: their own fills and strokes don't paint.
+fn walk_used_art<'a>(n: &'a Node, visible_only: bool, in_blend: bool, visit: &mut impl FnMut(&'a Node) -> ControlFlow<()>) -> ControlFlow<()> {
+    visit(n)?;
+    if visible_only && matches!(n.kind, NodeKind::Compound { .. }) {
+        return ControlFlow::Continue(());
+    }
+    let in_blend = visible_only && crate::live::shows_hidden_members(n, in_blend);
+    for child in n.children().into_iter().flatten().filter(|c| !visible_only || c.visible || in_blend) {
+        walk_used_art(child, visible_only, in_blend, visit)?;
+    }
+    ControlFlow::Continue(())
+}
+
+/// Whether any fill, stroke, character or image color within `n`'s subtree is set to overprint.
+pub fn any_overprints(n: &Node) -> bool {
+    overprints_anywhere(n, true, true)
+}
+
 /// Whether any requested kind of paint overprints within `n`'s subtree.
 fn overprints_anywhere(n: &Node, images: bool, characters: bool) -> bool {
+    has_overprint_flags(n, images, characters, false)
+}
+
+fn has_overprint_flags(n: &Node, images: bool, characters: bool, stored_type_paths: bool) -> bool {
+    has_own_overprint_flags(n, images, characters, stored_type_paths)
+        || n.children().is_some_and(|c| c.iter().any(|c| has_overprint_flags(c, images, characters, stored_type_paths)))
+}
+
+fn has_own_overprint_flags(n: &Node, images: bool, characters: bool, stored_type_paths: bool) -> bool {
     n.appearance.items.iter().any(|i| i.overprint())
         || (images && n.extras().colorize_overprint)
-        || (characters && matches!(&n.kind, NodeKind::Text(t) if t.runs.iter().any(|r| r.style.overprint_fill || r.style.overprint_stroke)))
-        || n.children().is_some_and(|c| c.iter().any(|c| overprints_anywhere(c, images, characters)))
+        || matches!(&n.kind, NodeKind::Text(t) if {
+            let appearance = if stored_type_paths { t.type_path_paint.as_deref() } else { t.type_path_appearance() };
+            appearance.is_some_and(|a| a.items.iter().any(|i| i.overprint()))
+                || (characters && t.runs.iter().any(|r| r.style.overprint_fill || r.style.overprint_stroke))
+        })
+}
+
+/// Whether a file that keeps overprints marks any paint of `n` itself ([`mode_overprints`]). Characters
+/// have no blend mode of their own. A paint of None, a fill or stroke at 0%, a stroke without a width and a
+/// white that `white` discards are not marked, nor is the paper white of an image, which puts no ink down.
+fn marks_overprint(n: &Node, white: &DiscardWhite) -> bool {
+    let paints = |p: &Paint| !p.is_none() && !white.discards(p);
+    let row = |i: &crate::AppearanceItem| {
+        let drawn = !matches!(i, crate::AppearanceItem::Stroke(s) if s.width <= 0.0);
+        drawn && i.visible() && i.opacity() > 0.0 && i.overprint() && mode_overprints(i.blend()) && paints(i.paint())
+    };
+    let image = || n.extras().colorize.as_deref().is_some_and(|p| !white.paper_white(p));
+    n.appearance.items.iter().any(row)
+        || (n.colorize_overprints() && mode_overprints(n.blend) && image())
+        || matches!(&n.kind, NodeKind::Text(t) if t.type_path_appearance().is_some_and(|a| a.items.iter().any(row))
+            || t.runs.iter().map(|r| &r.style).any(|c| (c.overprint_fill && paints(&c.fill))
+                || (c.overprint_stroke && c.has_stroke() && paints(&c.stroke))))
 }
 
 /// Stop every fill and stroke of `a`'s subtree overprinting (characters' too), copying only the
@@ -434,11 +827,15 @@ pub fn clear_appearance_overprints(a: &mut Arc<Node>) {
 }
 
 fn clear(a: &mut Arc<Node>, images: bool, characters: bool) {
-    if !overprints_anywhere(a, images, characters) {
+    if !has_overprint_flags(a, images, characters, true) {
         return;
     }
     let n = Arc::make_mut(a);
-    for it in &mut n.appearance.items {
+    let frame = match &mut n.kind {
+        NodeKind::Text(t) => t.type_path_paint.as_deref_mut(),
+        _ => None,
+    };
+    for it in n.appearance.items.iter_mut().chain(frame.into_iter().flat_map(|a| &mut a.items)) {
         *it.overprint_mut() = false;
     }
     if characters && let NodeKind::Text(t) = &mut n.kind {
@@ -473,6 +870,40 @@ mod tests {
         assert!(is_black_ink(&Color::cmyk(0.0, 0.0, 0.0, 0.8), 0.75, false) && !is_black_ink(&Color::cmyk(0.0, 0.0, 0.0, 0.8), 0.9, false));
         assert!(is_black_ink(&Color::gray(1.0), 1.0, false));
         assert!(!is_black_ink(&Color::rgb(0.0, 0.0, 0.0), 1.0, true), "RGB black is not ink");
+    }
+
+    /// Two stained instances of a symbol in each of 20 symbols in one another would give the innermost art a million looks.
+    #[test]
+    fn repainted_symbols_in_one_another_are_looked_at_up_to_a_limit() {
+        let stained = |symbol: String, paint: Paint| {
+            let mut n = Node::new(NodeId(0), NodeKind::SymbolInstance { symbol, xf: craft_geom::Affine::IDENTITY });
+            n.appearance.set_fill(paint);
+            n.appearance.fill_mut().unwrap().opacity = 0.5;
+            n
+        };
+        let mut d = Document::new(100.0, 100.0);
+        let leaf = Node::path(NodeId(0), Default::default(), Appearance::basic(cmyk(0.0, 0.0, 0.0, 0.0), Paint::None, 0.0));
+        d.symbols.push(crate::Symbol { dynamic: false, name: "0".into(), art: std::sync::Arc::new(leaf) });
+        for level in 1..=20 {
+            let inner = format!("{}", level - 1);
+            let pair = [cmyk(1.0, 0.0, 0.0, 0.0), cmyk(0.0, 1.0, 0.0, 0.0)].map(|paint| std::sync::Arc::new(stained(inner.clone(), paint)));
+            let art = Node::group(NodeId(0), pair.to_vec());
+            d.symbols.push(crate::Symbol { dynamic: false, name: format!("{level}"), art: std::sync::Arc::new(art) });
+        }
+        let mut top = stained("20".into(), cmyk(0.0, 0.0, 1.0, 0.0));
+        top.id = d.alloc_id();
+        d.insert(d.default_layer(), 0, top).unwrap();
+        let mut looked = 0;
+        d.used_placements(
+            true,
+            |_, _, _| vec![],
+            |_| {
+                looked += 1;
+                false
+            },
+        );
+        // The symbols' own art and one symbol past the limit are looked at too.
+        assert!((MAX_CHANGED_OBJECTS / 2..MAX_CHANGED_OBJECTS + 100).contains(&looked), "{looked}");
     }
 
     #[test]
@@ -604,6 +1035,26 @@ mod tests {
         };
         assert_eq!(blend(spot), Some(BlendMode::Darken));
         assert_eq!(blend(paper), Some(BlendMode::Normal));
+    }
+
+    /// A fill and a stroke that overprinting darkens knock out with Normal; ones that have a blend
+    /// mode of their own keep it.
+    #[test]
+    fn darkened_fills_and_strokes_knock_out_with_their_own_blend() {
+        let ink = cmyk(1.0, 0.0, 0.0, 0.0);
+        for (own, drawn) in [(BlendMode::Normal, BlendMode::Darken), (BlendMode::Darken, BlendMode::Darken), (BlendMode::Screen, BlendMode::Screen)] {
+            let mut n = Node::path(NodeId(1), Default::default(), Appearance::basic(ink.clone(), ink.clone(), 2.0));
+            for item in &mut n.appearance.items {
+                match item {
+                    crate::AppearanceItem::Fill(f) => (f.overprint, f.blend) = (true, own),
+                    crate::AppearanceItem::Stroke(s) => (s.overprint, s.blend) = (true, own),
+                }
+            }
+            let mut a = Arc::new(n);
+            darken_overprints(&mut a, &DiscardWhite::new(false), &BTreeMap::new());
+            let blends: Vec<_> = a.appearance.items.iter().map(|i| (i.blend(), i.knockout_blend())).collect();
+            assert_eq!(blends, [(drawn, own); 2]);
+        }
     }
 
     #[test]
@@ -793,6 +1244,126 @@ mod tests {
         clear_overprints(&mut a);
         Arc::make_mut(&mut a).extras_mut().colorize = Some(Box::new(cmyk(0.0, 0.0, 0.0, 1.0)));
         assert!(!a.colorize_overprints(), "a color given later knocks out");
+    }
+
+    #[test]
+    fn clearing_overprints_clears_the_paint_of_a_type_path() {
+        let mut text = TextObject::point(Point::ZERO, "Hi", CharStyle::default());
+        let mut frame = Appearance::basic(cmyk(0.0, 0.0, 0.0, 1.0), Paint::None, 0.0);
+        frame.fill_mut().unwrap().overprint = true;
+        text.type_path_paint = Some(Box::new(frame));
+        let mut a = Arc::new(Node::new(NodeId(1), NodeKind::Text(Box::new(text))));
+        clear_overprints(&mut a);
+        let NodeKind::Text(text) = &a.kind else { panic!("text") };
+        assert!(!text.type_path_paint.as_deref().unwrap().fill().unwrap().overprint);
+    }
+
+    /// The fills of a path and of type that overprint with `paint`, as [`darken_uneven_overprints`]
+    /// leaves them. Neither blends with the ink below it any more.
+    fn on_a_plate(paint: Paint) -> [Paint; 2] {
+        let mut n = Node::path(NodeId(1), Default::default(), Appearance::basic(paint.clone(), Paint::None, 0.0));
+        n.appearance.fill_mut().unwrap().overprint = true;
+        let style = CharStyle { fill: paint, overprint_fill: true, ..Default::default() };
+        let text = Node::new(NodeId(2), NodeKind::Text(Box::new(TextObject::point(Point::ZERO, "Hi", style))));
+        let mut a = Arc::new(Node::group(NodeId(3), vec![Arc::new(n), Arc::new(text)]));
+        darken_uneven_overprints(&mut a, &BTreeMap::new(), &|_| false);
+        let [path, text] = a.children().unwrap().as_slice() else { panic!("a path and type") };
+        let fill = path.appearance.fill().unwrap();
+        assert_eq!(fill.blend, BlendMode::Normal);
+        let NodeKind::Text(text) = &text.kind else { panic!("type") };
+        assert!(!text.runs[0].style.overprint_fill);
+        [fill.paint.clone(), text.runs[0].style.fill.clone()]
+    }
+
+    #[test]
+    fn overprinting_gradients_are_clear_only_where_a_postscript_plate_has_paper() {
+        let pad = vectorcraft_color::GradientSpread::Pad;
+        let reflect = vectorcraft_color::GradientSpread::Reflect;
+        // Stops (offset, ink), and places along the gradient with whether it prints there.
+        type Case<'a> = (vectorcraft_color::GradientSpread, &'a [(f32, f32)], &'a [(f32, bool)]);
+        let cases: &[Case] = &[
+            (pad, &[(0.0, 0.2), (1.0, 0.6)], &[(-1.0, true), (0.5, true), (2.0, true)]),
+            (pad, &[(0.0, 0.0), (1.0, 0.6)], &[(-1.0, false), (0.1, true), (2.0, true)]),
+            (pad, &[(0.0, 0.6), (1.0, 0.0)], &[(-1.0, true), (0.9, true), (2.0, false)]),
+            (pad, &[(0.0, 0.0), (0.0, 0.2), (1.0, 0.6)], &[(-1.0, true), (0.0, true)]),
+            (pad, &[(0.0, 0.6), (1.0, 0.2), (1.0, 0.0)], &[(1.0, true), (2.0, true)]),
+            (pad, &[(0.0, 0.6), (0.4, 0.0), (0.7, 0.0), (1.0, 0.6)], &[(0.3, true), (0.5, false), (0.8, true)]),
+            // A ramp shorter than what is cleared next to its white end still prints.
+            (pad, &[(0.0, 0.0), (0.0008, 0.6), (1.0, 0.6)], &[(-1.0, false), (0.0006, true), (1.0, true)]),
+            // A lone paper white stop between two others is a place, not a stretch.
+            (pad, &[(0.0, 0.6), (0.5, 0.0), (1.0, 0.6)], &[(0.4, true), (0.5, true), (0.6, true)]),
+            (reflect, &[(0.0, 0.0), (1.0, 0.6)], &[(0.0, true), (0.5, true)]),
+        ];
+        for &(spread, inks, places) in cases {
+            let mut g = vectorcraft_color::GradientPaint::new(Default::default());
+            g.gradient.spread = spread;
+            g.gradient.stops = inks.iter().map(|&(at, k)| GradientStop::new(at, Color::Gray { k })).collect();
+            for paint in on_a_plate(Paint::Gradient(Box::new(g.clone()))) {
+                let Paint::Gradient(plate) = &paint else { panic!("a gradient") };
+                for &(at, prints) in places {
+                    assert_eq!(plate.gradient.sample(at).1, if prints { 1.0 } else { 0.0 }, "{inks:?} at {at}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_contour_gradient_too_faint_to_print_is_clear_on_a_postscript_plate() {
+        // 0.1% ink rounds to none in the cells of a contour gradient, not in the ramp of a linear one.
+        for (kind, prints) in [(GradientKind::Contour, 0.0), (GradientKind::Linear, 1.0)] {
+            let mut g = vectorcraft_color::GradientPaint::new(vectorcraft_color::Gradient { kind, ..Default::default() });
+            g.gradient.stops = [(0.0, 0.001), (0.5, 0.001), (1.0, 0.6)].map(|(at, k)| GradientStop::new(at, Color::Gray { k })).to_vec();
+            for paint in on_a_plate(Paint::Gradient(Box::new(g.clone()))) {
+                let Paint::Gradient(plate) = &paint else { panic!("a gradient") };
+                assert_eq!([0.2, 0.8].map(|at| plate.gradient.sample(at).1), [prints, 1.0], "{kind:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn an_overprinting_freeform_gradient_clears_the_paper_of_a_postscript_plate() {
+        // A tint of 0.1%, including 20% ink at 0.5% opacity, rounds to no ink, and so does the one
+        // level that 0.58% ink rounds to at 48% opacity.
+        let cases = [(0.0, 1.0, true), (0.001, 1.0, true), (0.2, 1.0, false), (0.2, 0.005, true), (0.0058, 0.48, true)];
+        for (faint, opacity, clears) in cases {
+            let point = |x: f64, k, opacity| vectorcraft_color::FreeformPoint {
+                opacity,
+                ..vectorcraft_color::FreeformPoint::new(Point::new(x, 0.0), Color::Gray { k })
+            };
+            let mut g = vectorcraft_color::GradientPaint::new(vectorcraft_color::Gradient { kind: GradientKind::Freeform, ..Default::default() });
+            g.freeform = Some(vectorcraft_color::Freeform { points: vec![point(0.0, faint, opacity), point(10.0, 0.6, 1.0)], ..Default::default() });
+            for paint in on_a_plate(Paint::Gradient(Box::new(g))) {
+                assert!(matches!(&paint, Paint::Gradient(g) if g.clears_paper() == clears), "{faint} at opacity {opacity}");
+                assert_eq!(crate::coverage::paint_shows_below(&paint), clears || opacity < 1.0, "{faint} at opacity {opacity}");
+            }
+        }
+    }
+
+    #[test]
+    fn clearing_overprints_clears_type_path_rows() {
+        let black = Paint::solid(Color::BLACK);
+        let mut path = Appearance::basic(black.clone(), black, 1.0);
+        for row in &mut path.items {
+            *row.overprint_mut() = true;
+        }
+        let mut text = TextObject::point(Point::ZERO, "Hi", CharStyle::default());
+        text.kind = crate::TextKind::Area { frame: craft_geom::shapes::rectangle(craft_geom::Rect::new(0.0, 0.0, 100.0, 50.0)) };
+        text.type_path_paint = Some(Box::new(path));
+        let node = Arc::new(Node::new(NodeId(1), NodeKind::Text(Box::new(text))));
+        for (images, characters) in [(false, false), (false, true), (true, false), (true, true)] {
+            let mut copy = Arc::clone(&node);
+            assert!(overprints_anywhere(&copy, images, characters));
+            clear(&mut copy, images, characters);
+            assert!(!copy.has_overprint());
+        }
+
+        let mut point = node;
+        let NodeKind::Text(text) = &mut Arc::make_mut(&mut point).kind else { panic!("text") };
+        text.kind = crate::TextKind::Point;
+        assert!(!overprints_anywhere(&point, true, true));
+        clear_overprints(&mut point);
+        let NodeKind::Text(text) = &point.kind else { panic!("text") };
+        assert!(text.type_path_paint.as_ref().unwrap().items.iter().all(|row| !row.overprint()));
     }
 
     #[test]
