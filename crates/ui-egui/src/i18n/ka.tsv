@@ -16,6 +16,111 @@
 # OpenType, the built-in workspace names and the bracketed perspective grid preset names. Keep
 # placeholders, ellipses and the leading/trailing spaces of fragments when editing.
 # Rows from main without Georgian (2026-11-25)
+	Repeater Options	გამმეორებლის პარამეტრები
+	Repeater Tool	გამმეორებლის ხელსაწყო
+	Select a Repeater.	მონიშნეთ გამმეორებელი.
+	Error Log:	შეცდომების ჟურნალი:
+	Log Errors to File	შეცდომების ფაილში ჩაწერა
+	Remove instance	ინსტანსის მოცილება
+	Remove master	მასტერის მოცილება
+	Advanced Search & Replace	გაფართოებული ძიება და ჩანაცვლება
+@plural	{n} match|{n} matches	{n} დამთხვევა|{n} დამთხვევა
+@plural	{n} match in artboard|{n} matches in artboard	{n} დამთხვევა სამუშაო დაფაზე|{n} დამთხვევა სამუშაო დაფაზე
+@plural	{n} match in selection|{n} matches in selection	{n} დამთხვევა მონიშნულში|{n} დამთხვევა მონიშნულში
+@plural	Selected {n} object.|Selected {n} objects.	მონიშნულია {n} ობიექტი.|მონიშნულია {n} ობიექტი.
+	+ Add condition ({count}/{max})	+ პირობის დამატება ({count}/{max})
+	Add <Highlight> option	„გამოკვეთის“ პარამეტრის დამატება
+	Capture Selection	მონიშნულის აღება
+	Capture a shape from the selection first	ჯერ აიღეთ ფიგურა მონიშნულიდან
+	Capture the selected shape to fit into each match	მონიშნული ფიგურის აღება თითოეულ დამთხვევაში ჩასასმელად
+	Clear Highlight	გამოკვეთის მოხსნა
+	Click to choose a color	დაწკაპეთ ფერის ასარჩევად
+	Compound/Non Compound	შედგენილი/არაშედგენილი
+	Non Compound	არაშედგენილი
+	Enter a number for this condition	შეიყვანეთ რიცხვი ამ პირობისთვის
+	Enter a replacement number	შეიყვანეთ ჩამნაცვლებელი რიცხვი
+	Field	ველი
+	Fill != {color}	შევსება != {color}
+	Fill {color}	შევსება: {color}
+	Fill ~ {color}	შევსება ~ {color}
+	Font Size {op} {value} pt	შრიფტის ზომა {op} {value} pt
+	Font {op} {font}	შრიფტი {op} {font}
+	Highlight cleared.	გამოკვეთა მოიხსნა.
+	Highlighted the first {limit} of {total} objects.	გამოიკვეთა პირველი {limit} ობიექტი {total}-დან.
+	Logic	ლოგიკა
+	Match {index} of {total}	დამთხვევა {index} / {total}
+	Max {max} conditions	არაუმეტეს {max} პირობისა
+	Max:	მაქს.:
+	Min:	მინ.:
+	Name…	სახელი…
+	New Font	ახალი შრიფტი
+	New Font Size	შრიფტის ახალი ზომა
+	New Opacity %	ახალი გაუმჭვირვალობა, %
+	New Stroke Weight	კონტურის ახალი სისქე
+	New name…	ახალი სახელი…
+	No matches	დამთხვევა არ არის
+	No shape captured	ფიგურა აღებული არ არის
+	None (Select only)	არცერთი (მხოლოდ მონიშვნა)
+	Object name	ობიექტის სახელი
+	Opacity %	გაუმჭვირვალობა, %
+	Opacity {op} {value}%	გაუმჭვირვალობა {op} {value}%
+	Open a document to search and replace text and art.	ტექსტისა და ნახატის საძებნად და ჩასანაცვლებლად გახსენით დოკუმენტი.
+	Open/Closed	ღია/დახურული
+	Operator	ოპერატორი
+	Path (<= {max} pt)	ტრაექტორია (<= {max} pt)
+	Path (<= {max} pts)	ტრაექტორია (<= {max} წერტილი)
+	Path (>= {min} pt)	ტრაექტორია (>= {min} pt)
+	Path (>= {min} pts)	ტრაექტორია (>= {min} წერტილი)
+	Path (Length)	ტრაექტორია (სიგრძე)
+	Path (Points)	ტრაექტორია (წერტილები)
+	Path ({min}-{max} pt)	ტრაექტორია ({min}-{max} pt)
+	Path ({min}-{max} pts)	ტრაექტორია ({min}-{max} წერტილი)
+	Path ({state})	ტრაექტორია ({state})
+	Path filter	ტრაექტორიის ფილტრი
+	Point Count	წერტილების რაოდენობა
+	Pick Find Color	საძებნი ფერის აღება
+	Pick Replace Color	ჩამნაცვლებელი ფერის აღება
+	Take the Find color from the art	საძებნი ფერის აღება ნახატიდან
+	Take the Replace color from the art	ჩამნაცვლებელი ფერის აღება ნახატიდან
+	Populate conditions from the current selection	პირობების შევსება მიმდინარე მონიშნულის მიხედვით
+	Regex…	რეგულარული გამოსახულება…
+	Remove condition	პირობის მოცილება
+	Replace with	ჩანაცვლება შემდეგით
+	Replacement text	ჩამნაცვლებელი ტექსტი
+	Replacement text…	ჩამნაცვლებელი ტექსტი…
+	Search in:	ძიების არე:
+	Search in Document	ძიება დოკუმენტში
+	Search in Artboard	ძიება სამუშაო დაფაზე
+	Search in Selection	ძიება მონიშნულში
+	Search text	საძებნი ტექსტი
+	Select a replacement font	აირჩიეთ ჩამნაცვლებელი შრიფტი
+	Select font…	აირჩიეთ შრიფტი…
+	Shape (from Selection)	ფიგურა (მონიშნულიდან)
+	Stroke != {color}	კონტური != {color}
+	Stroke {color}	კონტური: {color}
+	Stroke {op} {value} pt	კონტური {op} {value} pt
+	Stroke ~ {color}	კონტური ~ {color}
+	Text "{pattern}"	ტექსტი „{pattern}“
+	Text = "{pattern}"	ტექსტი = „{pattern}“
+	Text contains "{pattern}"	ტექსტი შეიცავს „{pattern}“-ს
+	Text starts with "{pattern}"	ტექსტი იწყება „{pattern}“-ით
+	Text /{pattern}/	ტექსტი /{pattern}/
+	Text…	ტექსტი…
+	Name {op} "{pattern}"	სახელი {op} „{pattern}“
+	and	და
+	or	ან
+	any	ნებისმიერი
+	none	არცერთი
+	not {type}	არა {type}
+	contains	შეიცავს
+	equals	უდრის
+	starts with	იწყება
+	regex	რეგულარული გამოსახულება
+	is	არის
+	is not	არ არის
+	near	ახლოსაა
+	{matched} matched · {updated} updated	დაემთხვა: {matched} · განახლდა: {updated}
+	{matched} matched · {updated} updated · {skipped} skipped	დაემთხვა: {matched} · განახლდა: {updated} · გამოტოვებულია: {skipped}
 	 a path, then move and click to place its overall width or height  |  	 ტრაექტორიაზე, შემდეგ გადაიტანეთ მაუსი და დაწკაპეთ მისი მთლიანი სიგანის ან სიმაღლის განსათავსებლად  |  
 	 an object in a group to select it  |  	 ჯგუფში მყოფ ობიექტზე — მის მოსანიშნად  |  
 	 to add the group it is in  |  	 — მისი ჯგუფის დასამატებლად  |  
