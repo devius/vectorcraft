@@ -16,6 +16,34 @@
 # OpenType, the built-in workspace names and the bracketed perspective grid preset names. Keep
 # placeholders, ellipses and the leading/trailing spaces of fragments when editing.
 # Rows from main without Georgian (2026-11-25)
+text-item-loss	attributes (such as a URL or note)	ატრიბუტები (მაგალითად, URL ან შენიშვნა)
+text-item-loss	effects	ეფექტები
+text-item-loss	fills	შევსებები
+text-item-loss	flow around wrap objects	გარსშემოვლების ობიექტების გარშემოვლა
+text-item-loss	perspective	პერსპექტივა
+text-item-loss	slice options	ნაჭრის პარამეტრები
+text-item-loss	strokes	კონტურები
+text-item-loss	text wrap	ტექსტის გარსშემოვლება
+text-item-loss	transparency	გამჭვირვალობა
+unread-kind	art in a part of the file that VectorCraft doesn't know (`{type}`)	ნახატი ფაილის იმ ნაწილში, რომელსაც VectorCraft არ ცნობს (`{type}`)
+unread-kind	gradient meshes it can't read	გრადიენტული ბადეები, რომელთა წაკითხვაც შეუძლებელია
+unread-kind	opacity masks	გაუმჭვირვალობის ნიღბები
+unread-kind	opacity masks of text of an older format version	ფორმატის ძველი ვერსიის ტექსტის გაუმჭვირვალობის ნიღბები
+unread-kind	opacity masks without an owning object	გაუმჭვირვალობის ნიღბები მფლობელი ობიექტის გარეშე
+unread-kind	opacity masks without readable art	გაუმჭვირვალობის ნიღბები წაკითხვადი ნახატის გარეშე
+unread-kind	operators VectorCraft doesn't know ({ops})	ოპერატორები, რომლებსაც VectorCraft არ ცნობს ({ops})
+unread-kind	pattern fills	პატერნის შევსებები
+unread-kind	patterns inside patterns	პატერნები პატერნებში
+unread-kind	placed files	განთავსებული ფაილები
+unread-kind	symbols	სიმბოლოები
+unread-kind	text of an older format version	ფორმატის ძველი ვერსიის ტექსტი
+unread-kind	type in a pattern	ტექსტი პატერნში
+unread-kind	very large images	ძალიან დიდი გამოსახულებები
+unread-kind	whole blends and masked objects with symbols that are left out	მთლიანი გადასვლები და ნიღბიანი ობიექტები გამოტოვებული სიმბოლოებით
+	 cancels	 — გაუქმება
+	 from center	 — ცენტრიდან
+	selected	მონიშნული
+	the file is larger than 4 MB	ფაილი 4 MB-ზე დიდია
 	  |  	  |  
 	 a character to select it  |  	 სიმბოლოზე — მის მოსანიშნად  |  
 	 a closed path to type inside it  |  	 შეკრულ ტრაექტორიაზე — მის შიგნით ასაკრეფად  |  
@@ -1968,28 +1996,6 @@ file-filter	ZIP Archive	ZIP არქივი
 @plural	{n} more selected object.|{n} more selected objects.	კიდევ {n} მონიშნული ობიექტი.|კიდევ {n} მონიშნული ობიექტი.
 @plural	{n} object selected.|{n} objects selected.	მონიშნულია {n} ობიექტი.|მონიშნულია {n} ობიექტი.
 @plural	{n} selected|{n} selected	მონიშნულია {n}|მონიშნულია {n}
-	attributes (such as a URL or note)	ატრიბუტები (მაგალითად, URL ან შენიშვნა)
-	effects	ეფექტები
-	fills	შევსებები
-	flow around wrap objects	გარსშემოვლების ობიექტების გარშემოვლა
-	perspective	პერსპექტივა
-	slice options	ნაჭრის პარამეტრები
-	strokes	კონტურები
-	text wrap	ტექსტის გარსშემოვლება
-	art in a part of the file that VectorCraft doesn't know (`{type}`)	ნახატი ფაილის იმ ნაწილში, რომელსაც VectorCraft არ ცნობს (`{type}`)
-	gradient meshes it can't read	გრადიენტული ბადეები, რომელთა წაკითხვაც შეუძლებელია
-	opacity masks	გაუმჭვირვალობის ნიღბები
-	opacity masks of text of an older format version	ფორმატის ძველი ვერსიის ტექსტის გაუმჭვირვალობის ნიღბები
-	opacity masks without an owning object	გაუმჭვირვალობის ნიღბები მფლობელი ობიექტის გარეშე
-	opacity masks without readable art	გაუმჭვირვალობის ნიღბები წაკითხვადი ნახატის გარეშე
-	operators VectorCraft doesn't know ({ops})	ოპერატორები, რომლებსაც VectorCraft არ ცნობს ({ops})
-	pattern fills	პატერნის შევსებები
-	patterns inside patterns	პატერნები პატერნებში
-	placed files	განთავსებული ფაილები
-	text of an older format version	ფორმატის ძველი ვერსიის ტექსტი
-	type in a pattern	ტექსტი პატერნში
-	very large images	ძალიან დიდი გამოსახულებები
-	whole blends and masked objects with symbols that are left out	მთლიანი გადასვლები და ნიღბიანი ობიექტები გამოტოვებული სიმბოლოებით
 	Repeater Options	გამმეორებლის პარამეტრები
 	Repeater Tool	გამმეორებლის ხელსაწყო
 	Select a Repeater.	მონიშნეთ გამმეორებელი.
