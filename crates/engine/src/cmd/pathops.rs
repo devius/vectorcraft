@@ -16,6 +16,7 @@ use vectorcraft_doc::path_outline::{self, subpath_control_bounds as unite_contro
 use vectorcraft_doc::{
     AnchorRef, Appearance, Document, Effect, Knockout, LockedArtboards, Node, NodeId, NodeKind, OpacityMask, SegmentRef, TextObject,
 };
+use vectorcraft_flatten::gradient_inks::{note_inks, noting_inks};
 #[cfg(test)]
 pub(crate) use vectorcraft_flatten::outline::OUTLINE_TOO_COMPLEX;
 pub(super) use vectorcraft_flatten::outline::try_outline_strokes_with_retry;
@@ -27,12 +28,13 @@ pub(crate) use vectorcraft_flatten::outline::{
 use vectorcraft_flatten::own_paint::{PaintScope, before_leaving};
 use vectorcraft_render::effects::open_operands::{close_filled, fills_nothing, subpath_without_area};
 use vectorcraft_render::effects::stroke::{trims_inner_lobes, with_lobe_fallback, with_trim_inner_lobes};
-use vectorcraft_render::effects::{SymbolArtBudget, offset_filled};
+use vectorcraft_render::effects::{SymbolArtBudget, close_gaps, close_shape_gaps, joining_precision, note_incomplete_effect, offset_filled};
 
 use super::edit::{selected_roots, selected_roots_for_pathfinder, selection_roots};
 use super::expand::{LEFT_AS_THEY_ARE, report_left_because};
+use super::faces::KeptFaces;
 use super::oncanvas::holding;
-use super::textwrap_results::{warn_dropped, with_dropped};
+use super::textwrap_results::{append_warning, note_dropped, warn_dropped, with_dropped};
 use super::{
     CommandSpec, EngineError, Result, Session, always, bad, check_switches, checked_ids_or_selection, cmd, has_doc, has_selected_path, has_selection,
     number_in, switch_or, text_param,
@@ -53,7 +55,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Unite",
             ["Window", "Pathfinder"],
             None,
-            "{ids?: [id…] (selected first; default: the selection), precision?: pt 0.001..10, removeRedundantPoints?: bool, removeUnpainted?: bool (default: the Pathfinder Options, see object.pathfinder.options; the values used join the journal entry), trimInnerStrokeLobes?: bool (default: the General preference; the value used joins the journal entry)} operate on the selected objects (back → front; a group, layer or compound shape with a live Pathfinder effect or a geometry effect such as a warp takes part as the shapes its effects leave; hidden objects take no part: a hidden member goes with the group it is in, and a selected object that is hidden or shows nothing because all its members are hidden stays as it is) → {ids, warning?: a stroke outline was too complex to trim or a selected object is or holds a line or another open path that encloses no area once closed, and so does not change the result's shape (when such a path leaves the result empty, as in Intersect, the error says so)}",
+            "{ids?: [id…] (selected first; default: the selection), precision?: pt 0.001..10, removeRedundantPoints?: bool, removeUnpainted?: bool (default: the Pathfinder Options, see object.pathfinder.options; the values used join the journal entry), trimInnerStrokeLobes?: bool (default: the General preference; the value used joins the journal entry)} operate on the selected objects (back → front; a group, layer or compound shape with a live Pathfinder effect or a geometry effect such as a warp takes part as the shapes its effects leave; hidden objects take no part: a hidden member goes with the group it is in, and a selected object that is hidden or shows nothing because all its members are hidden stays as it is) → {ids, warning?: a stroke outline was too complex to trim or a selected object is or holds a line or another open path that encloses no area once closed, and so does not change the result's shape (when such a path leaves the result empty, as in Intersect, the error says so), or the result lost text wrap options because wrapping text around it would take too much work, warningDetails?: with lost options, the same warnings as separate strings}",
             has_selection,
             |s, p| run_pf(s, p, PathfinderOp::Unite)
         ),
@@ -62,7 +64,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Minus Front",
             ["Window", "Pathfinder"],
             None,
-            "{ids?: [id…] (selected first; default: the selection), precision?: pt 0.001..10, removeRedundantPoints?: bool, removeUnpainted?: bool (default: the Pathfinder Options, see object.pathfinder.options; the values used join the journal entry), trimInnerStrokeLobes?: bool (default: the General preference; the value used joins the journal entry)} operate on the selected objects (back → front; a group, layer or compound shape with a live Pathfinder effect or a geometry effect such as a warp takes part as the shapes its effects leave; hidden objects take no part: a hidden member goes with the group it is in, and a selected object that is hidden or shows nothing because all its members are hidden stays as it is) → {ids, warning?: a stroke outline was too complex to trim or a selected object is or holds a line or another open path that encloses no area once closed, and so does not change the result's shape (when such a path leaves the result empty, as in Intersect, the error says so)}",
+            "{ids?: [id…] (selected first; default: the selection), precision?: pt 0.001..10, removeRedundantPoints?: bool, removeUnpainted?: bool (default: the Pathfinder Options, see object.pathfinder.options; the values used join the journal entry), trimInnerStrokeLobes?: bool (default: the General preference; the value used joins the journal entry)} operate on the selected objects (back → front; a group, layer or compound shape with a live Pathfinder effect or a geometry effect such as a warp takes part as the shapes its effects leave; hidden objects take no part: a hidden member goes with the group it is in, and a selected object that is hidden or shows nothing because all its members are hidden stays as it is) → {ids, warning?: a stroke outline was too complex to trim or a selected object is or holds a line or another open path that encloses no area once closed, and so does not change the result's shape (when such a path leaves the result empty, as in Intersect, the error says so), or the result lost text wrap options because wrapping text around it would take too much work, warningDetails?: with lost options, the same warnings as separate strings}",
             has_selection,
             |s, p| run_pf(s, p, PathfinderOp::MinusFront)
         ),
@@ -71,7 +73,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Intersect",
             ["Window", "Pathfinder"],
             None,
-            "{ids?: [id…] (selected first; default: the selection), precision?: pt 0.001..10, removeRedundantPoints?: bool, removeUnpainted?: bool (default: the Pathfinder Options, see object.pathfinder.options; the values used join the journal entry), trimInnerStrokeLobes?: bool (default: the General preference; the value used joins the journal entry)} operate on the selected objects (back → front; a group, layer or compound shape with a live Pathfinder effect or a geometry effect such as a warp takes part as the shapes its effects leave; hidden objects take no part: a hidden member goes with the group it is in, and a selected object that is hidden or shows nothing because all its members are hidden stays as it is) → {ids, warning?: a stroke outline was too complex to trim or a selected object is or holds a line or another open path that encloses no area once closed, and so does not change the result's shape (when such a path leaves the result empty, as in Intersect, the error says so)}",
+            "{ids?: [id…] (selected first; default: the selection), precision?: pt 0.001..10, removeRedundantPoints?: bool, removeUnpainted?: bool (default: the Pathfinder Options, see object.pathfinder.options; the values used join the journal entry), trimInnerStrokeLobes?: bool (default: the General preference; the value used joins the journal entry)} operate on the selected objects (back → front; a group, layer or compound shape with a live Pathfinder effect or a geometry effect such as a warp takes part as the shapes its effects leave; hidden objects take no part: a hidden member goes with the group it is in, and a selected object that is hidden or shows nothing because all its members are hidden stays as it is) → {ids, warning?: a stroke outline was too complex to trim or a selected object is or holds a line or another open path that encloses no area once closed, and so does not change the result's shape (when such a path leaves the result empty, as in Intersect, the error says so), or the result lost text wrap options because wrapping text around it would take too much work, warningDetails?: with lost options, the same warnings as separate strings}",
             has_selection,
             |s, p| run_pf(s, p, PathfinderOp::Intersect)
         ),
@@ -80,7 +82,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Exclude",
             ["Window", "Pathfinder"],
             None,
-            "{ids?: [id…] (selected first; default: the selection), precision?: pt 0.001..10, removeRedundantPoints?: bool, removeUnpainted?: bool (default: the Pathfinder Options, see object.pathfinder.options; the values used join the journal entry), trimInnerStrokeLobes?: bool (default: the General preference; the value used joins the journal entry)} operate on the selected objects (back → front; a group, layer or compound shape with a live Pathfinder effect or a geometry effect such as a warp takes part as the shapes its effects leave; hidden objects take no part: a hidden member goes with the group it is in, and a selected object that is hidden or shows nothing because all its members are hidden stays as it is) → {ids, warning?: a stroke outline was too complex to trim or a selected object is or holds a line or another open path that encloses no area once closed, and so does not change the result's shape (when such a path leaves the result empty, as in Intersect, the error says so)}",
+            "{ids?: [id…] (selected first; default: the selection), precision?: pt 0.001..10, removeRedundantPoints?: bool, removeUnpainted?: bool (default: the Pathfinder Options, see object.pathfinder.options; the values used join the journal entry), trimInnerStrokeLobes?: bool (default: the General preference; the value used joins the journal entry)} operate on the selected objects (back → front; a group, layer or compound shape with a live Pathfinder effect or a geometry effect such as a warp takes part as the shapes its effects leave; hidden objects take no part: a hidden member goes with the group it is in, and a selected object that is hidden or shows nothing because all its members are hidden stays as it is) → {ids, warning?: a stroke outline was too complex to trim or a selected object is or holds a line or another open path that encloses no area once closed, and so does not change the result's shape (when such a path leaves the result empty, as in Intersect, the error says so), or the result lost text wrap options because wrapping text around it would take too much work, warningDetails?: with lost options, the same warnings as separate strings}",
             has_selection,
             |s, p| run_pf(s, p, PathfinderOp::Exclude)
         ),
@@ -89,7 +91,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Divide",
             ["Window", "Pathfinder"],
             None,
-            "{ids?: [id…] (selected first; default: the selection), precision?: pt 0.001..10, removeRedundantPoints?: bool, removeUnpainted?: bool (default: the Pathfinder Options, see object.pathfinder.options; the values used join the journal entry), trimInnerStrokeLobes?: bool (default: the General preference; the value used joins the journal entry)} operate on the selected objects (back → front; a group, layer or compound shape with a live Pathfinder effect or a geometry effect such as a warp takes part as the shapes its effects leave; hidden objects take no part: a hidden member goes with the group it is in, and a selected object that is hidden or shows nothing because all its members are hidden stays as it is). When open paths are among them, the command stops with an error and leaves the art unchanged if the paths are too many or too complex to map. This happens when the paths it maps, as it prepares them from the selection, have more than 65,536 segments, have more than 131,072 pieces once cut where they meet, or exceed the sweep's work budget, which counts pairs of segments with overlapping bounds. → {ids, warning?: a stroke outline was too complex to trim, or art with open paths was too complex to cut by the areas where members of an expanded Intertwine are raised, so these may not be in front}",
+            "{ids?: [id…] (selected first; default: the selection), precision?: pt 0.001..10, removeRedundantPoints?: bool, removeUnpainted?: bool (default: the Pathfinder Options, see object.pathfinder.options; the values used join the journal entry), trimInnerStrokeLobes?: bool (default: the General preference; the value used joins the journal entry)} operate on the selected objects (back → front; a group, layer or compound shape with a live Pathfinder effect or a geometry effect such as a warp takes part as the shapes its effects leave; hidden objects take no part: a hidden member goes with the group it is in, and a selected object that is hidden or shows nothing because all its members are hidden stays as it is). When open paths are among them, the command stops with an error and leaves the art unchanged if the paths are too many or too complex to map. This happens when the paths it maps, as it prepares them from the selection, have more than 65,536 segments, have more than 131,072 pieces once cut where they meet, or exceed the sweep's work budget, which counts pairs of segments with overlapping bounds. → {ids, warning?: a stroke outline was too complex to trim, art with open paths was too complex to cut by the areas where members of an expanded Intertwine are raised, so these may not be in front, or the result lost text wrap options because wrapping text around it would take too much work, warningDetails?: with lost options, the same warnings as separate strings}",
             has_selection,
             |s, p| run_pf(s, p, PathfinderOp::Divide)
         ),
@@ -98,7 +100,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Trim",
             ["Window", "Pathfinder"],
             None,
-            "{ids?: [id…] (selected first; default: the selection), precision?: pt 0.001..10, removeRedundantPoints?: bool, removeUnpainted?: bool (default: the Pathfinder Options, see object.pathfinder.options; the values used join the journal entry), trimInnerStrokeLobes?: bool (default: the General preference; the value used joins the journal entry)} operate on the selected objects (back → front; a group, layer or compound shape with a live Pathfinder effect or a geometry effect such as a warp takes part as the shapes its effects leave; hidden objects take no part: a hidden member goes with the group it is in, and a selected object that is hidden or shows nothing because all its members are hidden stays as it is) → {ids, warning?: a stroke outline was too complex to trim}",
+            "{ids?: [id…] (selected first; default: the selection), precision?: pt 0.001..10, removeRedundantPoints?: bool, removeUnpainted?: bool (default: the Pathfinder Options, see object.pathfinder.options; the values used join the journal entry), trimInnerStrokeLobes?: bool (default: the General preference; the value used joins the journal entry)} operate on the selected objects (back → front; a group, layer or compound shape with a live Pathfinder effect or a geometry effect such as a warp takes part as the shapes its effects leave; hidden objects take no part: a hidden member goes with the group it is in, and a selected object that is hidden or shows nothing because all its members are hidden stays as it is) → {ids, warning?: a stroke outline was too complex to trim, or the result lost text wrap options because wrapping text around it would take too much work, warningDetails?: with lost options, the same warnings as separate strings}",
             has_selection,
             |s, p| run_pf(s, p, PathfinderOp::Trim)
         ),
@@ -107,7 +109,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Merge",
             ["Window", "Pathfinder"],
             None,
-            "{ids?: [id…] (selected first; default: the selection), precision?: pt 0.001..10, removeRedundantPoints?: bool, removeUnpainted?: bool (default: the Pathfinder Options, see object.pathfinder.options; the values used join the journal entry), trimInnerStrokeLobes?: bool (default: the General preference; the value used joins the journal entry)} operate on the selected objects (back → front; a group, layer or compound shape with a live Pathfinder effect or a geometry effect such as a warp takes part as the shapes its effects leave; hidden objects take no part: a hidden member goes with the group it is in, and a selected object that is hidden or shows nothing because all its members are hidden stays as it is) → {ids, warning?: a stroke outline was too complex to trim}",
+            "{ids?: [id…] (selected first; default: the selection), precision?: pt 0.001..10, removeRedundantPoints?: bool, removeUnpainted?: bool (default: the Pathfinder Options, see object.pathfinder.options; the values used join the journal entry), trimInnerStrokeLobes?: bool (default: the General preference; the value used joins the journal entry)} operate on the selected objects (back → front; a group, layer or compound shape with a live Pathfinder effect or a geometry effect such as a warp takes part as the shapes its effects leave; hidden objects take no part: a hidden member goes with the group it is in, and a selected object that is hidden or shows nothing because all its members are hidden stays as it is) → {ids, warning?: a stroke outline was too complex to trim, or the result lost text wrap options because wrapping text around it would take too much work, warningDetails?: with lost options, the same warnings as separate strings}",
             has_selection,
             |s, p| run_pf(s, p, PathfinderOp::Merge)
         ),
@@ -116,7 +118,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Crop",
             ["Window", "Pathfinder"],
             None,
-            "{ids?: [id…] (selected first; default: the selection), precision?: pt 0.001..10, removeRedundantPoints?: bool, removeUnpainted?: bool (default: the Pathfinder Options, see object.pathfinder.options; the values used join the journal entry), trimInnerStrokeLobes?: bool (default: the General preference; the value used joins the journal entry)} operate on the selected objects (back → front; a group, layer or compound shape with a live Pathfinder effect or a geometry effect such as a warp takes part as the shapes its effects leave; hidden objects take no part: a hidden member goes with the group it is in, and a selected object that is hidden or shows nothing because all its members are hidden stays as it is) → {ids, warning?: a stroke outline was too complex to trim}",
+            "{ids?: [id…] (selected first; default: the selection), precision?: pt 0.001..10, removeRedundantPoints?: bool, removeUnpainted?: bool (default: the Pathfinder Options, see object.pathfinder.options; the values used join the journal entry), trimInnerStrokeLobes?: bool (default: the General preference; the value used joins the journal entry)} operate on the selected objects (back → front; a group, layer or compound shape with a live Pathfinder effect or a geometry effect such as a warp takes part as the shapes its effects leave; hidden objects take no part: a hidden member goes with the group it is in, and a selected object that is hidden or shows nothing because all its members are hidden stays as it is) → {ids, warning?: a stroke outline was too complex to trim, or the result lost text wrap options because wrapping text around it would take too much work, warningDetails?: with lost options, the same warnings as separate strings}",
             has_selection,
             |s, p| run_pf(s, p, PathfinderOp::Crop)
         ),
@@ -125,7 +127,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Outline",
             ["Window", "Pathfinder"],
             None,
-            "{ids?: [id…] (selected first; default: the selection), precision?: pt 0.001..10, removeRedundantPoints?: bool, removeUnpainted?: bool (default: the Pathfinder Options, see object.pathfinder.options; the values used join the journal entry), trimInnerStrokeLobes?: bool (default: the General preference; the value used joins the journal entry)} operate on the selected objects (back → front; a group, layer or compound shape with a live Pathfinder effect or a geometry effect such as a warp takes part as the shapes its effects leave; hidden objects take no part: a hidden member goes with the group it is in, and a selected object that is hidden or shows nothing because all its members are hidden stays as it is) → {ids, warning?: a stroke outline was too complex to trim}",
+            "{ids?: [id…] (selected first; default: the selection), precision?: pt 0.001..10, removeRedundantPoints?: bool, removeUnpainted?: bool (default: the Pathfinder Options, see object.pathfinder.options; the values used join the journal entry), trimInnerStrokeLobes?: bool (default: the General preference; the value used joins the journal entry)} operate on the selected objects (back → front; a group, layer or compound shape with a live Pathfinder effect or a geometry effect such as a warp takes part as the shapes its effects leave; hidden objects take no part: a hidden member goes with the group it is in, and a selected object that is hidden or shows nothing because all its members are hidden stays as it is) → {ids, warning?: a stroke outline was too complex to trim, or the result lost text wrap options because wrapping text around it would take too much work, warningDetails?: with lost options, the same warnings as separate strings}",
             has_selection,
             |s, p| run_pf(s, p, PathfinderOp::Outline)
         ),
@@ -134,7 +136,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Minus Back",
             ["Window", "Pathfinder"],
             None,
-            "{ids?: [id…] (selected first; default: the selection), precision?: pt 0.001..10, removeRedundantPoints?: bool, removeUnpainted?: bool (default: the Pathfinder Options, see object.pathfinder.options; the values used join the journal entry), trimInnerStrokeLobes?: bool (default: the General preference; the value used joins the journal entry)} operate on the selected objects (back → front; a group, layer or compound shape with a live Pathfinder effect or a geometry effect such as a warp takes part as the shapes its effects leave; hidden objects take no part: a hidden member goes with the group it is in, and a selected object that is hidden or shows nothing because all its members are hidden stays as it is) → {ids, warning?: a stroke outline was too complex to trim or a selected object is or holds a line or another open path that encloses no area once closed, and so does not change the result's shape (when such a path leaves the result empty, as in Intersect, the error says so)}",
+            "{ids?: [id…] (selected first; default: the selection), precision?: pt 0.001..10, removeRedundantPoints?: bool, removeUnpainted?: bool (default: the Pathfinder Options, see object.pathfinder.options; the values used join the journal entry), trimInnerStrokeLobes?: bool (default: the General preference; the value used joins the journal entry)} operate on the selected objects (back → front; a group, layer or compound shape with a live Pathfinder effect or a geometry effect such as a warp takes part as the shapes its effects leave; hidden objects take no part: a hidden member goes with the group it is in, and a selected object that is hidden or shows nothing because all its members are hidden stays as it is) → {ids, warning?: a stroke outline was too complex to trim or a selected object is or holds a line or another open path that encloses no area once closed, and so does not change the result's shape (when such a path leaves the result empty, as in Intersect, the error says so), or the result lost text wrap options because wrapping text around it would take too much work, warningDetails?: with lost options, the same warnings as separate strings}",
             has_selection,
             |s, p| run_pf(s, p, PathfinderOp::MinusBack)
         ),
@@ -152,7 +154,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Pathfinder Options…",
             ["Window", "Pathfinder"],
             None,
-            "{precision?: pt 0.001..10 (0.01; how closely the Pathfinder operations follow the paths: results are refit to within it and pieces thinner than it are dropped; Outline treats crossings closer together than precision / 10000 as one point, or than the tolerance for the art's size when that is larger), removeRedundantPoints?: bool (false; the results lose the anchors that don't change their shape), removeUnpainted?: bool (false; Divide and Outline leave out the pieces of objects with no fill)} Pathfinder Options, kept in the preferences and used by every later Shape Mode and Pathfinder operation (not Trap); {} reads them → the options",
+            "{precision?: pt 0.001..10 (0.01; how closely the Pathfinder operations follow the paths: results are refit to within it and pieces thinner than it are dropped; Unite, Exclude and Merge join edges with a gap of at most it, and at most 10 µm, between them; Outline treats crossings closer together than precision / 10000 as one point, or than the tolerance for the art's size when that is larger), removeRedundantPoints?: bool (false; the results lose the anchors that don't change their shape), removeUnpainted?: bool (false; Divide and Outline leave out the pieces of objects with no fill)} Pathfinder Options, kept in the preferences and used by every later Shape Mode and Pathfinder operation (not Trap); {} reads them → the options",
             always,
             pathfinder_options
         ),
@@ -161,7 +163,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Outline Stroke",
             ["Object", "Path"],
             None,
-            "{trimInnerStrokeLobes?: bool (default: the General preference; the value used joins the journal entry)} replace stroked paths with filled outlines (a compound shape with a stroke becomes the path of its area and the outline of that stroke); a dimension whose lines are outlined becomes a plain group of its art, except one selected with art it measures, directly or in groups without fills, strokes or effects of their own: its lines stay as they are, and if the outlined art no longer fits its link it stays where it was, no longer linked; fails if any stroke is too complex to outline, or if a geometry effect on a path with strokes can't be applied in full (too complex, or its plug-in fails, is missing or is turned off). The own fills and strokes of a group or layer around a stroked path become paths among its members, so they do not paint the outline, and in a selected group these paths are outlined too; where they can't (such as under an effect that reshapes the members), the path keeps its strokes, and the command fails when nothing else is outlined → {ids, leftLive?: [the paths that keep their strokes for that], warning?: a stroke outline was too complex to trim, paths kept their strokes for the paint of a group around them, or an outline lost text wrap options because wrapping text around it would take too much work, joined by \"; \", warningDetails?: with paths left or lost options, the same warnings as separate strings}",
+            "{trimInnerStrokeLobes?: bool (default: the General preference; the value used joins the journal entry)} replace stroked paths with filled outlines (a compound shape with a stroke becomes the path of its area and the outline of that stroke); a dimension whose lines are outlined becomes a plain group of its art, except one selected with art it measures, directly or in groups without fills, strokes or effects of their own: its lines stay as they are, and if the outlined art no longer fits its link it stays where it was, no longer linked; fails if any stroke is too complex to outline, or if a geometry effect on a path with strokes can't be applied in full (too complex, or its plug-in fails, is missing or is turned off). The own fills and strokes of a group or layer around a stroked path become paths among its members, so they do not paint the outline, and in a selected group these paths are outlined too; where they can't (such as under an effect that reshapes the members), the path keeps its strokes, and the command fails when nothing else is outlined. So does a path in an object with a 3D effect whose faces would change: one with more fills or strokes under an effect that builds solids, one with a brushed stroke or a stroke with geometry effects of its own, and any path under Revolve. Under a selected compound shape the members keep their strokes: the compound shape does not draw them, and outlines would change its area. A member selected on its own is outlined, and its outline then counts for the area → {ids, leftLive?: [the paths that keep their strokes for that], warning?: a stroke outline was too complex to trim, paths kept their strokes for the paint of a group or the faces of a 3D effect around them, or an outline lost text wrap options because wrapping text around it would take too much work, joined by \"; \", warningDetails?: with paths left or lost options, the same warnings as separate strings}",
             has_selection,
             outline_stroke
         ),
@@ -1174,13 +1176,13 @@ pub(crate) fn remove_each(d: &mut Document, ids: &[NodeId]) -> Result<()> {
 // ---------- Pathfinder ----------
 
 /// Pathfinder panel › Pathfinder Options (`object.pathfinder.options`, the `pathfinder` preference
-/// group), which every Shape Mode and Pathfinder operation of the panel uses. The defaults leave
-/// the results as they were before the options existed.
+/// group), which every Shape Mode and Pathfinder operation of the panel uses.
 #[derive(Clone, Copy, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct PathfinderOptions {
     /// How closely results follow the paths (pt): they are refit to within it and pieces thinner
-    /// than it are dropped ([`po::pathfinder_with`]).
+    /// than it are dropped ([`po::pathfinder_with`]). Unite, Exclude and Merge join edges with a gap
+    /// of at most this precision, up to 10 micrometers ([`close_gaps`]).
     pub precision: f64,
     /// Results lose the anchors that don't change their shape (to within `precision`).
     pub remove_redundant_points: bool,
@@ -1325,52 +1327,97 @@ pub const TRIM_PARAM_COMMANDS: &[&str] = &[
 pub const LOBE_FALLBACK_WARNING: &str = "A stroke outline was too complex to trim, so it kept its inner lobes.";
 
 /// Journal the trimming override or effective preference, run the command with that setting,
-/// and report any outline fallback in its result.
+/// and report any outline fallback and any brush stroke cut at its limit in its result.
 pub(super) fn with_trim_param(s: &mut Session, p: &Value, cmd: &str, run: impl FnOnce(&mut Session) -> Result<Value>) -> Result<Value> {
     debug_assert!(TRIM_PARAM_COMMANDS.contains(&cmd), "{cmd} journals trimInnerStrokeLobes");
     let trim = switch_or(p, "trimInnerStrokeLobes", trims_inner_lobes(), cmd)?;
     s.note_journal("trimInnerStrokeLobes", json!(trim));
-    with_lobe_warning(trim, WARNING_DETAIL_COMMANDS.contains(&cmd), || run(s))
+    with_stroke_warnings(trim, WARNING_DETAIL_COMMANDS.contains(&cmd), || run(s))
 }
 
 /// Commands whose results list each warning in `warningDetails` as well as joining them in `warning`.
-const WARNING_DETAIL_COMMANDS: &[&str] = &["effect.expandAppearance", "object.flattenTransparency", "object.rasterize"];
+const WARNING_DETAIL_COMMANDS: &[&str] = &[
+    "effect.expandAppearance",
+    "object.flattenTransparency",
+    "object.pathfinder.unite",
+    "object.pathfinder.minusFront",
+    "object.pathfinder.intersect",
+    "object.pathfinder.exclude",
+    "object.pathfinder.divide",
+    "object.pathfinder.trim",
+    "object.pathfinder.merge",
+    "object.pathfinder.crop",
+    "object.pathfinder.outline",
+    "object.pathfinder.minusBack",
+    "object.rasterize",
+];
 
-/// Run with the requested trimming setting and add any outline fallback to the reply.
+/// Run with the requested trimming setting and add any outline fallback and any brush stroke cut at its
+/// limit to the reply.
 pub(super) fn with_trim_warning(trim: bool, run: impl FnOnce() -> Result<Value>) -> Result<Value> {
-    with_lobe_warning(trim, false, run)
+    with_stroke_warnings(trim, false, run)
 }
 
-/// Run with the requested trimming setting and add any outline fallback to the reply's `warning`,
-/// and to its `warningDetails` when the reply has them or `details` asks for them.
-fn with_lobe_warning(trim: bool, details: bool, run: impl FnOnce() -> Result<Value>) -> Result<Value> {
-    if !trim {
-        return with_trim_inner_lobes(false, run);
-    }
-    let (result, fallback) = with_lobe_fallback(|| with_trim_inner_lobes(true, run));
+/// Run with the requested trimming setting and add any outline fallback and any brush stroke cut at its
+/// limit to the reply's `warning`, and to its `warningDetails` when the reply has them or `details` asks
+/// for them.
+fn with_stroke_warnings(trim: bool, details: bool, run: impl FnOnce() -> Result<Value>) -> Result<Value> {
+    let cut_before = vectorcraft_brush::strokes_cut();
+    let (result, fallback) = if trim { with_lobe_fallback(|| with_trim_inner_lobes(true, run)) } else { (with_trim_inner_lobes(false, run), false) };
     let mut result = result?;
-    if fallback && let Some(fields) = result.as_object_mut() {
-        // A nested command's reply that the enclosing one passes on can already carry it.
-        let warning = match fields.get("warning").and_then(Value::as_str) {
-            Some(warning) if warning.contains(LOBE_FALLBACK_WARNING) => None,
-            Some(warning) if !warning.is_empty() => Some(format!("{warning}; {LOBE_FALLBACK_WARNING}")),
-            _ => Some(LOBE_FALLBACK_WARNING.to_string()),
-        };
-        if let Some(warning) = warning {
-            fields.insert("warning".into(), json!(warning));
-            match fields.get_mut("warningDetails").and_then(Value::as_array_mut) {
-                Some(list) => list.push(json!(LOBE_FALLBACK_WARNING)),
-                None if details => {
-                    fields.insert("warningDetails".into(), json!([LOBE_FALLBACK_WARNING]));
-                }
-                None => {}
-            }
+    if let Some(fields) = result.as_object_mut() {
+        for warning in fallback.then_some(LOBE_FALLBACK_WARNING).into_iter().chain(super::rasterfx::cut_brush_warning(cut_before)) {
+            add_warning(fields, warning, details);
         }
     }
     Ok(result)
 }
 
-/// Rasterize, Flatten Transparency and Expand Appearance list an outline fallback in
+/// Add `warning` to the `warning` of a reply's `fields` unless it is there already, and to the
+/// `warningDetails` when there are any or `details` asks for them.
+fn add_warning(fields: &mut serde_json::Map<String, Value>, warning: &str, details: bool) {
+    let joined = match fields.get("warning").and_then(Value::as_str) {
+        // A nested command's reply that the enclosing one passes on can already carry it.
+        Some(given) if given.contains(warning) => return,
+        Some(given) if !given.is_empty() => format!("{given}; {warning}"),
+        _ => warning.to_string(),
+    };
+    fields.insert("warning".into(), json!(joined));
+    match fields.get_mut("warningDetails").and_then(Value::as_array_mut) {
+        Some(list) => list.push(json!(warning)),
+        None if details => {
+            fields.insert("warningDetails".into(), json!([warning]));
+        }
+        None => {}
+    }
+}
+
+/// A brush stroke cut at its limit is in the reply once, with the trimming of inner lobes on or off, and
+/// in `warningDetails` only for the commands that have them.
+#[cfg(test)]
+#[test]
+fn commands_that_outline_strokes_report_a_cut_brush_stroke() {
+    use vectorcraft_brush::{STROKE_CUT, restore_strokes_cut, strokes_cut};
+
+    let mut s = Session::new();
+    for trim in [true, false] {
+        let params = json!({"trimInnerStrokeLobes": trim});
+        for (cmd, details) in [("object.path.outlineStroke", Value::Null), ("effect.expandAppearance", json!([STROKE_CUT]))] {
+            let cut = with_trim_param(&mut s, &params, cmd, |s| {
+                with_trim_param(s, &params, cmd, |_| {
+                    restore_strokes_cut(strokes_cut() + 1);
+                    Ok(json!({}))
+                })
+            })
+            .unwrap();
+            assert_eq!((&cut["warning"], &cut["warningDetails"]), (&json!(STROKE_CUT), &details), "{cmd}, trim: {trim}");
+            let whole = with_trim_param(&mut s, &params, cmd, |_| Ok(json!({}))).unwrap();
+            assert_eq!(whole, json!({}), "{cmd}, trim: {trim}");
+        }
+    }
+}
+
+/// Pathfinder, Rasterize, Flatten Transparency and Expand Appearance list an outline fallback in
 /// `warningDetails`, whether it is their only warning or joins others; commands without the field
 /// do not gain it.
 #[cfg(test)]
@@ -1380,7 +1427,7 @@ fn trim_param_lists_lobe_fallback_in_warning_details() {
 
     let mut s = Session::new();
     let trim = json!({"trimInnerStrokeLobes": true});
-    for cmd in ["object.rasterize", "object.flattenTransparency", "effect.expandAppearance"] {
+    for cmd in ["object.rasterize", "object.flattenTransparency", "effect.expandAppearance", "object.pathfinder.unite"] {
         let alone = with_trim_param(&mut s, &trim, cmd, |_| {
             note_lobe_fallback();
             Ok(json!({"id": 1}))
@@ -1883,6 +1930,32 @@ fn no_shapes_error<'a>(label: &str, leaves: impl Iterator<Item = &'a ClippedLeaf
     EngineError::Other(format!("{label}: select paths, compound paths, groups or text"))
 }
 
+/// The warning of Unite, Exclude and Merge when the search for thin gaps between the shapes ([`close_gaps`])
+/// stops at its limit.
+const THIN_GAPS_LEFT_WARNING: &str = "the shapes have too many edges to close thin gaps between them; select fewer objects to close the gaps";
+
+/// The warning when an edit uses geometry from an incomplete effect.
+pub const INCOMPLETE_EFFECT_WARNING: &str = "a geometry effect could not be applied in full";
+
+/// Take the shapes of `n` as the canvas shows them, and report whether an effect was left incomplete.
+fn take_pf_operand(operands: &mut Operands<'_>, n: &Node) -> Result<bool> {
+    let (taken, incomplete) = operands.take_as_drawn(n);
+    if incomplete {
+        note_incomplete_effect();
+    }
+    taken.map(|()| incomplete)
+}
+
+/// `paths` with those that `moved` has by their index in place of the drawn ones.
+fn with_moved<'a>(mut paths: Vec<(&'a PathData, FillRule)>, moved: &'a [(usize, PathData)]) -> Vec<(&'a PathData, FillRule)> {
+    for (i, path) in moved {
+        if let Some(slot) = paths.get_mut(*i) {
+            slot.0 = path;
+        }
+    }
+    paths
+}
+
 fn apply_pf(s: &mut Session, p: &Value, op: PathfinderOp) -> Result<Value> {
     let shape_mode =
         matches!(op, PathfinderOp::Unite | PathfinderOp::MinusFront | PathfinderOp::Intersect | PathfinderOp::Exclude | PathfinderOp::MinusBack);
@@ -1901,16 +1974,18 @@ fn apply_pf(s: &mut Session, p: &Value, op: PathfinderOp) -> Result<Value> {
     let options = pf_options(s, p, &format!("object.pathfinder.{}", pf_id(op)))?;
     // Preserve thin pieces through clipping and group unions so they can join before Unite's final refit.
     let operand_precision = if op == PathfinderOp::Unite { UNITE_RUN_PRECISION } else { options.precision };
-    let (ids, warning) = s.edit(label, |d, sel| {
+    let combine = |d: &mut Document, sel: &mut vectorcraft_doc::Selection| -> Result<(Vec<NodeId>, [Option<&'static str>; 3])> {
+        let before = d.clone();
         let into_compound = shape_mode && shape_mode_into_compound(d, &roots, label)?;
         let mut operands = Operands::new(d, op, operand_precision, shape_mode);
         let mut prepared = Vec::new();
+        let mut incomplete_effects = false;
         for id in &roots {
             let n = d.node(*id).ok_or(EngineError::NoNode(*id))?;
             if holds_uncombined(d, n, true) {
                 return Err(too_complex(label));
             }
-            operands.take(n, None)?;
+            incomplete_effects |= take_pf_operand(&mut operands, n)?;
             let mut leaves = std::mem::take(&mut operands.leaves);
             use_boundary_rule(d, *id, shape_mode, &mut leaves);
             prepared.push((n, leaves));
@@ -1921,6 +1996,7 @@ fn apply_pf(s: &mut Session, p: &Value, op: PathfinderOp) -> Result<Value> {
         }
         // Build the stack (back → front); names are separate from paint/style identity.
         let mut no_area = false;
+        let mut gaps_left = false;
         let mut styles: Vec<Style> = vec![];
         let mut shapes: Vec<po::Shape> = vec![];
         let mut names = vec![];
@@ -1937,43 +2013,43 @@ fn apply_pf(s: &mut Session, p: &Value, op: PathfinderOp) -> Result<Value> {
                         keep_empty: bool,
                         empty_line_group: bool|
          -> Result<()> {
-                if path.is_empty() && !(keep_empty && keeps_empty_operands) {
-                    return Ok(());
-                }
-                if op == PathfinderOp::Unite {
-                    // Unite has already clipped these operands and gets its style from a contributing source.
-                    shapes.push(po::Shape::new(path, rule, 0));
-                    empty_line_groups.push(empty_line_group);
-                    return Ok(());
-                }
-                let mut st = style_of(source);
-                // Trim, Merge and Crop remove any strokes (and Merge then merges by fill alone), as the
-                // public Pathfinder documentation describes.
-                if matches!(op, PathfinderOp::Trim | PathfinderOp::Merge | PathfinderOp::Crop) {
-                    st.appearance.items.retain(|i| !matches!(i, AppearanceItem::Stroke(_)));
-                }
-                if op == PathfinderOp::Divide && st.appearance.items.iter().any(|i| matches!(i, AppearanceItem::Fill(f) if !f.paint.is_none())) {
-                    close_filled(&mut path, rule);
-                }
-                if let Some(clip) = clip {
-                    (path, rule) = clipped(path, rule, clip, op == PathfinderOp::Divide, operand_precision)?;
-                    if path.is_empty() && !keeps_empty_operands {
-                        return Ok(());
-                    }
-                }
-                let key = match styles.iter().position(|x| *x == st) {
-                    Some(k) => k,
-                    None => {
-                        styles.push(st);
-                        styles.len() - 1
-                    }
-                };
-                shapes.push(po::Shape::new(path, rule, key as u64));
-                names.push(name);
-                woven.push(source.extras().woven.clone());
+            if path.is_empty() && !(keep_empty && keeps_empty_operands) {
+                return Ok(());
+            }
+            if op == PathfinderOp::Unite {
+                // Unite has already clipped these operands and gets its style from a contributing source.
+                shapes.push(po::Shape::new(path, rule, 0));
                 empty_line_groups.push(empty_line_group);
-                Ok(())
+                return Ok(());
+            }
+            let mut st = style_of(source);
+            // Trim, Merge and Crop remove any strokes (and Merge then merges by fill alone), as the
+            // public Pathfinder documentation describes.
+            if matches!(op, PathfinderOp::Trim | PathfinderOp::Merge | PathfinderOp::Crop) {
+                st.appearance.items.retain(|i| !matches!(i, AppearanceItem::Stroke(_)));
+            }
+            if op == PathfinderOp::Divide && st.appearance.items.iter().any(|i| matches!(i, AppearanceItem::Fill(f) if !f.paint.is_none())) {
+                close_filled(&mut path, rule);
+            }
+            if let Some(clip) = clip {
+                (path, rule) = clipped(path, rule, clip, op == PathfinderOp::Divide, operand_precision)?;
+                if path.is_empty() && !keeps_empty_operands {
+                    return Ok(());
+                }
+            }
+            let key = match styles.iter().position(|x| *x == st) {
+                Some(k) => k,
+                None => {
+                    styles.push(st);
+                    styles.len() - 1
+                }
             };
+            shapes.push(po::Shape::new(path, rule, key as u64));
+            names.push(name);
+            woven.push(source.extras().woven.clone());
+            empty_line_groups.push(empty_line_group);
+            Ok(())
+        };
         for (n, lv) in &prepared {
             if lv.is_empty() {
                 continue;
@@ -2013,13 +2089,16 @@ fn apply_pf(s: &mut Session, p: &Value, op: PathfinderOp) -> Result<Value> {
                 if grouped {
                     no_area = no_area || parts.iter().any(|(_, p, r)| has_open_subpath_without_area(p, *r));
                     let refs: Vec<(&PathData, FillRule)> = parts.iter().map(|(_, p, r)| (p, *r)).collect();
+                    // Members that touch are one shape to the final precision, whatever the group is united at.
+                    let closed = close_gaps(&refs, joining_precision(op, options.precision));
+                    gaps_left = gaps_left || closed.is_err();
+                    let refs = with_moved(refs, closed.as_deref().unwrap_or_default());
                     let united = unite_in_runs(&refs, operand_precision).map_err(|e| EngineError::Other(format!("{label}: {e}")))?;
                     let keep_empty = united.is_empty();
                     if keep_empty {
                         unite_sources.truncate(first_source);
                     }
-                    let empty_line_group =
-                        keep_empty && parts.iter().all(|(_, p, r)| fills_nothing(p, *r) && has_open_subpath_without_area(p, *r));
+                    let empty_line_group = keep_empty && parts.iter().all(|(_, p, r)| fills_nothing(p, *r) && has_open_subpath_without_area(p, *r));
                     let name = n.name.clone().or_else(|| parts.iter().find_map(|(l, ..)| l.name.clone()));
                     push(united, FillRule::NonZero, top, name, None, keep_empty, empty_line_group)?;
                 } else {
@@ -2044,6 +2123,7 @@ fn apply_pf(s: &mut Session, p: &Value, op: PathfinderOp) -> Result<Value> {
         if shapes.iter().any(|s| s.path.subpaths.iter().any(|sp| sp.anchors.iter().any(|a| !(a.p.x.is_finite() && a.p.y.is_finite())))) {
             return Err(EngineError::Other("paths contain invalid coordinates".into()));
         }
+        gaps_left = close_shape_gaps(op, &mut shapes, options.precision).is_err() || gaps_left;
         let (mut results, warning) = if op == PathfinderOp::Unite {
             let refs: Vec<(&PathData, FillRule)> = shapes.iter().map(|s| (&s.path, s.rule)).collect();
             let united = unite_in_runs(&refs, options.precision).map_err(|e| EngineError::Other(format!("{label}: {e}")))?;
@@ -2090,8 +2170,7 @@ fn apply_pf(s: &mut Session, p: &Value, op: PathfinderOp) -> Result<Value> {
             return Err(EngineError::Other(format!("{label} produced an empty result")));
         }
         let mut new_node = if op == PathfinderOp::Unite {
-            let r =
-                results.into_iter().next().ok_or_else(|| EngineError::Other(format!("{label} produced an empty result")))?;
+            let r = results.into_iter().next().ok_or_else(|| EngineError::Other(format!("{label} produced an empty result")))?;
             // Test clipped leaves against the final outline, including art joined across roots.
             let outline = UniteOutline { path: &r.path, contours: OnceCell::new() };
             let sole_source = unite_sources.len() == 1;
@@ -2153,16 +2232,21 @@ fn apply_pf(s: &mut Session, p: &Value, op: PathfinderOp) -> Result<Value> {
             Node::group(gid, children)
         };
         super::object::mark_replacement(d, &roots, &mut new_node);
-        super::textwrap::share_wrap(d, &mut new_node, &roots);
-        super::textwrap::share_wrap(d, &mut new_node, &roots);
+        note_dropped(super::textwrap::share_wrap(d, &mut new_node, &roots));
         let nid = d.wrap(&roots, |_| new_node)?;
+        super::intertwine::fit_freed_wraps(&before, d, [nid])?;
         sel.set([nid]);
-        Ok((vec![nid], warning.or(no_area.then_some(SHAPE_MODE_OPEN_PATH_NO_AREA))))
-    })?;
+        let warnings = [
+            warning.or(no_area.then_some(SHAPE_MODE_OPEN_PATH_NO_AREA)),
+            gaps_left.then_some(THIN_GAPS_LEFT_WARNING),
+            incomplete_effects.then_some(INCOMPLETE_EFFECT_WARNING),
+        ];
+        Ok((vec![nid], warnings))
+    };
+    let ((ids, warnings), wrap_dropped) = with_dropped(|| s.edit(label, combine))?;
     let mut out = ids_json(&ids);
-    if let Some(warning) = warning {
-        out["warning"] = json!(warning);
-    }
+    warnings.into_iter().flatten().for_each(|warning| append_warning(&mut out, warning));
+    warn_dropped(&mut out, wrap_dropped);
     Ok(out)
 }
 
@@ -2426,7 +2510,7 @@ impl OffsetTransparency {
     fn apply(self, d: &mut Document, n: &mut Node) {
         (n.isolate, n.knockout, n.knockout_shape) = (self.isolate, self.knockout, self.knockout_shape);
         if let Some(mut mask) = self.mask {
-            mask.art = Arc::new(d.reid_with_connectors(&mask.art));
+            mask.art = Arc::new(d.reid_stored(&mask.art));
             n.extras_mut().mask = Some(mask);
         }
     }
@@ -2814,7 +2898,8 @@ fn may_paint_butt_stroke(n: &Node) -> bool {
 }
 
 /// Does Outline Stroke have a stroke to turn into art under `n`, outside the dimension subtrees
-/// the command will keep? Guides, clipping paths and type are not outlined.
+/// the command will keep? Guides, clipping paths, type and the members of a compound shape at or under `n`
+/// are not outlined.
 fn has_outlinable_stroke(n: &Node, kept: &[NodeId]) -> bool {
     if kept.contains(&n.id) {
         return false;
@@ -2910,7 +2995,9 @@ pub(crate) fn outline_strokes_under(
 }
 
 fn outline_stroke(s: &mut Session, p: &Value) -> Result<Value> {
-    outline_stroke_except(s, p, &mut |_, _| false, &mut vec![])
+    let mut faces = KeptFaces::default();
+    let result = outline_stroke_except(s, p, &mut |d, l| faces.keeps_strokes(d, l, l.id), &mut vec![]);
+    faces.report(result, NO_STROKED_PATHS)
 }
 
 /// `object.path.outlineStroke` for the selected paths that `stays` does not pick. `left` gets the paths
@@ -2923,10 +3010,16 @@ pub(super) fn outline_stroke_except(s: &mut Session, p: &Value, stays: StaysStro
 /// [`outline_stroke_except`].
 fn outline_selection(s: &mut Session, stays: StaysStroked, left: &mut Vec<NodeId>) -> Result<Value> {
     let roots = selected_roots(s)?;
-    let (ids, wrap_dropped) = with_dropped(|| outline_roots(s, &roots, stays, left))?;
+    let (outlined, inks) = noting_inks(|| with_dropped(|| outline_roots(s, &roots, stays, left)));
+    let (ids, wrap_dropped) = outlined?;
+    // Expand gives the warnings of its strokes with those of its fills.
+    note_inks(inks);
     let mut reply = ids_json(&ids);
     report_left_because(&mut reply, left, LEFT_AS_THEY_ARE);
     warn_dropped(&mut reply, wrap_dropped);
+    for note in inks.warnings() {
+        append_warning(&mut reply, note);
+    }
     Ok(reply)
 }
 
@@ -2997,7 +3090,7 @@ fn paint_before_outlining(d: &mut Document, roots: &[NodeId], stays: StaysStroke
 /// Replace the strokes of `roots` with filled outlines in one undo step, and select the results. `left` as
 /// for [`outline_stroke_except`].
 fn outline_roots(s: &mut Session, roots: &[NodeId], stays: StaysStroked, left: &mut Vec<NodeId>) -> Result<Vec<NodeId>> {
-    s.edit("Outline Stroke", |d, sel| {
+    let mut outline = |d: &mut Document, sel: &mut vectorcraft_doc::Selection| -> Result<Vec<NodeId>> {
         let before = d.clone();
         // Outlining the strokes in a graph does not move or scale its plot at the next redraw.
         let graphs = super::graph::graphs_holding(d, roots);
@@ -3024,9 +3117,12 @@ fn outline_roots(s: &mut Session, roots: &[NodeId], stays: StaysStroked, left: &
             return Err(EngineError::Other(why.into()));
         }
         super::graph::keep_placed(d, &graphs);
+        super::textwrap_results::fit_made_wraps(&before, d, new_sel.iter().copied())?;
         sel.set(new_sel.iter().copied());
         Ok(new_sel)
-    })
+    };
+    // The outline of a stroke counts in the box an envelope maps from.
+    s.edit("Outline Stroke", |d, sel| d.keep_envelope_sources(roots, |d| outline(d, sel)))
 }
 
 // ---------- Simplify / Add Anchor Points ----------

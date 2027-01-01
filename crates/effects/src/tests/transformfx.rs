@@ -523,6 +523,61 @@ fn preview_bounds_follow_trimmed_strokes_through_groups_and_symbols() {
     });
 }
 
+/// The scale and the stroke width in each place that `transforms` put the image of a Rasterize in, by
+/// scale: the image of a 100 pt square with a 10 pt stroke and its left side at `x`.
+fn placed_strokes(x: f64, transforms: impl IntoIterator<Item = Value>) -> Vec<[f64; 2]> {
+    let square = shapes::rectangle(Rect::new(x, 0.0, x + 100.0, 100.0));
+    let mut n = Node::path(NodeId(7), square, Appearance::basic(Paint::None, Paint::solid(Color::BLACK), 10.0));
+    n.appearance.effects = vec![Effect { id: crate::RASTERIZE.into(), params: json!({}), visible: true }];
+    n.appearance.effects.extend(transforms.into_iter().map(transform));
+    let d = Document::new(200.0, 200.0);
+    let art = crate::preview::drawn_art(&d.symbol_boxes(), &n).expect("the smaller images are measured as art");
+    let mut places: Vec<[f64; 2]> = leaves(&art).iter().map(|c| [c.geometric_bounds().unwrap().width() / 100.0, stroke_of(c).0]).collect();
+    places.sort_by(|a, b| a[0].total_cmp(&b[0]));
+    places
+}
+
+/// Asserts that `places` ([`placed_strokes`]) are `want`.
+fn assert_places(places: &[[f64; 2]], want: &[[f64; 2]]) {
+    assert_eq!(places.len(), want.len(), "{places:?}");
+    for (place, want) in places.iter().zip(want) {
+        assert!((place[0] - want[0]).abs() < 1e-6 && (place[1] - want[1]).abs() < 1e-6, "{places:?}");
+    }
+}
+
+/// Transform effects after a Rasterize place its image four times, and only the first of them scales
+/// strokes. Each place enlarges the 10 pt stroke by what that effect does to it there, at most by the
+/// scale of the place, and a place that is smaller narrows it.
+#[test]
+fn each_place_of_an_image_has_the_stroke_its_own_transforms_make() {
+    let places = placed_strokes(
+        0.0,
+        [
+            json!({"scaleH": 200, "scaleV": 200, "copies": 1, "strokes": true}),
+            json!({"scaleH": 300, "scaleV": 300, "copies": 1}),
+            json!({"scaleH": 75, "scaleV": 75}),
+        ],
+    );
+    assert_places(&places, &[[0.75, 7.5], [1.5, 15.0], [2.25, 10.0], [4.5, 20.0]]);
+}
+
+/// The second Transform effect makes one of its three copies, because the next one lies too far from
+/// the origin. Every enlarged place then has the most that the effects enlarge a stroke in any place,
+/// twice its width, and a place that is smaller narrows it.
+#[test]
+fn places_of_an_image_whose_copies_stop_early_share_the_widest_stroke() {
+    let places = placed_strokes(
+        crate::distort::MAX_REACH - 3550.0,
+        [
+            json!({"scaleH": 300, "scaleV": 300}),
+            json!({"moveH": 2000, "copies": 3}),
+            json!({"scaleH": 200, "scaleV": 200, "copies": 1, "strokes": true}),
+            json!({"scaleH": 10, "scaleV": 10, "copies": 1}),
+        ],
+    );
+    assert_places(&places, &[[0.3, 3.0], [0.3, 3.0], [0.6, 6.0], [0.6, 6.0], [3.0, 20.0], [3.0, 20.0], [6.0, 20.0], [6.0, 20.0]]);
+}
+
 /// Three strokes, each with three max-detail Roughens (#3578: nearly one effect budget on their
 /// own) before its own Transform effect: their paths keep to one effect budget together, not one
 /// each.
@@ -680,6 +735,185 @@ fn copies_of_a_line_with_an_arrowhead_each_have_it() {
     let mut brushed = n;
     brushed.appearance.stroke_mut().unwrap().brush = Some("Charcoal".into());
     assert!(!has_transform_art(&brushed), "brush art has no arrowheads");
+}
+
+/// An open line of 100 pt with an arrowhead at its end, whose stroke has the effects `fx`.
+fn arrow_with_own_effects(closed: bool, fx: Vec<Effect>) -> Node {
+    let corners = [Point::ZERO, Point::new(100.0, 0.0), Point::new(100.0, 5.0)];
+    let path = PathData::single(SubPath::polyline(&corners, closed));
+    let mut n = Node::path(NodeId(9), path, Appearance::basic(Paint::None, Paint::solid(Color::BLACK), 4.0));
+    let s = n.appearance.stroke_mut().unwrap();
+    s.end_arrow = Some(Arrowhead::Triangle);
+    s.effects = fx;
+    n
+}
+
+/// How many arrowheads each path and compound path in `art` has.
+fn heads_of(art: &Node) -> Vec<usize> {
+    let line = |c: &Node| crate::reshape::leaf_geometry(c).unwrap().0.to_bezpath();
+    let heads = |c: &Node| c.appearance.stroke().map(|s| stroke_pieces(&line(c), s).heads.len());
+    leaves(art).into_iter().filter_map(heads).collect()
+}
+
+/// The copies that a stroke's own Transform effect makes each have the stroke's arrowheads, copies of
+/// copies too. Where no copy takes one, they stay one path.
+#[test]
+fn copies_of_one_stroke_with_an_arrowhead_each_have_it() {
+    let copying = |down: f64, copies: u32| transform(json!({"moveV": down, "copies": copies}));
+    let offset = || Effect { id: "path.offsetPath".into(), params: json!({"offset": 3}), visible: true };
+    let n = arrow_with_own_effects(false, vec![copying(40.0, 3)]);
+    assert_eq!(heads_of(&reshape(None, &n, None).expect("each copy an object")), [1, 1, 1, 1]);
+    assert_eq!(heads_of(&expand_outlined(None, &n, None).expect("each copy an object")), [1, 1, 1, 1]);
+    let twice = arrow_with_own_effects(false, vec![copying(40.0, 1), copying(200.0, 1)]);
+    assert_eq!(heads_of(&reshape(None, &twice, None).expect("each copy an object")), [1, 1, 1, 1]);
+    let outline_zero = Effect { id: "path.outlineStroke".into(), params: json!({"width": 0}), visible: true };
+    let n = arrow_with_own_effects(false, vec![outline_zero, copying(40.0, 3)]);
+    assert_eq!(heads_of(&reshape(None, &n, None).expect("each copy an object")), [1, 1, 1, 1]);
+
+    assert!(!has_transform_art(&arrow_with_own_effects(false, vec![copying(40.0, 0)])), "no copies");
+    assert!(!has_transform_art(&arrow_with_own_effects(true, vec![copying(40.0, 3)])), "a closed path has no end");
+    let outline = Effect { id: "path.outlineStroke".into(), params: json!({}), visible: true };
+    assert!(!has_transform_art(&arrow_with_own_effects(false, vec![outline, copying(40.0, 3)])), "a stroke's outline has no end");
+    assert!(!has_transform_art(&arrow_with_own_effects(false, vec![copying(40.0, 3), offset()])), "one outline of all the copies");
+    assert!(!has_transform_art(&arrow_with_own_effects(false, vec![offset(), copying(40.0, 3)])), "an offset band has no end");
+    let offset_zero = Effect { id: "path.offsetPath".into(), params: json!({"offset": 0}), visible: true };
+    let n = arrow_with_own_effects(false, vec![offset_zero, copying(40.0, 3)]);
+    assert_eq!(heads_of(&reshape(None, &n, None).expect("each copy an object")), [1, 1, 1, 1]);
+    for id in ["stylize.scribble", "convertToShape.ellipse", crate::addons::path::CLOSE] {
+        let closing = Effect { id: id.into(), params: json!({}), visible: true };
+        assert!(!has_transform_art(&arrow_with_own_effects(false, vec![closing, copying(40.0, 3)])), "{id} leaves no end");
+    }
+}
+
+/// Where an effect cuts a closed path open, each copy has the stroke's arrowhead: with both effects on the
+/// stroke, both on the object, and the object's cut under the stroke's copies.
+#[test]
+fn copies_of_a_closed_path_that_an_effect_opens_each_have_the_arrowhead() {
+    let split = || Effect { id: crate::addons::path::SPLIT.into(), params: json!({}), visible: true };
+    let copying = || transform(json!({"moveV": 40, "copies": 3}));
+    for (of_object, of_stroke) in [(vec![], vec![split(), copying()]), (vec![split(), copying()], vec![]), (vec![split()], vec![copying()])] {
+        let mut n = arrow_with_own_effects(true, of_stroke);
+        n.appearance.effects = of_object;
+        assert_eq!(heads_of(&reshape(None, &n, None).expect("each copy an object")), [1, 1, 1, 1], "{:?}", n.appearance.effects);
+    }
+    // Dashes to Geometry opens the path too, unless its pattern has no length.
+    let dashes = |params| Effect { id: crate::addons::path::DASHES.into(), params, visible: true };
+    assert!(has_transform_art(&arrow_with_own_effects(true, vec![dashes(json!({})), copying()])));
+    let none = dashes(json!({"dash1": 0, "gap1": 0}));
+    assert!(!has_transform_art(&arrow_with_own_effects(true, vec![none.clone(), copying()])));
+    assert!(has_transform_art(&arrow_with_own_effects(true, vec![split(), none, copying()])));
+    // Cut after they are made, the copies are one path.
+    let mut n = arrow_with_own_effects(true, vec![]);
+    n.appearance.effects = vec![copying(), split()];
+    assert!(!has_transform_art(&n));
+    assert!(crate::makes_separate_copies(&[split(), copying()], &n));
+    assert!(!crate::makes_separate_copies(&[copying(), split()], &n));
+}
+
+/// The raster effects of a stroke whose copies are objects only for their arrowheads paint once around all
+/// the copies, as around the one path of a stroke without arrowheads, and a Rasterize image keeps the
+/// stroke's blend mode.
+#[test]
+fn raster_effects_paint_once_around_copies_with_arrowheads() {
+    let copying = || transform(json!({"moveV": 40, "copies": 2}));
+    let rasterize = || Effect { id: crate::RASTERIZE.into(), params: json!({"background": "white"}), visible: true };
+    for fx in [vec![rasterize(), copying()], vec![copying(), rasterize()]] {
+        let mut n = arrow_with_own_effects(false, fx);
+        n.appearance.stroke_mut().unwrap().blend = vectorcraft_color::BlendMode::Multiply;
+        let art = reshape(None, &n, None).expect("each copy an object");
+        assert_eq!(heads_of(&art), [1, 1, 1]);
+        let mut around = vec![];
+        art.walk(&mut |p| {
+            let own = p.appearance.stroke().map_or(0, |s| s.effects.len());
+            if own + p.appearance.effects.len() > 0 {
+                around.push((own, p.appearance.effects.len(), p.blend));
+            }
+        });
+        assert_eq!(around, [(0, 1, vectorcraft_color::BlendMode::Multiply)]);
+    }
+
+    // A raster effect between two Transform effects does not join the second one's copies.
+    let roughen = Effect { id: "distort.roughen".into(), params: json!({"size": 1, "detail": 5}), visible: true };
+    let four = |fx: Vec<Effect>| heads_of(&reshape(None, &arrow_with_own_effects(false, fx), None).expect("each copy an object"));
+    let once = |down: f64| transform(json!({"moveV": down, "copies": 1}));
+    assert_eq!(four(vec![once(40.0), rasterize(), once(200.0), roughen]), [1, 1, 1, 1]);
+    // Neither does a shadow that the first one's copies carry.
+    let shadow = || Effect { id: "stylize.dropShadow".into(), params: json!({"x": 10, "y": 0, "blur": 0}), visible: true };
+    assert_eq!(four(vec![shadow(), once(40.0), once(200.0)]), [1, 1, 1, 1]);
+}
+
+/// The stroke's blend mode goes to the image of the copies alone when a shadow with a mode of its own is
+/// beside it, and a blur after copies made with Scale Strokes & Effects stays on each copy.
+#[test]
+fn raster_effects_of_copies_with_arrowheads_blend_and_blur_as_listed() {
+    let multiply = vectorcraft_color::BlendMode::Multiply;
+    let effect = |id: &str, params: Value| Effect { id: id.into(), params, visible: true };
+    let once = |down: f64, strokes: bool| transform(json!({"moveV": down, "copies": 1, "strokes": strokes}));
+    let shadow = effect("stylize.dropShadow", json!({"x": 10, "y": 0, "blur": 0, "mode": "screen"}));
+    let mut n = arrow_with_own_effects(false, vec![once(40.0, false), effect(crate::RASTERIZE, json!({})), shadow]);
+    n.appearance.stroke_mut().unwrap().blend = multiply;
+    let mut around = vec![];
+    reshape(None, &n, None).expect("each copy an object").walk(&mut |p| {
+        if !p.appearance.effects.is_empty() {
+            around.push((p.appearance.effects.len(), p.blend, crate::raster::pixels_blend(p)));
+        }
+    });
+    assert_eq!(around, [(2, vectorcraft_color::BlendMode::Normal, multiply)]);
+
+    let blur = effect("blur.gaussian", json!({"radius": 4}));
+    let n = arrow_with_own_effects(false, vec![once(40.0, false), once(200.0, true), blur]);
+    let art = reshape(None, &n, None).expect("each copy an object");
+    // The fill of no paint has a path of its own, below the copies of the stroke.
+    let blurs: Vec<usize> = stroked_leaves(&art).iter().map(|c| c.appearance.stroke().unwrap().effects.len()).collect();
+    assert_eq!(blurs, [1, 1, 1, 1]);
+}
+
+/// A shadow lifted with an SVG filter keeps its listed offset in either stacking order, and a filter
+/// between copying Transform effects leaves each copy with its own arrowhead.
+#[test]
+fn svg_filter_between_stroke_effects_preserves_shadow_offset_and_arrowheads() {
+    let filter = Effect { id: crate::SVG_FILTER.into(), params: json!({"xml": r#"<filter id="f"><feOffset dx="4"/></filter>"#}), visible: true };
+    for order in ["below", "above"] {
+        let shadow = Effect { id: "stylize.dropShadow".into(), params: json!({"x": 10, "y": 0, "blur": 0}), visible: true };
+        let turn = transform(json!({"rotate": 180, "moveV": 300, "copies": 1, "stackOrder": order}));
+        let n = arrow_with_own_effects(false, vec![shadow, filter.clone(), turn]);
+        let art = reshape(None, &n, None).expect("each copy an object");
+        let mut offsets = vec![];
+        art.walk(&mut |p| {
+            if p.children().is_some() {
+                offsets.extend(p.appearance.effects.iter().filter(|e| e.id == "stylize.dropShadow").map(|e| e.params["x"].as_f64()));
+            }
+        });
+        assert_eq!(offsets, [Some(10.0)], "stackOrder {order}");
+    }
+
+    let first = transform(json!({"moveV": 40, "copies": 1, "strokes": true}));
+    let second = transform(json!({"moveV": 200, "copies": 1}));
+    let n = arrow_with_own_effects(false, vec![first, filter, second]);
+    let art = reshape(None, &n, None).expect("each copy an object");
+    assert_eq!(heads_of(&art), [1, 1, 1, 1]);
+}
+
+/// A shadow between two Transform effects goes with the copies of the second, each turned with its copy, also
+/// after a hidden effect.
+#[test]
+fn copies_with_arrowheads_keep_the_shadow_a_later_transform_turns() {
+    let shadow = Effect { id: "stylize.dropShadow".into(), params: json!({"x": 10, "y": 0, "blur": 0}), visible: true };
+    let turn = transform(json!({"moveV": 300, "rotate": 180, "copies": 1}));
+    let hidden = Effect { id: "distort.roughen".into(), params: json!({}), visible: false };
+    for between in [vec![shadow.clone()], vec![hidden, shadow]] {
+        let copying = transform(json!({"moveV": 40, "copies": 1}));
+        let effects = [vec![copying], between, vec![turn.clone()]].concat();
+        let art = reshape(None, &arrow_with_own_effects(false, effects), None).expect("each copy an object");
+        assert_eq!(heads_of(&art), [1, 1, 1, 1]);
+        let across = |c: &Node| c.appearance.stroke()?.effects.iter().find(|e| e.visible)?.params["x"].as_f64();
+        let shifts: Vec<i64> = leaves(&art).into_iter().filter_map(across).map(|x| x.round() as i64).collect();
+        assert_eq!(
+            (shifts.len(), shifts.iter().filter(|x| **x == 10).count(), shifts.iter().filter(|x| **x == -10).count()),
+            (4, 2, 2),
+            "{shifts:?}"
+        );
+    }
 }
 
 /// A group of two squares side by side, each with a black fill and a white stroke, with the

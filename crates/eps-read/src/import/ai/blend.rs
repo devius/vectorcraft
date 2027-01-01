@@ -55,15 +55,15 @@ use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 use craft_geom::{FillRule, ParamCurve, PathData, Point, SubPath};
-use vectorcraft_color::{BlendMode, Color, Paint};
+use vectorcraft_color::{BlendMode, Color, GradientPaint, GradientSpread, Paint};
 use vectorcraft_doc::blend::{
-    Lerp, blend_expand, blend_expand_within, blend_key_transforms, blend_steps, blend_steps_made, counts_by_color, depends_on_start, lies_on_a_line,
-    member_pairs_of,
+    Lerp, appearance_weight, blend_expand, blend_expand_within, blend_key_transforms, blend_steps, blend_steps_made, counts_by_color,
+    depends_on_start, lies_on_a_line, member_pairs_of, pairs_read_to_count,
 };
 use vectorcraft_doc::live::{BlendOrientation, BlendSpacing, BlendSpec, EnvelopeKind, GradientMesh, expanded_group_with_children};
 use vectorcraft_doc::{
-    AppearanceItem, AreaOptions, CharStyle, Dash, Document, Knockout, LineCap, Node, NodeId, NodeKind, ParaStyle, PathEffect, StrokeLayer,
-    SymbolOverride, TextKind, TextObject, WrapShape,
+    Appearance, AppearanceItem, AreaOptions, CharStyle, Dash, Document, Knockout, LineCap, Node, NodeId, NodeKind, ParaStyle, PathEffect,
+    StrokeLayer, SymbolOverride, TextKind, TextObject, WrapShape,
 };
 use vectorcraft_effects::has_geometry;
 
@@ -102,6 +102,8 @@ thread_local! {
 thread_local! {
     /// The text objects of blends measured on this thread.
     static TYPE_MEASURED: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    /// The objects [`compared_gradient`] looked at on this thread.
+    static GRADIENTS_PLACED: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
     /// The points of subpaths [`run_line`] made on this thread.
     static RUN_POINTS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
     /// The key pairs prepared to measure step work on this thread.
@@ -440,7 +442,8 @@ fn record_ids(words: &[u32]) -> Option<Vec<String>> {
 /// ([`nested_cost`]) before any of them is laid out. In other blends it counts as more than one
 /// by the members and anchors past those drawn ([`paths_cost`]). Once a blend without type matches
 /// the drawn step count, it spends at least two units per drawn object, capped by the remaining
-/// budget. This pays for counting the steps even if the drawn steps cannot be compared. A budget
+/// budget. This pays for counting the steps even if the drawn steps cannot be compared. Counting the
+/// steps of keys with dense width profiles is paid for before that ([`counted_steps`]). A budget
 /// refusal charges the keys and any prepared samples once, with the same drawn-work credit as an
 /// accepted layout.
 ///
@@ -518,7 +521,7 @@ pub(super) fn live_blend(edit: &Node, drawn: &Node, record: &Record, roles: &Rol
         Some(spacing) => spacing,
     };
     let mut spec = BlendSpec { spacing, spine, key_anchors, even_along_curves, ..BlendSpec::default() };
-    let (steps, rounded) = steps_as_drawn(&keys, &mut spec, &mut backwards_line, &drawn)?;
+    let (steps, rounded) = counted_steps(&keys, &mut spec, &mut backwards_line, &drawn, cost, budget)?;
     // Prepare the drawn steps for comparison before sampling the key pairs.
     let Some(compared) = drawn.iter().map(|d| drawn_as(d)).collect::<Option<Vec<_>>>() else {
         *budget -= cost;
@@ -553,29 +556,43 @@ pub(super) fn live_blend(edit: &Node, drawn: &Node, record: &Record, roles: &Rol
     Some(NodeKind::Blend { children: keys, spec: Box::new(spec) })
 }
 
-/// Count steps that match the drawing and report whether Smooth Color spacing was rounded.
-/// If the count differs, use the available reversed line as the blend's own spine and count again.
-fn steps_as_drawn(
+/// The steps that `spec` lays out between each two of `keys`, and whether its spacing was changed to
+/// Specified Steps for them ([`rounded_steps`]). `None` when they and the keys aren't as many as are
+/// `drawn`. The orientation doesn't change how many they are. When they differ, the reversed line, if
+/// there is one, becomes the blend's own spine first and they are counted again.
+///
+/// Each count takes the pairs it prepares ([`counting_work`]) from `budget` first, whether or not the
+/// steps are as many as drawn. A count that would leave less than `cost` takes nothing and gives
+/// `None`. What an earlier count took stays taken when there is no room for the next.
+fn counted_steps(
     keys: &[Arc<Node>],
     spec: &mut BlendSpec,
     backwards_line: &mut Option<(PathData, Vec<u32>)>,
     drawn: &[Arc<Node>],
+    cost: usize,
+    budget: &mut usize,
 ) -> Option<(Vec<usize>, bool)> {
-    let count = |steps: &[usize]| steps.iter().copied().fold(keys.len(), usize::saturating_add);
-    let mut steps = blend_steps(keys, spec);
-    if count(&steps) != drawn.len()
+    let mut count = |spec: &BlendSpec| {
+        let counting = counting_work(keys, spec).div_ceil(OBJECT_WORK);
+        *budget = budget.checked_sub(counting).filter(|left| *left >= cost)?;
+        let steps = blend_steps(keys, spec);
+        let objects = steps.iter().copied().fold(keys.len(), usize::saturating_add);
+        Some((steps, objects))
+    };
+    let (mut steps, mut objects) = count(spec)?;
+    if objects != drawn.len()
         && let Some((spine, key_anchors)) = backwards_line.take()
     {
         (spec.spine, spec.key_anchors) = (Some(spine), key_anchors);
-        steps = blend_steps(keys, spec);
+        (steps, objects) = count(spec)?;
     }
-    let counted = count(&steps);
-    if counted == drawn.len() {
+    if objects == drawn.len() {
         return Some((steps, false));
     }
-    spec.spacing = rounded_steps(spec.spacing, keys, counted, drawn)?;
-    steps = blend_steps(keys, spec);
-    (count(&steps) == drawn.len()).then_some((steps, true))
+    // The steps drawn are compared as drawn, one or two more or fewer than its own.
+    spec.spacing = rounded_steps(spec.spacing, keys, objects, drawn)?;
+    let (steps, objects) = count(spec)?;
+    (objects == drawn.len()).then_some((steps, true))
 }
 
 /// The fewest steps in a pair of keys whose Smooth Color count [`rounded_steps`] lets differ.
@@ -625,7 +642,8 @@ fn laid_as_drawn(
     let mut layouts: Vec<(BlendSpec, Vec<Node>)> = Vec::with_capacity(2);
     // Every step holds the blends of the key it copies: their steps are counted, by what is in them,
     // for both layouts before any of them is laid out, as a turned step can hold another number of
-    // them. A blend without room for those of both takes nothing for them.
+    // them. A blend without room for those of both takes nothing for them but the pairs prepared to
+    // count them.
     let mut inner = 0;
     for orientation in [BlendOrientation::AlignToPage, BlendOrientation::AlignToPath] {
         let mut spec = BlendSpec { orientation, ..spec.clone() };
@@ -638,6 +656,7 @@ fn laid_as_drawn(
         laid.iter_mut().for_each(measure_type_in);
         count_laid(laid.len());
         if nested {
+            pay_for_inner_pairs(&laid, inner, budget)?;
             inner += nested_cost(&laid, budget.saturating_sub(inner))?;
         }
         layouts.push((spec, laid));
@@ -1180,6 +1199,12 @@ const ANCHOR_WORK: usize = 5;
 const RUN_WORK: usize = 100;
 /// The work of each paragraph style a text object keeps of its own paragraphs.
 const PARAGRAPH_WORK: usize = 100;
+/// How many fill and stroke rows an object holds without counting for more: its one fill and one stroke.
+const PLAIN_ROWS: usize = 2;
+/// The work of each fill or stroke row past [`PLAIN_ROWS`].
+const ROW_WORK: usize = 50;
+/// The work of each effect of an object or of a fill or stroke row, besides that of its parameters.
+const EFFECT_WORK: usize = 20;
 /// The work of each tab stop of a paragraph style.
 const TAB_WORK: usize = 10;
 /// The work of each byte of type.
@@ -1212,7 +1237,7 @@ fn text_work(t: &TextObject) -> usize {
         TextKind::Point => 0,
         TextKind::Area { frame: path } | TextKind::OnPath { path, .. } => path_work(path),
     };
-    let frame = t.type_path_paint.as_deref().map_or(0, |look| items_work(&look.items, 1));
+    let frame = t.type_path_paint.as_deref().map_or(0, |look| items_work(&look.items, 1).saturating_add(rows_work(look)));
     let parts = [t.runs.len().saturating_mul(RUN_WORK), type_bytes(t).saturating_mul(BYTE_WORK), paragraph_work(t), outline, frame];
     parts.into_iter().chain(t.runs.iter().map(|r| run_work(&r.style, 1))).fold(OBJECT_WORK, usize::saturating_add)
 }
@@ -1252,16 +1277,27 @@ fn items_work(items: &[AppearanceItem], samples: usize) -> usize {
     items.iter().map(|i| paint_work(i.paint(), samples).saturating_add(points(i))).fold(0, usize::saturating_add)
 }
 
+/// The work of the rows and effects of `look` besides that of the names and lists [`items_work`] counts:
+/// its rows past [`PLAIN_ROWS`], and its effects and those of its rows, with one for each parameter, each
+/// value in a list of one, and each byte of a name. The dashes, pen samples and brush options of its
+/// strokes count the same way ([`appearance_weight`]).
+fn rows_work(look: &Appearance) -> usize {
+    let rows = look.items.len();
+    let effects = look.items.iter().map(|i| i.effects().len()).fold(look.effects.len(), usize::saturating_add);
+    let held = appearance_weight(look).saturating_sub(rows).saturating_sub(items_work(&look.items, 1));
+    held.saturating_add(rows.saturating_sub(PLAIN_ROWS).saturating_mul(ROW_WORK)).saturating_add(effects.saturating_mul(EFFECT_WORK))
+}
+
 /// The work of the names and lists that the fill and stroke of a run of characters in style `s` hold
 /// ([`paint_work`]).
 fn run_work(s: &CharStyle, samples: usize) -> usize {
     paint_work(&s.fill, samples).saturating_add(paint_work(&s.stroke, samples))
 }
 
-/// The work of the names and lists that the fills and strokes of `n` hold, which each step keeps its own
-/// of ([`items_work`]).
+/// The work of the fills, strokes and effects of `n`, which each step keeps its own of: that of the names
+/// and lists they hold ([`items_work`]) and of the rows themselves ([`rows_work`]).
 fn look_work(n: &Node, samples: usize) -> usize {
-    items_work(&n.appearance.items, samples)
+    items_work(&n.appearance.items, samples).saturating_add(rows_work(&n.appearance))
 }
 
 /// The work of the changes that symbol instance `n` has to its symbol's art: one for each, for each
@@ -1307,7 +1343,8 @@ fn object_work(n: &Node) -> usize {
 /// The most work a step between key objects `a` and `b` takes: that of the members it draws, which
 /// [`member_pairs_of`] pairs (a member paired with several is drawn once for each), a member that
 /// doesn't pair further being the heavier of its two. For each run of a step between two text
-/// objects, the runs and bytes of both are gone through too ([`READ_BYTES`]). The points and stops of
+/// objects, the runs and bytes of both are gone through too ([`READ_BYTES`]). The rows and effects of
+/// both count, as a step can hold some of each, and the points and stops of
 /// the fills and strokes of both count as many times as a step can sample them ([`LOOK_SAMPLES`]), and
 /// those of the characters of both for each run of a step, which can lie between the runs that hold the
 /// most.
@@ -1335,6 +1372,30 @@ fn step_work(a: &Node, b: &Node) -> usize {
             (None, None) => 0,
         })
         .fold(group, usize::saturating_add)
+}
+
+/// The work of the pairs of `keys` that [`blend_steps`] reads or prepares to count the steps of a blend
+/// of them with settings `spec` ([`pairs_read_to_count`]), each as the heaviest step between the two
+/// ([`step_work`]).
+fn pairs_work(keys: &[Arc<Node>], spec: &BlendSpec) -> usize {
+    pairs_read_to_count(keys, spec).into_iter().map(|(a, b)| step_work(a, b)).fold(0, usize::saturating_add)
+}
+
+/// [`pairs_work`] of the blends in `n`, at any depth, `n` included, each as often as `times` says for
+/// the number of blends it is in, counting itself and the `around` blends that `n` is in.
+fn inner_pairs_work(n: &Node, around: usize, times: fn(usize) -> usize) -> usize {
+    let (levels, own) = match &n.kind {
+        NodeKind::Blend { children, spec } => (around + 1, pairs_work(children, spec).saturating_mul(times(around + 1))),
+        _ => (around, 0),
+    };
+    n.children().into_iter().flatten().map(|c| inner_pairs_work(c, levels, times)).fold(own, usize::saturating_add)
+}
+
+/// The work of counting the steps of a blend of `keys` with settings `spec` once, before any pair is
+/// prepared: that of the pairs prepared for it and for the blends in its keys, whose steps are counted
+/// with them.
+fn counting_work(keys: &[Arc<Node>], spec: &BlendSpec) -> usize {
+    keys.iter().map(|k| inner_pairs_work(k, 0, |_| 1)).fold(pairs_work(keys, spec), usize::saturating_add)
 }
 
 /// How many objects a blend of `keys` drawn as the steps `drawn` lays out, counted before anything
@@ -1503,6 +1564,16 @@ pub fn nested_cost(laid: &[Node], budget: usize) -> Option<usize> {
     let again = laid.iter().map(|n| object_work(n).saturating_mul(blend_levels(n).saturating_sub(1))).fold(0, usize::saturating_add);
     within(again)?;
     within(laid.iter().map(|n| InnerSteps::of(n).work).fold(again, usize::saturating_add))
+}
+
+/// Take the pairs that [`nested_cost`] prepares to count the inner steps of `laid` from `budget`: each
+/// counts twice for each blend it is in ([`InnerSteps::of`]). `None`, taking nothing, when that leaves
+/// less than `kept`.
+fn pay_for_inner_pairs(laid: &[Node], kept: usize, budget: &mut usize) -> Option<()> {
+    let twice = |levels: usize| levels.saturating_mul(2);
+    let work = laid.iter().map(|n| inner_pairs_work(n, 0, twice)).fold(0, usize::saturating_add);
+    *budget = budget.checked_sub(work.div_ceil(OBJECT_WORK)).filter(|left| *left >= kept)?;
+    Some(())
 }
 
 /// How many blends deep `n` is: 0 without one.
@@ -1842,6 +1913,8 @@ const MAX_TYPE_COMPARED: usize = 4 * super::BLEND_BUDGET * OBJECT_WORK;
 struct Drawn<'a> {
     centre: Point,
     fill: Fill,
+    /// Its gradient fill, with the object's bounds ([`compared_gradient`]).
+    gradient: Option<PlacedGradient<'a>>,
     /// Its width and height.
     size: Point,
     /// The object, for its paths' outline ([`outline`]), which turning it moves.
@@ -1858,7 +1931,7 @@ fn drawn_as(n: &Node) -> Option<Drawn<'_>> {
     let mut texts = vec![];
     texts_in(n, &mut texts);
     let type_work = texts.iter().map(|t| text_work(t)).fold(0, usize::saturating_add);
-    Some(Drawn { centre: centre(n)?, fill: fill(n), size, node: n, texts, type_work })
+    Some(Drawn { centre: centre(n)?, fill: fill(n), gradient: compared_gradient(n), size, node: n, texts, type_work })
 }
 
 /// How far (pt; percent for scales) the size, leading and other lengths of two text objects may be
@@ -2678,11 +2751,9 @@ fn outline(n: &Node) -> Outline {
 fn same_outline(a: &[(Fill, SubPath)], b: &[(Fill, SubPath)], tolerance: f64) -> bool {
     let on = |from: &[(Fill, SubPath)], to: &[(Fill, SubPath)]| {
         from.iter().all(|(f, s)| {
-            // Fills the check can't compare (gradients, patterns) are compared with each other by
-            // their outline alone.
-            let to = PathData::new(
-                to.iter().filter(|(g, _)| same_fill(*f, *g) || (*f == Fill::Other && *g == Fill::Other)).map(|(_, t)| t.clone()).collect(),
-            );
+            // Gradients and patterns are compared with each other by their outline alone.
+            let varied = |f: &Fill| matches!(f, Fill::Gradient(_) | Fill::Other);
+            let to = PathData::new(to.iter().filter(|(g, _)| same_fill(*f, *g) || (varied(f) && varied(g))).map(|(_, t)| t.clone()).collect());
             let near = |p: Point| to.nearest(p).is_some_and(|(.., d)| d <= tolerance);
             s.anchors.iter().all(|p| near(p.p))
                 && (0..s.segment_count()).all(|i| {
@@ -2701,23 +2772,207 @@ enum Fill {
     None,
     /// A solid colour, as RGB.
     Solid([f32; 3]),
-    /// A fill this can't compare (a gradient, a pattern): the blend isn't made live.
+    /// A linear, radial, conic or diamond gradient of a path or compound path, as the RGB color and
+    /// opacity it has at each of [`GRADIENT_PLACES`].
+    Gradient([[f32; 4]; GRADIENT_PLACES.len()]),
+    /// A fill this can't compare (another gradient, a pattern): the blend isn't made live.
     Other,
+}
+
+/// Where the gradient fills of two objects are compared, as fractions of the width and height of
+/// each one's bounds. They lie unevenly, so that turning or reflecting a gradient changes its colors
+/// at some of them.
+const GRADIENT_PLACES: [(f64, f64); 9] =
+    [(0.07, 0.11), (0.46, 0.05), (0.91, 0.17), (0.13, 0.58), (0.53, 0.47), (0.86, 0.62), (0.04, 0.93), (0.39, 0.84), (0.95, 0.97)];
+
+/// The paint of an object's first fill.
+fn first_fill(n: &Node) -> Option<&Paint> {
+    n.appearance.items.iter().find_map(|i| match i {
+        AppearanceItem::Fill(f) => Some(&f.paint),
+        _ => None,
+    })
 }
 
 /// An object's first fill.
 fn fill(n: &Node) -> Fill {
-    n.appearance
-        .items
-        .iter()
-        .find_map(|i| match i {
-            AppearanceItem::Fill(f) => Some(paint(&f.paint)),
-            _ => None,
-        })
-        .unwrap_or(Fill::None)
+    match first_fill(n) {
+        None => Fill::None,
+        Some(Paint::Gradient(g)) if matches!(n.kind, NodeKind::Path { .. } | NodeKind::Compound { .. }) => gradient_fill(g, n).unwrap_or(Fill::Other),
+        Some(p) => paint(p),
+    }
 }
 
-/// Paint `p` as the check compares it.
+/// The gradient fill `g` of path or compound path `n` as the check compares it. `None` for a freeform
+/// or contour gradient, one without stops and that of an object without bounds.
+fn gradient_fill(g: &GradientPaint, n: &Node) -> Option<Fill> {
+    let bounds = n.geometric_bounds()?;
+    let places = GRADIENT_PLACES.map(|(x, y)| Point::new(bounds.x0 + bounds.width() * x, bounds.y0 + bounds.height() * y));
+    let mut colors = [[0.0; 4]; GRADIENT_PLACES.len()];
+    for (at, (color, opacity)) in colors.iter_mut().zip(g.colors_at(bounds, &places)?) {
+        let [r, g, b] = color.to_rgb();
+        *at = [r, g, b, opacity];
+    }
+    Some(Fill::Gradient(colors))
+}
+
+/// A gradient, and the bounds of the object that it fills.
+type PlacedGradient<'a> = (&'a GradientPaint, craft_geom::Rect);
+
+/// The gradient that [`gradient_fill`] compares of path or compound path `n`, with the bounds of `n`.
+fn compared_gradient(n: &Node) -> Option<PlacedGradient<'_>> {
+    #[cfg(test)]
+    GRADIENTS_PLACED.set(GRADIENTS_PLACED.get() + 1);
+    match first_fill(n) {
+        Some(Paint::Gradient(g)) if matches!(n.kind, NodeKind::Path { .. } | NodeKind::Compound { .. }) => Some((g, n.geometric_bounds()?)),
+        _ => None,
+    }
+}
+
+/// The most work comparing gradients between their stops ([`same_stretches`]) takes in one check: 1 for
+/// each stop looked at, and [`STRETCH_WORK`] for each whose stretches are compared. Past it, a drawn
+/// object with a gradient fill matches none.
+const MAX_STRETCH_WORK: usize = 8_000_000;
+/// The work of finding and comparing the places in the stretches at one stop ([`stretch_places`]).
+const STRETCH_WORK: usize = 64;
+
+/// The most times the stops of a gradient that repeats are looked at: one of them can be cut off at
+/// each end.
+const MAX_RUNS_COMPARED: u8 = 3;
+
+/// Places on an object with `bounds`, as fractions of their width and height, where gradient `g` shows
+/// each stretch between two of its stops, before the first and after the last: a quarter and three
+/// quarters along it. A stretch that the bounds don't show has none.
+fn stretch_places(g: &GradientPaint, bounds: craft_geom::Rect) -> Vec<(f64, f64)> {
+    let (gradient, geom) = (&g.gradient, g.resolve(bounds));
+    let at = |place| geom.param_at(gradient.kind, place_in(bounds, place));
+    let between = |(ax, ay): (f64, f64), (bx, by): (f64, f64), t: f64| (ax + (bx - ax) * t, ay + (by - ay) * t);
+    // A way round the edge and through the least and the greatest parameter passes all that the bounds
+    // show, but for some of a conic gradient's where the turn starts over.
+    let sides = [((0.0, 0.0), (1.0, 0.0)), ((1.0, 0.0), (1.0, 1.0)), ((1.0, 1.0), (0.0, 1.0)), ((0.0, 1.0), (0.0, 0.0))];
+    let mut way: Vec<(f64, f64)> = sides.into_iter().flat_map(|(a, b)| (0..8).map(move |i| between(a, b, f64::from(i) / 8.0))).collect();
+    let within = |v: f64, from: f64, size: f64| if size > 0.0 { ((v - from) / size).clamp(0.0, 1.0) } else { 0.5 };
+    let start = (within(geom.start.x, bounds.x0, bounds.width()), within(geom.start.y, bounds.y0, bounds.height()));
+    let ends = way.iter().copied().chain(GRADIENT_PLACES).chain([start]).map(|place| (place, at(place)));
+    let ends: Vec<_> = ends.filter(|(_, t)| t.is_finite()).collect();
+    let by_param = |a: &&((f64, f64), f64), b: &&((f64, f64), f64)| a.1.total_cmp(&b.1);
+    let (Some(&(first, least)), Some(&(last, greatest))) = (ends.iter().min_by(by_param), ends.iter().max_by(by_param)) else { return vec![] };
+    way.extend([(0.0, 0.0), first, last]);
+    let way: Vec<_> = way.into_iter().map(|place| (place, at(place))).collect();
+    let find = |t: f64| {
+        way.windows(2).find_map(|pair| {
+            let &[(a, from), (b, to)] = pair else { return None };
+            if !(from.min(to)..=from.max(to)).contains(&t) {
+                return None;
+            }
+            let (mut low, mut high) = (0.0, 1.0);
+            for _ in 0..40 {
+                let middle = (low + high) / 2.0;
+                if (at(between(a, b, middle)) <= t) == (from <= to) { low = middle } else { high = middle }
+            }
+            let place = between(a, b, low);
+            ((at(place) - t).abs() <= 1e-6).then_some(place)
+        })
+    };
+    let mut offsets: Vec<f64> = gradient.stops.iter().map(|s| f64::from(s.offset)).filter(|o| o.is_finite()).chain([0.0, 1.0]).collect();
+    offsets.sort_by(f64::total_cmp);
+    let stretches = offsets.windows(2).filter_map(|w| match *w {
+        [a, b] if a < b => Some((a, b - a)),
+        _ => None,
+    });
+    let (spread, times) = gradient.painted_spread();
+    let times = f64::from(times);
+    let runs: Vec<f64> = match spread {
+        GradientSpread::Pad => vec![0.0],
+        _ => (0..MAX_RUNS_COMPARED).map(|i| (least * times).floor() + f64::from(i)).filter(|run| *run <= greatest * times).collect(),
+    };
+    let mut places = vec![];
+    for (from, length) in stretches {
+        places.extend(runs.iter().flat_map(|run| {
+            // Every other run of a reflected gradient is mirrored.
+            let mirrored = spread == GradientSpread::Reflect && run.rem_euclid(2.0) >= 1.0;
+            let from = if mirrored { 1.0 - from - length } else { from };
+            // Only a part of the stretch may be in the bounds.
+            let (from, to) = (((run + from) / times).max(least), ((run + from + length) / times).min(greatest));
+            let quarters = (from < to).then(|| [0.25, 0.75].map(|part| find(from + (to - from) * part)));
+            // One narrower than an object may be out of place isn't compared.
+            let wide = |a, b| 2.0 * (place_in(bounds, b) - place_in(bounds, a)).hypot() >= PLACE_TOLERANCE;
+            let quarters = quarters.filter(|q| !matches!(*q, [Some(a), Some(b)] if !wide(a, b)));
+            quarters.into_iter().flatten().flatten()
+        }));
+    }
+    places
+}
+
+/// Do gradients `a` and `b` have the same stops, mixed and repeated alike, and run alike over the bounds
+/// that each comes with? [`same_stretches`] doesn't look at the places in them then.
+fn same_ramp((a, of): PlacedGradient<'_>, (b, on): PlacedGradient<'_>) -> bool {
+    /// How far apart two offsets, midpoints or parameters may be.
+    const NEAR: f64 = 1e-5;
+    let near = |x: f32, y: f32| f64::from((x - y).abs()) <= NEAR;
+    let (g, h) = (&a.gradient, &b.gradient);
+    let stops = || {
+        g.stops.iter().zip(&h.stops).all(|(s, t)| {
+            near(s.offset, t.offset)
+                && near(s.midpoint, t.midpoint)
+                && (s.opacity - t.opacity).abs() <= COLOR_TOLERANCE
+                && same_fill(Fill::Solid(s.color.to_rgb()), Fill::Solid(t.color.to_rgb()))
+        })
+    };
+    let (from, to) = (a.resolve(of), b.resolve(on));
+    let alike = |place| (from.param_at(g.kind, place_in(of, place)) - to.param_at(h.kind, place_in(on, place))).abs() <= NEAR;
+    (g.kind, g.method, g.midpoints, g.painted_spread()) == (h.kind, h.method, h.midpoints, h.painted_spread())
+        && g.stops.len() == h.stops.len()
+        && GRADIENT_PLACES.into_iter().all(alike)
+        && stops()
+}
+
+/// The point at `(x, y)` in `bounds`, as fractions of their width and height.
+fn place_in(bounds: craft_geom::Rect, (x, y): (f64, f64)) -> Point {
+    Point::new(bounds.x0 + bounds.width() * x, bounds.y0 + bounds.height() * y)
+}
+
+/// Do the gradient fills of two objects ([`compared_gradient`]) show the same colors and opacities
+/// between their stops too, where [`GRADIENT_PLACES`] can miss a narrow band: at each of the
+/// [`stretch_places`] of one, does the other have its color there or within [`PLACE_TOLERANCE`]? The
+/// work is taken from `left` before it is done: `false` once that runs out. Objects without such a fill
+/// match.
+fn same_stretches(a: Option<PlacedGradient<'_>>, b: Option<PlacedGradient<'_>>, left: &Cell<usize>) -> bool {
+    let (Some(a), Some(b)) = (a, b) else { return true };
+    let stops = a.0.gradient.stops.len().saturating_add(b.0.gradient.stops.len());
+    if !spend(left, stops) {
+        return false;
+    }
+    if same_ramp(a, b) {
+        return true;
+    }
+    if !spend(left, stops.saturating_mul(STRETCH_WORK)) {
+        return false;
+    }
+    let around = [0.0, 0.5, -0.5, 1.0, -1.0].map(|part| part * PLACE_TOLERANCE);
+    let across = around.into_iter().map(|x| kurbo::Vec2::new(x, 0.0));
+    let near: Vec<kurbo::Vec2> = across.chain(around.into_iter().skip(1).map(|y| kurbo::Vec2::new(0.0, y))).collect();
+    [(a, b), (b, a)].into_iter().all(|((g, bounds), (other, others))| {
+        let places = stretch_places(g, bounds);
+        let points: Vec<Point> = places.iter().map(|place| place_in(bounds, *place)).collect();
+        let moved: Vec<Point> = places.iter().flat_map(|place| near.iter().map(|by| place_in(others, *place) + *by)).collect();
+        let (Some(colors), Some(there)) = (g.colors_at(bounds, &points), other.colors_at(others, &moved)) else { return false };
+        // Each channel between its least and greatest nearby, as a steep ramp has any color between them there.
+        let channels = |(color, opacity): &(Color, f32)| {
+            let [r, g, b] = color.to_rgb();
+            [r, g, b, *opacity]
+        };
+        colors.iter().zip(there.chunks(near.len())).all(|(color, there)| {
+            let there: Vec<[f32; 4]> = there.iter().map(channels).collect();
+            channels(color).into_iter().enumerate().all(|(i, value)| {
+                let nearby = || there.iter().filter_map(|c| c.get(i).copied());
+                let (least, most) = (nearby().fold(f32::INFINITY, f32::min), nearby().fold(f32::NEG_INFINITY, f32::max));
+                (least - COLOR_TOLERANCE..=most + COLOR_TOLERANCE).contains(&value)
+            })
+        })
+    })
+}
+
+/// Paint `p` as the check compares it, whatever it is on: a gradient isn't compared.
 fn paint(p: &Paint) -> Fill {
     match p {
         Paint::None => Fill::None,
@@ -2726,10 +2981,12 @@ fn paint(p: &Paint) -> Fill {
     }
 }
 
-/// Do two fills match: both none, or solid colours within the tolerance?
+/// Do two fills match: both none, solid colours within the tolerance, or gradients whose colors and
+/// opacities are within it at each of [`GRADIENT_PLACES`]?
 fn same_fill(a: Fill, b: Fill) -> bool {
     match (a, b) {
         (Fill::None, Fill::None) => true,
+        (Fill::Gradient(a), Fill::Gradient(b)) => a.as_flattened().iter().zip(b.as_flattened()).all(|(x, y)| (x - y).abs() <= COLOR_TOLERANCE),
         (Fill::Solid(a), Fill::Solid(b)) => a.iter().zip(b).all(|(x, y)| (x - y).abs() <= COLOR_TOLERANCE),
         _ => false,
     }
@@ -2739,7 +2996,7 @@ fn same_fill(a: Fill, b: Fill) -> bool {
 /// farthest, each drawn object matched to a laid one of its own within the tolerance (each laid
 /// one matches one drawn one: the nearest still free; through a grid of cells the tolerance wide,
 /// so each finds its neighbours without looking at them all), when they are as many and each
-/// matches in place and fill, and with `turned` also in width and height and, for at most
+/// matches in place and fill (between the stops of a gradient too: [`same_stretches`]), and with `turned` also in width and height and, for at most
 /// [`MAX_OUTLINE_CHECKS`] drawn objects spread from the first to the last, in the outline of its
 /// paths (each within twice the tolerance), which turning an object changes, and where one of the drawn
 /// objects holds type, in the place and drawing of each part ([`same_parts`]) and in the order of those
@@ -2808,6 +3065,7 @@ fn how_far(laid: &[Node], drawn: &[Drawn], turned: bool) -> Option<f64> {
         type_compared.set(type_compared.get().saturating_add(*l_work).saturating_add(*d_work));
         type_compared.get() <= MAX_TYPE_COMPARED && same_parts(l, d, &anchor_pairs)
     };
+    let stretches_left = Cell::new(MAX_STRETCH_WORK);
     let mut used = vec![false; laid.len()];
     // The laid object that each drawn one matches.
     let mut order = Vec::with_capacity(drawn.len());
@@ -2826,7 +3084,10 @@ fn how_far(laid: &[Node], drawn: &[Drawn], turned: bool) -> Option<f64> {
             .filter(|(_, l)| {
                 #[cfg(any(test, feature = "work-count"))]
                 BLEND_WORK.with(|w| w.set((w.get().0, w.get().1.saturating_add(1))));
-                (l.centre - c).hypot() <= PLACE_TOLERANCE && same_fill(l.fill, f) && l.texts.len() == d.texts.len()
+                (l.centre - c).hypot() <= PLACE_TOLERANCE
+                    && same_fill(l.fill, f)
+                    && l.texts.len() == d.texts.len()
+                    && same_stretches(l.gradient, d.gradient, &stretches_left)
             });
         let (i, near) = if (turned && compare) || by_parts || !d.texts.is_empty() {
             // Outlines and type are tried nearest first, so that steps crowded in one place don't
@@ -4796,6 +5057,132 @@ mod tests {
         assert_eq!((result, budget, STEP_PAIRS_PREPARED.get()), (None, 2, before), "the second contour puts the steps over budget");
     }
 
+    /// `zigzag` of four anchors with a look of its own.
+    fn square_with(id: u64, x: f64, look: Appearance) -> Arc<Node> {
+        let mut n = zigzag(id, x, 4);
+        Arc::make_mut(&mut n).appearance = look.into();
+        n
+    }
+
+    /// The fill and stroke rows past two, the effects and their parameters count in every step that copies
+    /// them, in the key objects and as at least as many as a step holds: 12 fills and three effects with a
+    /// list of 200 numbers each make a square of 120 thousandths of an object one of 1,349.
+    #[test]
+    fn rows_and_effects_of_key_objects_count() {
+        let effect =
+            || vectorcraft_doc::Effect { id: "distort.roughen".into(), params: serde_json::json!({ "values": vec![0.5; 200] }), visible: true };
+        let look = |fills: usize, effects: usize| {
+            let fill = |_| AppearanceItem::Fill(vectorcraft_doc::FillLayer::new(Paint::solid(Color::BLACK)));
+            Appearance { items: (0..fills).map(fill).collect(), effects: (0..effects).map(|_| effect()).collect(), ..Default::default() }
+        };
+        let own = |look: Appearance| object_work(&square_with(1, 0.0, look));
+        assert_eq!([own(look(0, 0)), own(look(2, 0)), own(look(12, 0))], [120, 120, 120 + 10 * ROW_WORK]);
+        // Each effect: itself, 15 bytes of its id, one parameter of six bytes and 200 numbers.
+        let each = EFFECT_WORK + 1 + 15 + 1 + 6 + 200;
+        assert_eq!(own(look(12, 3)), 120 + 10 * ROW_WORK + 3 * each);
+        let mut on_row = look(1, 0);
+        on_row.fill_mut().expect("a fill").effects.push(effect());
+        assert_eq!(own(on_row), 120 + each);
+        let mut type_frame = TextObject::point(Point::ZERO, "A", CharStyle::default());
+        let plain = text_work(&type_frame);
+        type_frame.type_path_paint = Some(Box::new(look(12, 3)));
+        assert_eq!(text_work(&type_frame) - plain, 10 * ROW_WORK + 3 * each);
+
+        let spec = BlendSpec { spacing: BlendSpacing::Steps(3), ..BlendSpec::default() };
+        for (a, b) in [(look(12, 3), look(12, 3)), (look(12, 0), look(4, 3))] {
+            let keys = [square_with(1, 0.0, a), square_with(2, 100.0, b)];
+            let counted = step_work(&keys[0], &keys[1]);
+            for n in blend_expand(&keys, &spec) {
+                assert!(object_work(&n) <= counted, "{} of {counted}", object_work(&n));
+            }
+        }
+        // Two layouts of two keys and three steps of 1,349 thousandths, less four times the drawn 600.
+        let keys = [square_with(1, 0.0, look(12, 3)), square_with(2, 100.0, look(12, 3))];
+        let drawn = vec![zigzag(3, 50.0, 4); 5];
+        let (mut exact, mut short) = (12, 11);
+        assert_eq!(paths_cost(&keys, &[3], &drawn, &mut exact), Some(()));
+        assert_eq!(paths_cost(&keys, &[3], &drawn, &mut short), None);
+        assert_eq!((exact, short), (0, 1));
+    }
+
+    /// A stroke of `color` with a width profile of 1,000 points, and no fill.
+    fn dense_stroke(color: Color) -> Appearance {
+        let mut look = Appearance::basic(Paint::None, Paint::solid(color), 1.0);
+        let points = (0..1_000u32).map(|i| (f64::from(i) / 999.0, 0.5 + f64::from(i % 2), 0.5)).collect();
+        look.stroke_mut().expect("a stroke").profile = Some(vectorcraft_doc::WidthProfile { points });
+        look
+    }
+
+    /// A Smooth Color blend drawn with one step more than it counts by color has its steps counted a
+    /// second time, as Specified Steps, and that count is taken from the budget too. Without room for the
+    /// second, the first stays taken.
+    #[test]
+    fn counting_the_steps_of_a_rounded_color_blend_is_paid_for_twice() {
+        let keys = [square_with(1, 0.0, dense_stroke(Color::BLACK)), square_with(2, 20.0, dense_stroke(Color::WHITE))];
+        let smooth = BlendSpec { spacing: BlendSpacing::SmoothColor, ..BlendSpec::default() };
+        let by_color = blend_steps(&keys, &smooth).iter().sum::<usize>();
+        assert!((ROUNDED_STEPS..MAX_STEPS).contains(&by_color), "{by_color}");
+        let more = by_color + 1;
+        let look = Appearance::basic(Paint::solid(Color::BLACK), Paint::None, 0.0);
+        let drawn: Vec<Arc<Node>> = (0..more + 2).map(|i| square_with(3, 20.0 * i as f64 / (more + 1) as f64, look.clone())).collect();
+        let counted = |mut budget: usize| {
+            let mut spec = smooth.clone();
+            let steps = counted_steps(&keys, &mut spec, &mut None, &drawn, 10, &mut budget);
+            (steps, budget)
+        };
+        let units = |spacing: BlendSpacing| counting_work(&keys, &BlendSpec { spacing, ..BlendSpec::default() }).div_ceil(OBJECT_WORK);
+        let (first, second) = (units(BlendSpacing::SmoothColor), units(BlendSpacing::Steps(more as u32)));
+        assert!(first > 0 && second > 0, "both counts prepare the pair: {first}, {second}");
+        assert_eq!(counted(first + second + 10), (Some((vec![more], true)), 10));
+        assert_eq!(counted(first + second + 9), (None, second + 9), "no room for the second count");
+        assert_eq!(counted(first + 9), (None, first + 9), "no room for the first count");
+    }
+
+    /// Counting the steps between key objects with dense width profiles is taken from the budget before
+    /// it is done, also when the steps aren't as many as drawn. Without room for it nothing is counted.
+    #[test]
+    fn counting_the_steps_of_dense_width_profiles_is_paid_for() {
+        let (mut edit, drawn, roles) = two_keys();
+        let stroked = || dense_stroke(Color::BLACK);
+        for (key, x) in edit.children_mut().into_iter().flatten().zip([0.0, 100.0]) {
+            *key = square_with(key.id.0, x, stroked());
+        }
+        let keys: Vec<Arc<Node>> = edit.children().into_iter().flatten().take(2).cloned().collect();
+        // A key of 1,120 and 32 samples for each of the 2,000 points of both, and nothing for a pair
+        // without steps.
+        let counting = |spacing: BlendSpacing| counting_work(&keys, &BlendSpec { spacing, ..BlendSpec::default() });
+        assert_eq!([counting(BlendSpacing::Steps(3)), counting(BlendSpacing::Distance(1e6))], [1_120 + 64_000, 0]);
+        // Profiles on the groups themselves count with their plain squares.
+        let groups = [1, 2].map(|id: u64| {
+            let mut n = Node::group(NodeId(id), vec![zigzag(id * 10, 100.0 * id as f64, 4)]);
+            n.appearance = stroked().into();
+            Arc::new(n)
+        });
+        let three = BlendSpec { spacing: BlendSpacing::Steps(3), ..BlendSpec::default() };
+        assert_eq!(counting_work(&groups, &three), 1_100 + 64_000 + 120);
+        let nine = Record { ids: vec!["A".into(), "B".into()], spacing: Some(BlendSpacing::Distance(10.0)), orientation: None };
+        let mut budget = 145;
+        for left in [79, 13, 13] {
+            assert!(live_blend(&edit, &drawn, &nine, &roles, &mut budget).is_none());
+            assert_eq!(budget, left);
+        }
+        // The pairs of the blends inside a step are paid for, twice, before their three steps are counted
+        // too. A deeper blend beside such a blend doesn't make its pairs count more often.
+        let blend = |id: u64, children: Vec<Arc<Node>>, spacing: BlendSpacing| {
+            Arc::new(Node::new(NodeId(id), NodeKind::Blend { children, spec: Box::new(BlendSpec { spacing, ..BlendSpec::default() }) }))
+        };
+        let dense = blend(9, keys.clone(), BlendSpacing::Steps(3));
+        let pay = |mut budget: usize, kept: usize| {
+            let paid = pay_for_inner_pairs(std::slice::from_ref(&*dense), kept, &mut budget).is_some();
+            (paid, budget)
+        };
+        assert_eq!([pay(131, 0), pay(130, 0), pay(200, 69), pay(200, 70)], [(true, 0), (false, 130), (true, 69), (false, 200)]);
+        let far = |id: u64, inner: Arc<Node>| blend(id, vec![inner, zigzag(id * 10, 60.0, 4)], BlendSpacing::Distance(1e6));
+        let deep = far(12, far(11, zigzag(7, 0.0, 4)));
+        let beside = Node::group(NodeId(8), vec![dense, deep]);
+        assert_eq!(inner_pairs_work(&beside, 0, |levels| 2 * levels), 2 * 65_120);
+    }
+
     /// Straight lines of six anchors paired with closed contours count as the ten they fold out to, so a
     /// blend that they put over the budget is refused before its keys are prepared.
     #[test]
@@ -5101,6 +5488,46 @@ mod tests {
         }
     }
 
+    /// Area type wraps around the wrap objects above it in its top-level layer. Type above such an object or in
+    /// another layer does not, and neither does type above it in a group with options.
+    #[test]
+    fn area_type_wraps_only_around_the_objects_above_it_in_its_layer() {
+        let wrap = |mut n: Node| {
+            n.extras_mut().wrap = Some(Default::default());
+            n
+        };
+        let rect = |side| craft_geom::shapes::rectangle(craft_geom::Rect::new(0.0, 0.0, side, side));
+        let square = || wrap(Node::path(NodeId(41), rect(10.0), Default::default()));
+        let text = || {
+            let mut t = TextObject::point(Point::ZERO, "Area", CharStyle::default());
+            t.kind = TextKind::Area { frame: rect(50.0) };
+            Node::new(NodeId(40), NodeKind::Text(Box::new(t)))
+        };
+        let group = |art: Vec<Node>| wrap(Node::group(NodeId(42), art.into_iter().map(Arc::new).collect()));
+        let cases = [
+            ("type below", vec![vec![text(), square()]], vec![NodeId(41)]),
+            ("type above", vec![vec![square(), text()]], vec![]),
+            ("type in the layer below", vec![vec![text()], vec![square()]], vec![]),
+            ("type below a group", vec![vec![text(), group(vec![square()])]], vec![NodeId(41), NodeId(42)]),
+            ("type above in a group", vec![vec![group(vec![square(), text()])]], vec![]),
+        ];
+        for (what, layers, wrapped) in cases {
+            let mut doc = Document::new(200.0, 100.0);
+            doc.layers = (50..)
+                .zip(layers)
+                .map(|(id, art)| {
+                    let mut layer = Node::layer(NodeId(id), "", vectorcraft_doc::LayerColor::Preset(0));
+                    layer.children_mut().unwrap().extend(art.into_iter().map(Arc::new));
+                    Arc::new(layer)
+                })
+                .collect();
+            let sources: HashSet<NodeId> = vectorcraft_doc::text::wrap_ids_with_area_type_below(&doc).collect();
+            let wraps = |id: &NodeId| doc.node(*id).is_some_and(|n| wraps_drawn(&doc, n, &sources));
+            let found: Vec<_> = [NodeId(41), NodeId(42)].into_iter().filter(wraps).collect();
+            assert_eq!(found, wrapped, "{what}");
+        }
+    }
+
     /// A waiting blend takes the text wrap options its drawn steps share. The steps stay where area
     /// type wraps around them or only some of the steps have options.
     #[test]
@@ -5295,6 +5722,124 @@ mod tests {
             let Some(NodeKind::Blend { spec, .. }) = live_blend(&edit, &drawn, &record, &roles, &mut budget) else { panic!("a live blend") };
             assert_eq!(spec.orientation, want, "{named:?}");
         }
+    }
+
+    /// Steps filled with a gradient match those drawn in the same colors, fitted to the object or
+    /// placed there, and none with other colors, turned, at half opacity or in one color.
+    #[test]
+    fn gradient_steps_are_compared_by_their_colors() {
+        use vectorcraft_color::{Gradient, GradientKind, GradientStop};
+        let circle = |fill: Paint| {
+            let path = craft_geom::shapes::ellipse(craft_geom::Rect::new(0.0, 0.0, 20.0, 20.0));
+            Node::path(NodeId(0), path, Appearance::basic(fill, Paint::None, 0.0))
+        };
+        let red = Color::rgb(1.0, 0.0, 0.0);
+        let ramp = |to: Color, angle: f64, opacity: f32| {
+            let stops = vec![GradientStop::new(0.0, red), GradientStop { opacity, ..GradientStop::new(1.0, to) }];
+            GradientPaint { angle, ..GradientPaint::new(Gradient::new(GradientKind::Linear, stops)) }
+        };
+        let of = |g: GradientPaint| circle(Paint::Gradient(Box::new(g)));
+        let blue = Color::rgb(0.0, 0.0, 1.0);
+        let laid = [of(ramp(blue, 0.0, 1.0))];
+        let matches = |drawn: Node| [false, true].map(|turned| how_far(&laid, &[drawn_as(&drawn).unwrap()], turned).is_some());
+        let mut placed = ramp(blue, 0.0, 1.0);
+        placed.pin(craft_geom::Rect::new(0.0, 0.0, 20.0, 20.0));
+        let cases = [
+            ("the same", of(ramp(blue, 0.0, 1.0)), true),
+            ("placed", of(placed), true),
+            ("to green", of(ramp(Color::rgb(0.0, 1.0, 0.0), 0.0, 1.0)), false),
+            ("turned", of(ramp(blue, 90.0, 1.0)), false),
+            ("half opaque", of(ramp(blue, 0.0, 0.5)), false),
+            ("one color", circle(Paint::solid(red)), false),
+        ];
+        for (what, drawn, same) in cases {
+            assert_eq!(matches(drawn), [same; 2], "{what}");
+        }
+    }
+
+    /// Gradients with a narrow band match only where both have it in the same place, though none of the
+    /// nine places compared in every gradient is on a band. A placed gradient still matches a fitted one.
+    #[test]
+    fn gradient_steps_with_a_band_elsewhere_do_not_match() {
+        use vectorcraft_color::{Gradient, GradientKind, GradientStop};
+        let bounds = craft_geom::Rect::new(0.0, 0.0, 40.0, 40.0);
+        let banded = |kind: GradientKind, spread: GradientSpread, from: f32| {
+            let white = Color::rgb(1.0, 1.0, 1.0);
+            let stops = [(0.0, Color::BLACK), (from, Color::BLACK), (from, white), (from + 0.05, white), (from + 0.05, Color::BLACK)];
+            let mut g = Gradient::new(kind, stops.into_iter().map(|(at, color)| GradientStop::new(at, color)).collect());
+            g.spread = spread;
+            GradientPaint::new(g)
+        };
+        let filled = |g: GradientPaint| {
+            let path = craft_geom::shapes::rectangle(bounds);
+            Node::path(NodeId(0), path, Appearance::basic(Paint::Gradient(Box::new(g)), Paint::None, 0.0))
+        };
+        let matches = |a: &GradientPaint, b: &GradientPaint| how_far(&[filled(a.clone())], &[drawn_as(&filled(b.clone())).unwrap()], true).is_some();
+        // The bands of the linear gradients lie between the nine places.
+        let [here, there] = [0.2, 0.65].map(|from| banded(GradientKind::Linear, GradientSpread::Pad, from));
+        assert!(same_fill(fill(&filled(here.clone())), fill(&filled(there))));
+        for kind in [GradientKind::Linear, GradientKind::Radial, GradientKind::Conic, GradientKind::Diamond] {
+            for spread in [GradientSpread::Pad, GradientSpread::Repeat, GradientSpread::Reflect] {
+                let [here, there] = [0.2, 0.65].map(|from| banded(kind, spread, from));
+                let mut placed = here.clone();
+                placed.pin(bounds);
+                assert!(matches(&here, &placed) && matches(&placed, &here), "{kind:?}, {spread:?}");
+                assert!(!matches(&here, &there) && !matches(&there, &placed), "{kind:?}, {spread:?}");
+            }
+        }
+        // Alike in what they show, though one has a stop more.
+        let mut split = here.clone();
+        split.gradient.stops.insert(1, GradientStop::new(0.1, Color::BLACK));
+        assert!(matches(&here, &split) && matches(&split, &here));
+        // Of a wide band only the end is on the object, where the gradient starts to its left.
+        let edge = |to: f32| {
+            let white = Color::rgb(1.0, 1.0, 1.0);
+            let stops = [(0.0, white), (to, white), (to, Color::BLACK), (1.0, Color::BLACK)];
+            let stops = stops.into_iter().map(|(at, color)| GradientStop::new(at, color)).collect();
+            let mut g = GradientPaint::new(Gradient::new(GradientKind::Linear, stops));
+            g.pin(craft_geom::Rect::new(-60.0, 0.0, 40.0, 40.0));
+            g
+        };
+        // The band ends 1.5 points into the object, before the first of the nine places at 1.6, and
+        // outside the object.
+        let (shown, hidden) = (edge(0.615), edge(0.5));
+        assert!(same_fill(fill(&filled(shown.clone())), fill(&filled(hidden.clone()))));
+        assert!(matches(&shown, &shown) && !matches(&shown, &hidden) && !matches(&hidden, &shown));
+        // A band 1.6 points wide on a ramp of 20,000 points counts, however narrow its stops are.
+        let striped = |from: f32| {
+            let white = Color::rgb(1.0, 1.0, 1.0);
+            let stops = [(0.0, Color::BLACK), (from, Color::BLACK), (from, white), (from + 0.000_08, white), (from + 0.000_08, Color::BLACK)];
+            let stops = stops.into_iter().map(|(at, color)| GradientStop::new(at, color)).collect();
+            let path = craft_geom::shapes::rectangle(craft_geom::Rect::new(0.0, 0.0, 20_000.0, 40.0));
+            let fill = Paint::Gradient(Box::new(GradientPaint::new(Gradient::new(GradientKind::Linear, stops))));
+            Node::path(NodeId(0), path, Appearance::basic(fill, Paint::None, 0.0))
+        };
+        let work = Cell::new(MAX_STRETCH_WORK);
+        let same = |a: &Node, b: &Node, left: &Cell<usize>| same_stretches(compared_gradient(a), compared_gradient(b), left);
+        assert!(same(&striped(0.2), &striped(0.2), &work) && !same(&striped(0.2), &striped(0.3), &work));
+        // Gradients that are the same take only a look at their 502 stops, and others need more.
+        let stops = (0..=250u8).map(|i| GradientStop::new(f32::from(i) / 250.0, Color::rgb8(i, 0, 0))).collect();
+        let long = filled(GradientPaint::new(Gradient::new(GradientKind::Linear, stops)));
+        assert!(same(&long, &long, &Cell::new(502)) && !same(&long, &long, &Cell::new(501)));
+        let banded = [filled(here), filled(split)];
+        assert!(same(&banded[0], &banded[1], &Cell::new(11 * (1 + STRETCH_WORK))));
+        assert!(!same(&banded[0], &banded[1], &Cell::new(11 * STRETCH_WORK)));
+    }
+
+    /// The gradient and the bounds of each step are found once, however many steps in the same place it is
+    /// compared with.
+    #[test]
+    fn crowded_gradient_steps_are_measured_once() {
+        let step = || {
+            let path = craft_geom::shapes::rectangle(craft_geom::Rect::new(0.0, 0.0, 40.0, 40.0));
+            let gradient = GradientPaint::new(vectorcraft_color::Gradient::default());
+            Node::path(NodeId(0), path, Appearance::basic(Paint::Gradient(Box::new(gradient)), Paint::None, 0.0))
+        };
+        let steps: Vec<Node> = (0..20).map(|_| step()).collect();
+        let before = GRADIENTS_PLACED.get();
+        let drawn: Vec<Drawn> = steps.iter().map(|n| drawn_as(n).unwrap()).collect();
+        assert!(how_far(&steps, &drawn, false).is_some());
+        assert_eq!(GRADIENTS_PLACED.get() - before, 40);
     }
 
     /// Two drawn steps on one laid object don't both match it: each laid object matches one drawn

@@ -710,7 +710,7 @@ fn a_nested_symbol_instance_takes_the_outer_fill_effect() {
 }
 
 /// A symbol whose art holds an instance of itself draws, exports and expands without running away.
-/// The engine keeps no such document after an edit, so Expand Appearance refuses it and the
+/// The Offset Path of the fill can't take all of that art, so Expand Appearance refuses it and the
 /// instance stays as it was.
 #[test]
 fn a_fill_effect_on_an_instance_of_a_symbol_that_holds_itself_ends() {
@@ -729,7 +729,7 @@ fn a_fill_effect_on_an_instance_of_a_symbol_that_holds_itself_ends() {
     render(&s);
     assert!(expandable(&s));
     let e = s.execute("effect.expandAppearance", &json!({})).expect_err("the symbol nests without end");
-    assert!(e.to_string().contains(crate::TOO_DEEP), "{e}");
+    assert!(e.to_string().contains(crate::cmd::APPEARANCE_INCOMPLETE), "{e}");
     assert!(matches!(node(&s, id).kind, NodeKind::SymbolInstance { .. }), "the instance stays as it was");
 }
 
@@ -1009,6 +1009,41 @@ fn image_modes(n: &Node) -> Vec<BlendMode> {
         }
     });
     modes
+}
+
+/// A Multiply stroke of no weight whose Rasterize effect draws a white background expands to an image of
+/// its own in Multiply, on a path and on type, and the fill beside it stays a path.
+#[test]
+fn a_blended_stroke_of_no_weight_expands_to_an_image_beside_the_fill() {
+    use vectorcraft_color::{Color, Paint};
+    use vectorcraft_doc::{Appearance, AppearanceItem, CharStyle, Effect, StrokeLayer, TextObject};
+
+    for on_type in [false, true] {
+        let mut s = session();
+        run(&mut s, "document.rasterEffectsSettings", json!({"resolution": 72}));
+        let id = square(&mut s);
+        s.edit("Paint", |d, _| {
+            let mut row = StrokeLayer::new(Paint::solid(Color::BLACK), 0.0);
+            row.blend = BlendMode::Multiply;
+            row.effects = vec![Effect { id: "rasterize".into(), params: json!({"background": "white"}), visible: true }];
+            let n = d.node_mut(id).unwrap();
+            let mut look = Appearance::basic(Paint::solid(Color::rgb8(255, 0, 0)), Paint::None, 0.0);
+            look.items.push(AppearanceItem::Stroke(row));
+            n.appearance = look.into();
+            if on_type {
+                let style = CharStyle { font_family: vectorcraft_text::FALLBACK_FAMILY.into(), size: 120.0, fill: Paint::None, ..Default::default() };
+                n.kind = NodeKind::Text(Box::new(TextObject::point(craft_geom::Point::new(40.0, 140.0), "H", style)));
+            }
+            Ok(())
+        })
+        .unwrap();
+        run(&mut s, "effect.expandAppearance", json!({"ids": [id.0]}));
+        let n = node(&s, id);
+        assert_eq!(image_modes(&n), [BlendMode::Multiply], "on type: {on_type}");
+        let mut filled = 0;
+        n.walk(&mut |part| filled += usize::from(part.appearance.fill().is_some_and(|f| !f.paint.is_none())));
+        assert_eq!(filled, 1, "on type: {on_type}");
+    }
 }
 
 /// A Multiply shadow on the nested instance's fill: its image multiplies with the blue art below

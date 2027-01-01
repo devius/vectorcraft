@@ -9,8 +9,10 @@ use super::analysis::{draws_image, reach};
 use super::apply::hidden_keys_draw;
 use super::clear_art::draws_nothing;
 use super::presets::{FlattenerPreset, saved_preset};
+use super::spots::SpotPlates;
 use super::{
-    BTreeSet, Color, ColorMode, Deserialize, Document, ImageBlob, Node, NodeId, NodeKind, Paint, Rect, Result, Serialize, Value, effects, json,
+    BTreeSet, Color, ColorMode, Deserialize, Document, ImageBlob, ImageObject, Node, NodeId, NodeKind, Paint, Rect, Result, Serialize, Value,
+    effects, json,
 };
 
 /// The images whose see-through pixels a file without transparency writes over white
@@ -49,7 +51,18 @@ impl OverWhite {
         }
     }
 
-    fn look_at(&mut self, key: &str, blob: &ImageBlob) {
+    /// Whether the image of `key` was looked at.
+    pub(super) fn looked_at(&self, key: &str) -> bool {
+        self.checked.contains(key)
+    }
+
+    /// The same file, with no image looked at yet.
+    pub(super) fn unlooked(&self) -> Self {
+        Self { masks_clear: self.masks_clear, ..Self::default() }
+    }
+
+    /// Looks at the image `blob` of `key`.
+    pub(super) fn look_at(&mut self, key: &str, blob: &ImageBlob) {
         self.checked.insert(key.to_owned());
         let whitened = if self.masks_clear { ImageBlob::has_partial_transparency } else { ImageBlob::has_transparency };
         if blob.mime != "image/jpeg" && whitened(blob) {
@@ -177,6 +190,15 @@ pub struct FlattenOptions {
     /// process). Not a preset option.
     #[serde(skip)]
     pub converted_spots: BTreeSet<String>,
+    /// In output that prints a plate for each spot ink of the document but [`Self::converted_spots`]
+    /// (separations), so that art in Registration prints on every one of them: the inks that the
+    /// job's settings give no plate. Not a preset option.
+    #[serde(skip)]
+    pub unprinted_plates: Option<BTreeSet<String>>,
+    /// The spot plates of such output, which the flattener finds in the document and the files placed
+    /// in it.
+    #[serde(skip)]
+    pub spot_plates: SpotPlates,
     /// The clip groups that hold the art of clipping layers for this flattening. What flattens with
     /// one stays in its layer, as with a clipping layer. Not a preset option.
     #[serde(skip)]
@@ -262,6 +284,8 @@ impl FlattenOptions {
             overprinting_colorize: HashMap::new(),
             converts_process: false,
             converted_spots: BTreeSet::new(),
+            unprinted_plates: None,
+            spot_plates: SpotPlates::default(),
             clip_layer_groups: vec![],
             target_clip_layers: vec![],
             in_layers: false,
@@ -469,6 +493,11 @@ impl FlattenOptions {
         draws(n) || hidden_keys_draw(n, &draws)
     }
 
+    /// Whether the pixels that image `im` holds itself were looked at for [`Self::over_white`].
+    pub fn knows_made_pixels(&self, im: &ImageObject) -> bool {
+        im.pixels.is_some() && self.over_white.as_ref().is_some_and(|w| w.looked_at(&im.key))
+    }
+
     /// Whether the file writes fully clear pixels white too ([`Self::over_white`]).
     pub fn whitens_clear_pixels(&self) -> bool {
         self.over_white.as_ref().is_some_and(|w| !w.masks_clear)
@@ -497,6 +526,12 @@ impl FlattenOptions {
     /// output that converts every spot ink.
     pub(super) fn keeps_spots(&self) -> bool {
         (self.preserve_overprints || self.discards_overprints) && !self.converts_spots && !self.plate
+    }
+
+    /// Whether flattened art keeps Registration. Separations with Preserve Overprints keep it
+    /// even when every spot ink converts to process.
+    pub(super) fn keeps_registration(&self) -> bool {
+        self.keeps_spots() || (self.unprinted_plates.is_some() && self.converts_spots && !self.plate && self.preserve_overprints)
     }
 
     /// Whether a group that splits into `regions` atomic regions is rasterized whole.
@@ -577,6 +612,9 @@ pub(super) struct Painters<'a> {
     converts: bool,
     converted_spots: &'a BTreeSet<String>,
     symbols: vectorcraft_doc::SymbolBoxes<'a>,
+    brushes: vectorcraft_brush::BrushLookup,
+    /// Measures the live effects in brush art.
+    brush_effects: effects::BrushArtBaker,
 }
 
 impl<'a> Painters<'a> {
@@ -595,8 +633,11 @@ impl<'a> Painters<'a> {
             converts,
             converted_spots,
             symbols: d.symbol_boxes().with_brush_art(vectorcraft_brush::instance_reach),
+            brushes: Default::default(),
+            brush_effects: Default::default(),
         };
-        for layer in d.layers.iter().filter(|l| !draws_nothing(l, d.page_knockout)) {
+        let knocks = d.layers_in_knockout_page();
+        for layer in d.layers.iter().filter(|l| !draws_nothing(l, knocks(l.id))) {
             out.add(layer, transparent, None);
         }
         out.columns = tiers(&out.art, |r| (r.x0, r.x1 - r.x0));
@@ -605,17 +646,22 @@ impl<'a> Painters<'a> {
     }
 
     /// Where `n` can paint ([`reach`]), grown by as far as the art of its brushed strokes can
-    /// paint past them ([`vectorcraft_brush::reach`], as the renderer culls a brushed path), and for
-    /// art drawn from elsewhere (symbol instances and the like) or with effects, where the renderer
-    /// draws it, geometry effects included.
+    /// paint past them ([`vectorcraft_brush::reach`], as the renderer culls a brushed path, and the live
+    /// effects in that art), and for art drawn from elsewhere (symbol instances and the like) or with
+    /// effects, where the renderer draws it, geometry effects included. The effects of a group or layer draw
+    /// the brush art of its members too.
     fn reach(&self, n: &Node, drawn_elsewhere: bool) -> Option<Rect> {
-        let brush_pad = vectorcraft_brush::reach(&self.symbols, n);
-        let own = reach(n).map(|r| r.inflate(brush_pad, brush_pad));
         let effects = !n.appearance.effects.is_empty() || n.appearance.items.iter().any(|i| !i.effects().is_empty());
+        let brush_pad = vectorcraft_brush::reach(&self.symbols, n);
+        let live = if brush_pad > 0.0 || drawn_elsewhere || effects { self.brush_effects.reach(&self.symbols, &self.brushes, n) } else { 0.0 };
+        let own_pad = brush_pad + live;
+        let own = reach(n).map(|r| r.inflate(own_pad, own_pad));
         if !drawn_elsewhere && !effects {
             return own;
         }
-        let drawn = vectorcraft_render::effect_bounds(&self.symbols, n).map(|b| b.inflate(1.0, 1.0));
+        let members_pad = if effects { vectorcraft_brush::reach_within(&self.symbols, n) } else { 0.0 };
+        let pad = 1.0 + live + members_pad;
+        let drawn = vectorcraft_render::effect_bounds(&self.symbols, n).map(|b| b.inflate(pad, pad));
         match (own, drawn) {
             (Some(a), Some(b)) => Some(a.union(b)),
             (a, b) => a.or(b),
@@ -648,8 +694,8 @@ impl<'a> Painters<'a> {
                 let clip_at = n.clipping_path_index().filter(|_| !own_effects);
                 let inner = match clip_at.and_then(|at| n.children()?.get(at)) {
                     Some(path) => {
-                        let bounds = effects::clip_outline(path).map(|(p, _)| craft_geom::kurbo::Shape::bounding_box(&p).inflate(1.0, 1.0));
-                        // A clipping path without an outline shows nothing.
+                        let bounds = effects::preview::clip_region_box(path).map(|b| b.inflate(1.0, 1.0));
+                        // A clipping path without an outline, or with an empty one, shows nothing.
                         Some(match (bounds, clip) {
                             (Some(b), Some(c)) => b.intersect(c),
                             (Some(b), None) => b,
@@ -921,6 +967,29 @@ mod tests {
         assert_eq!(found.len(), 1, "the wide box reaches far left");
     }
 
+    /// Art over the origin in a clip group paints there while Offset Path leaves part of the clipping
+    /// path, and nowhere once the effect shrinks the path to nothing.
+    #[test]
+    fn art_in_a_clipping_path_shrunk_to_nothing_paints_nowhere() {
+        use std::sync::Arc;
+
+        for (inset, paints) in [(2.0, true), (20.0, false)] {
+            let mut d = Document::new(200.0, 200.0);
+            let mut clip = Node::path(d.alloc_id(), shapes::rectangle(Rect::new(-10.0, -10.0, 10.0, 10.0)), Appearance::default());
+            clip.appearance.effects.push(vectorcraft_doc::Effect { id: "path.offsetPath".into(), params: json!({"offset": -inset}), visible: true });
+            let look = Appearance::basic(Paint::solid(Color::BLACK), Paint::None, 0.0);
+            let art = Node::path(d.alloc_id(), shapes::rectangle(Rect::new(-5.0, -5.0, 5.0, 5.0)), look);
+            let id = art.id;
+            let group = Node::new(d.alloc_id(), NodeKind::Group { children: vec![Arc::new(clip), Arc::new(art)], clip: true });
+            let layer = d.layers[0].id;
+            d.insert(Some(layer), 0, group).unwrap();
+            let none = BTreeSet::new();
+            let painters = Painters::of(&d, false, &none, &|_| false);
+            let found: Vec<NodeId> = painters.near(Rect::new(-1.0, -1.0, 1.0, 1.0)).map(|p| p.0).collect();
+            assert_eq!(found.contains(&id), paints, "inset by {inset}: {found:?}");
+        }
+    }
+
     #[test]
     fn a_stack_of_boxes_with_one_left_edge_is_looked_up_by_rows() {
         let mut d = Document::new(200.0, 200.0);
@@ -960,6 +1029,38 @@ mod tests {
         let painters = Painters::of(&d, false, &none, &|_| false);
         let found: Vec<NodeId> = painters.near(Rect::new(55.0, 45.0, 60.0, 55.0)).map(|p| p.0).collect();
         assert_eq!(found, [id], "40 pt left of the line, under its nib");
+    }
+
+    /// The shadow of a group reaches as far as the brush art of its members does, with the live effects in that art.
+    #[test]
+    fn the_shadow_of_a_group_reaches_as_far_as_its_brush_art() {
+        use std::sync::Arc;
+
+        use vectorcraft_brush::{Brush, BrushKind, Scatter};
+        use vectorcraft_doc::Effect;
+
+        let effect = |id: &str, params| Effect { id: id.into(), params, visible: true };
+        for (size, copy, at) in [(10.0, Some(1000), 2100.0), (300.0, None, 1220.0)] {
+            let look = Appearance::basic(Paint::solid(Color::BLACK), Paint::None, 0.0);
+            let mut art = Node::path(NodeId(0), shapes::rectangle(Rect::new(0.0, 0.0, size, size)), look);
+            art.appearance.effects = copy.map(|dx| effect("distort.transform", json!({"moveH": dx}))).into_iter().collect();
+            let mut d = Document::new(200.0, 200.0);
+            vectorcraft_brush::store(&mut d, &[Brush { name: "Stamps".into(), kind: BrushKind::Scatter(Scatter { art, ..Default::default() }) }]);
+            let mut line = Node::path(
+                d.alloc_id(),
+                shapes::line((100.0, 40.0).into(), (100.0, 160.0).into()),
+                Appearance::basic(Paint::None, Paint::solid(Color::BLACK), 1.0),
+            );
+            line.appearance.stroke_mut().unwrap().brush = Some("Stamps".into());
+            let mut group = Node::group(d.alloc_id(), vec![Arc::new(line)]);
+            group.appearance.effects = vec![effect("stylize.dropShadow", json!({"x": 1000, "y": 0, "blur": 0}))];
+            let layer = d.layers[0].id;
+            let id = d.insert(Some(layer), 0, group).unwrap();
+            let none = BTreeSet::new();
+            let painters = Painters::of(&d, false, &none, &|_| false);
+            let found = painters.near(Rect::new(at, 90.0, at + 2.0, 110.0)).any(|p| p.0 == id && p.1.x1 >= at);
+            assert!(found, "the shadow of {size} pt stamps at {at}");
+        }
     }
 
     #[test]

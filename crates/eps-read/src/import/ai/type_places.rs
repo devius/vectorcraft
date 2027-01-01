@@ -13,7 +13,7 @@ use craft_geom::{Affine, Rect};
 use vectorcraft_color::Paint;
 use vectorcraft_color::gradient::GradientPaint;
 use vectorcraft_doc::depth::MAX_DEPTH;
-use vectorcraft_doc::{AppearanceItem, Effect, Node, NodeKind};
+use vectorcraft_doc::{AppearanceItem, Effect, Node, NodeKind, StrokeGradientMode, random_transform};
 use vectorcraft_effects::{is_geometry, is_raster, transform_from_result};
 
 /// The most fills and strokes of a style whose gradients are looked for in a drawn look
@@ -79,7 +79,7 @@ struct Place<'n> {
 
 /// Is `e` a visible Transform that moves the objects it is on?
 fn transforms(e: &Effect) -> bool {
-    e.visible && e.id == "distort.transform" && e.params["objects"].as_bool() != Some(false)
+    e.visible && e.id == "distort.transform" && random_transform::flag(&e.params, "objects", true)
 }
 
 /// The drawn look of type, and one gradient in it.
@@ -114,7 +114,7 @@ pub fn type_gradient_places(look: GradientLook, effects: &[Effect], rows: &[Grad
     let moved = all_effects().any(transforms);
     let undecided = || if strokes && (several || moved) { GradientPlaces::Unknown } else { GradientPlaces::AsDrawn };
     // Copies have gradients at places of their own.
-    let repeats = |e: &Effect| transforms(e) && e.params["copies"].as_f64().is_some_and(|c| c >= 1.0);
+    let repeats = |e: &Effect| transforms(e) && random_transform::copies(&e.params) > 0;
     if all_effects().any(repeats) || !(several || moved) {
         return undecided();
     }
@@ -176,7 +176,8 @@ pub fn type_gradient_places(look: GradientLook, effects: &[Effect], rows: &[Grad
 
 /// Add the places where `n`, an object of `look`, and the objects in it have the gradient to `places`,
 /// in the order they draw. `next` counts the fills and strokes that paint with it. A compound path
-/// draws with its own paint. Returns `false` past `most` places or when objects nest too deeply.
+/// draws with its own paint, and a gradient along or across a stroke has no place on the page. Returns
+/// `false` past `most` places or when objects nest too deeply.
 fn collect<'n>(n: &'n Node, look: GradientLook, most: usize, places: &mut Vec<Place<'n>>, next: &mut usize, depth: usize) -> bool {
     if !(look.drawn)(n) {
         return true;
@@ -186,7 +187,8 @@ fn collect<'n>(n: &'n Node, look: GradientLook, most: usize, places: &mut Vec<Pl
     }
     for item in n.appearance.items.iter().filter(|i| GradientRow::of(i).shown) {
         let Paint::Gradient(g) = item.paint() else { continue };
-        if !(look.is)(g) {
+        let within = !matches!(item, AppearanceItem::Stroke(s) if s.gradient_mode != StrokeGradientMode::Within);
+        if !within || !(look.is)(g) {
             continue;
         }
         let at = places.iter().position(|p| look.same(p.paint, g)).unwrap_or(places.len());
@@ -503,6 +505,11 @@ mod tests {
         assert_eq!(type_gradient_places(whole(&stroked), &[], &rows), GradientPlaces::AsDrawn);
         let copied = fx("distort.transform", serde_json::json!({"moveH": 30.0, "copies": 1}));
         assert_eq!(type_gradient_places(whole(&stroked), std::slice::from_ref(&copied), &rows), GradientPlaces::Unknown);
+        let copied_as_text = fx("distort.transform", serde_json::json!({"moveH": 30.0, "copies": "1"}));
+        assert_eq!(type_gradient_places(whole(&stroked), &[copied_as_text], &rows), GradientPlaces::Unknown);
+        // With Transform Objects off, stored as a number, nothing moves.
+        let stays = fx("distort.transform", serde_json::json!({"moveH": 30.0, "objects": 0}));
+        assert_eq!(type_gradient_places(whole(&stroked), &[stays], &rows), GradientPlaces::AsDrawn);
         assert_eq!(
             type_gradient_places(whole(&filled), &[copied], &[GradientRow { fill: true, shown: true, effects: &[] }]),
             GradientPlaces::AsDrawn

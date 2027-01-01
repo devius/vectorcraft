@@ -24,7 +24,7 @@ use vectorcraft_doc::source::Source;
 
 use super::clipboard::resources::{Imported, SwatchIndex, SwatchPlace, numbered_name};
 use super::colormgmt::doc_cms;
-use super::fileio::{self, create_dir, extension, read_file, write_file, write_new_file};
+use super::fileio::{self, DataFiles, create_dir, extension, read_file, write_new_file};
 use super::menucmds::squash;
 use super::package::free_name;
 use super::patternlib;
@@ -57,7 +57,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Add to Swatches",
             ["Window", "Swatch Libraries"],
             None,
-            "{library: id or name, names?: [swatch or colour group names in the library] (default: all of it; a group comes as a colour group, a single swatch ungrouped), apply?: \"fill\"|\"stroke\" (also apply the first one to the selection and the defaults, as paint.setFill / paint.setStroke), focus?: true (with apply: false keeps the active proxy), defaultsOnly?: bool (with apply: apply it to the defaults only, as paint.setFill does; the journal records it for swatches applied while the Live Paint Bucket is the active tool)} copy library swatches into the document as one undo step. A swatch the document already has (same name and paint, and for a color the same process, global or spot kind, or a numbered copy of that name with the same color when the name has another color there) isn't added again; a name taken by another swatch gets a number (\"Clay 1 2\"); a tint or gradient whose global or spot color comes in under a numbered name, or is in the document as such a numbered copy, links to that copy; a global or spot color it links to that the document lacks comes in with it; it has the color the document shows for a Lab spot color it links to (swatch.spotOptions), as a pattern's art does. A pattern swatch brings its pattern, as pasting art painted with it does: the same pattern the document has is used, also when its art links to the document's own color of a name, and a name another pattern or swatch has gets a number; a global or spot color its art links to whose name the document gives another color comes in numbered, skipping the names of the library's other swatches, and the pattern links to it, not to a numbered copy that is the library's other swatch of that name; a swatch of a numbered library name that the art brings, such as a tint \"Ink 2\" or a pattern's swatch when its pattern comes in under another name, keeps that name when the document does not use it, and a pattern swatch or a pattern the art is painted with that comes in numbered skips the library's other names too → {library, added: [names in the document, the colors patterns, tints and gradients brought included], existing: [names already there], applied?: name, warning?: as symbol.addFromLibrary}",
+            "{library: id or name, names?: [swatch or colour group names in the library] (default: all of it; a group comes as a colour group, a single swatch ungrouped), apply?: \"fill\"|\"stroke\" (also apply the first one to the selection and the defaults, as paint.setFill / paint.setStroke), focus?: true (with apply: false keeps the active proxy), meshPoints?: [{id, index | points: [index…]}…] (with apply \"fill\" and a color as the first swatch, as paint.setFill; the journal records the picked ones), defaultsOnly?: bool (with apply: apply it to the defaults only, as paint.setFill does; the journal records it for swatches applied while the Live Paint Bucket is the active tool)} copy library swatches into the document as one undo step. A swatch the document already has (same name and paint, and for a color the same process, global or spot kind, or a numbered copy of that name with the same color when the name has another color there) isn't added again; a name taken by another swatch gets a number (\"Clay 1 2\"); a tint or gradient whose global or spot color comes in under a numbered name, or is in the document as such a numbered copy, links to that copy; a global or spot color it links to that the document lacks comes in with it; it has the color the document shows for a Lab spot color it links to (swatch.spotOptions), as a pattern's art does. A pattern swatch brings its pattern, as pasting art painted with it does: the same pattern the document has is used, also when its art links to the document's own color of a name, and a name another pattern or swatch has gets a number; a global or spot color its art links to whose name the document gives another color comes in numbered, skipping the names of the library's other swatches, and the pattern links to it, not to a numbered copy that is the library's other swatch of that name; a swatch of a numbered library name that the art brings, such as a tint \"Ink 2\" or a pattern's swatch when its pattern comes in under another name, keeps that name when the document does not use it, and a pattern swatch or a pattern the art is painted with that comes in numbered skips the library's other names too → {library, added: [names in the document, the colors patterns, tints and gradients brought included], existing: [names already there], applied?: name, warning?: as symbol.addFromLibrary}",
             has_doc,
             add
         ),
@@ -386,8 +386,9 @@ impl<L: LibraryFile> Libraries<L> {
 
     /// Write library file `data` as the save commands do: into the user library folder as
     /// `name`.`ext` with `user: true` (→ `path`, and `library`: its id), to `path`, else back as
-    /// `data` (text) or `dataBase64` (bytes); the results go into `out`.
-    pub(crate) fn write(&mut self, p: &Value, name: &str, ext: &str, data: FileData, out: &mut Value, cmd: &str) -> Result<()> {
+    /// `data` (text) or `dataBase64` (bytes); the results go into `out`. `files` writes the file.
+    pub(crate) fn write(&mut self, p: &Value, name: &str, ext: &str, data: FileData, out: &mut Value, files: &DataFiles<'_>) -> Result<()> {
+        let cmd = files.cmd();
         let bytes = match &data {
             FileData::Text(text) => text.as_bytes(),
             FileData::Binary(bytes) => bytes.as_slice(),
@@ -441,7 +442,7 @@ impl<L: LibraryFile> Libraries<L> {
             }
             let path = std::path::Path::new(&dir).join(&file).to_string_lossy().to_string();
             // The app's own folder, under a name made safe: no root applies.
-            crate::file_access::unconfined(|| create_dir(&dir).and_then(|()| write_file(&path, bytes)))?;
+            crate::file_access::unconfined(|| create_dir(&dir).and_then(|()| files.write(&path, bytes)))?;
             self.saved_as.insert(format!("user/{file}").to_lowercase(), SavedAs { name: name.to_string(), hash: Sha256::digest(bytes).into() });
             self.rescan();
             // The folder is the app's own: a confined request sees the file only inside its read roots.
@@ -450,7 +451,7 @@ impl<L: LibraryFile> Libraries<L> {
             }
             out["library"] = json!(format!("user/{file}"));
         } else if let Some(path) = path {
-            write_file(path, bytes)?;
+            files.write(path, bytes)?;
             out["path"] = json!(path);
         } else {
             match data {
@@ -978,7 +979,7 @@ fn save(s: &mut Session, p: &Value) -> Result<Value> {
     };
     let names = names_param(p, C)?;
     let st = s.doc()?;
-    let name = text_param(p, "name", C)?.map(str::trim).filter(|n| !n.is_empty()).map_or_else(|| stem(&st.title()).to_string(), str::to_string);
+    let name = text_param(p, "name", C)?.map(str::trim).filter(|n| !n.is_empty()).map_or_else(|| st.save_stem(), str::to_string);
     let mut lib = document_library(&st.doc, &names, name, false, C)?;
     // The colors on screen are those of the document's own profiles.
     let (bytes, limited) = with_active(doc_cms(&st.doc), || {
@@ -993,7 +994,8 @@ fn save(s: &mut Session, p: &Value) -> Result<Value> {
     let limited_names: Vec<_> = lib.iter().enumerate().filter(|(i, _)| limited.contains(i)).map(|(_, w)| w.name.clone()).collect();
     let warnings: Vec<String> = stop_limit_warning(&limited_names).into_iter().collect();
     let mut out = json!({"format": format.id(), "count": lib.iter().filter(|w| format.holds(&w.paint)).count(), "warnings": warnings});
-    s.swatch_libraries.write(p, &lib.name, format.id(), data, &mut out, C)?;
+    let files = DataFiles::of(s, C);
+    s.swatch_libraries.write(p, &lib.name, format.id(), data, &mut out, &files)?;
     Ok(out)
 }
 
@@ -1696,6 +1698,8 @@ fn add(s: &mut Session, p: &Value) -> Result<Value> {
     // The tints, gradients and pattern art come in with the colors that art linked to the same swatches shows here.
     let lib = shown_library(d, &lib).map_or(lib, Arc::new);
     let picked = picked(&lib, &names_param(p, C)?, C)?;
+    let fills_with_color = apply == Some("paint.setFill") && picked.first().is_some_and(|(_, w)| w.paint.color().is_some());
+    super::paint::check_selection_mesh_points(s, p, fills_with_color, C)?;
     // Swatches the document already has (same name and paint; for a pattern swatch, a swatch of the
     // same pattern) are reused, not added again. The patterns are in a built-in pattern library's
     // document, or in the document a loaded library was read from.
@@ -2133,7 +2137,7 @@ fn add(s: &mut Session, p: &Value) -> Result<Value> {
     if let (Some(cmd), Some((_, first))) = (apply, picked.first()) {
         let name = added.iter().chain(&existing).find(|(l, _)| *l == first.name).map_or(first.name.clone(), |(_, n)| n.clone());
         let only = super::paint::defaults_only(s, p, C, cmd == "paint.setStroke")?;
-        s.execute(cmd, &super::paint::with_defaults_only(json!({"swatch": name, "focus": focus}), only))?;
+        super::paint::paint_selection(s, p, cmd, json!({"swatch": name, "focus": focus}), only)?;
         // Adding and applying undo together.
         squash(s, undo_before, "Add to Swatches");
         out["applied"] = json!(name);

@@ -30,6 +30,8 @@ pub struct HistoryEntry {
     pub(crate) swatch_edits: Vec<crate::swatch_state::SwatchEdit>,
     /// Identity stamps for SVG Source objects this step restores after Undo frees their numeric IDs.
     pub(crate) svg_source_targets: Vec<(NodeId, u64)>,
+    /// The Action Studio entries that made type this redo step brings back ([`vectorcraft_doc::ActionStudio::note_undone`]).
+    pub(crate) studio_makers: Vec<u64>,
     /// The document as it was. It keeps no lookup cache ([`Document::drop_lookup_cache`]): a
     /// table per step would add up, and undoing builds it again once.
     pub doc: Arc<Document>,
@@ -132,13 +134,45 @@ impl TransformAgain {
 
     /// Update the live repeat state. A plain transform replaces both values, and a perspective
     /// transform alone leaves the plain transform intact. When the edit adds or extends a history
-    /// step, that state now repeats the new transform. Otherwise, keep its previous repeat value.
+    /// step, that state now repeats the new transform. Otherwise, also when the edit left the document
+    /// as it was, keep its previous repeat value.
     pub(crate) fn record(st: &mut crate::DocState, edited: bool, transform: Option<crate::LastTransform>, perspective: Option<serde_json::Value>) {
+        let edited = edited && st.unchanged_step.is_none();
         st.history_transform_again = (!edited).then(|| Self::at(st));
         if transform.is_some() {
             st.last_transform = transform;
         }
         st.last_perspective = perspective;
+        st.batch_transform_again = None;
+    }
+
+    /// Whether a transform that a command made in `st` is kept for Transform Again when the command ends
+    /// ([`TransformAgain::record_step`]). A drag's or a dialog's preview keeps its own when it is committed.
+    pub(crate) fn keeps_step(st: &crate::DocState, in_batch: bool) -> bool {
+        in_batch || st.interaction.is_none()
+    }
+
+    /// [`TransformAgain::record`] for a command that [`TransformAgain::keeps_step`] is true for. The transform of a
+    /// batch's step (`in_batch`) is kept apart, for the later steps of that batch or action: Transform Again after the
+    /// batch repeats what it did before it.
+    pub(crate) fn record_step(
+        st: &mut crate::DocState,
+        in_batch: bool,
+        edited: bool,
+        transform: Option<crate::LastTransform>,
+        perspective: Option<serde_json::Value>,
+    ) {
+        if st.interaction.is_none() {
+            Self::record(st, edited, transform, perspective);
+        } else if in_batch {
+            let transform = transform.or_else(|| st.transform_to_repeat(true).0.cloned());
+            st.batch_transform_again = Some(Self(Some(Arc::new(RepeatSnapshot { transform, perspective }))));
+        }
+    }
+
+    /// The transform and the perspective transform kept.
+    pub(crate) fn parts(&self) -> (Option<&crate::LastTransform>, Option<&serde_json::Value>) {
+        self.0.as_ref().map_or((None, None), |saved| (saved.transform.as_ref(), saved.perspective.as_ref()))
     }
 
     /// `st` goes to a history state at which Transform Again repeated this. With `follow`
@@ -162,6 +196,7 @@ impl TransformAgain {
             }
             st.cache_transform_again(self);
             st.history_transform_again = None;
+            st.batch_transform_again = None;
         } else {
             st.history_transform_again = Some(self);
         }
@@ -234,6 +269,7 @@ impl Clone for HistoryEntry {
             label: self.label.clone(),
             swatch_edits: self.swatch_edits.clone(),
             svg_source_targets: self.svg_source_targets.clone(),
+            studio_makers: self.studio_makers.clone(),
             doc: self.doc.clone(),
             selection: self.selection.clone(),
             bytes: self.bytes,
@@ -591,6 +627,7 @@ impl HistoryEntry {
             label,
             swatch_edits: vec![],
             svg_source_targets: vec![],
+            studio_makers: vec![],
             doc,
             selection,
             bytes,
@@ -670,6 +707,7 @@ impl HistoryEntry {
             label,
             swatch_edits: vec![],
             svg_source_targets: vec![],
+            studio_makers: vec![],
             doc,
             selection,
             bytes: costs.next_bytes,
@@ -708,6 +746,7 @@ impl HistoryEntry {
         let bytes = bytes
             + self.swatch_edits.capacity() * std::mem::size_of::<crate::swatch_state::SwatchEdit>()
             + self.svg_source_targets.capacity() * std::mem::size_of::<(NodeId, u64)>()
+            + self.studio_makers.capacity() * std::mem::size_of::<u64>()
             + self.swatch_edits.iter().map(|e| e.heap_bytes()).sum::<usize>();
         self.bytes = self.bytes.saturating_sub(self.metadata_bytes).saturating_add(bytes);
         self.next_bytes = self.next_bytes.saturating_sub(self.metadata_bytes).saturating_add(bytes);
@@ -896,6 +935,8 @@ pub(crate) struct SeenNow {
 pub(crate) struct SwatchPrefix {
     edits: Vec<crate::swatch_state::SwatchEdit>,
     heap_bytes: usize,
+    /// A trimmed step changed the paints or the stroke weight of new art.
+    new_art: bool,
 }
 
 impl Clone for SwatchPrefix {
@@ -903,7 +944,7 @@ impl Clone for SwatchPrefix {
         // Cloning the strings may shrink their allocations, so count the copies' heap.
         let edits = self.edits.clone();
         let heap_bytes = edits.iter().map(|e| e.heap_bytes()).sum();
-        Self { edits, heap_bytes }
+        Self { edits, heap_bytes, new_art: self.new_art }
     }
 }
 
@@ -1276,6 +1317,11 @@ impl History {
         self.swatch_prefix = Some(SwatchPrefix::default());
     }
 
+    /// Whether a step trimmed from a script's working history changed the paints or the stroke weight of new art.
+    pub(crate) fn trimmed_new_art(&self) -> bool {
+        self.swatch_prefix.as_ref().is_some_and(|prefix| prefix.new_art)
+    }
+
     /// Finish collecting trimmed script edits, removing their cached cost with them.
     pub(crate) fn take_swatch_prefix(&mut self) -> Vec<crate::swatch_state::SwatchEdit> {
         self.swatch_prefix.take().map_or_else(Vec::new, |prefix| prefix.edits)
@@ -1367,6 +1413,7 @@ impl History {
         }
         if let Some(prefix) = &mut self.swatch_prefix {
             for e in &mut dropped {
+                prefix.new_art |= e.color_mode_paints.is_some() || e.new_art_weight.is_some();
                 prefix.append(&mut e.swatch_edits);
             }
         }

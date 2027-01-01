@@ -288,7 +288,11 @@ pub fn type_beside_text(
         }
         if !run.style.fill.is_none() {
             drawn.apply_affine(t.xf);
-            let fill = FillLayer { overprint: run.style.overprint_fill, ..FillLayer::new(laid_out(&run.style.fill, layout.bounds, t.xf)) };
+            let fill = FillLayer {
+                opacity: run.style.fill_opacity,
+                overprint: run.style.overprint_fill,
+                ..FillLayer::new(laid_out(&run.style.fill, layout.bounds, t.xf))
+            };
             placed.extend(piece(&drawn, vec![AppearanceItem::Fill(fill)]));
         }
         if stroked {
@@ -327,7 +331,7 @@ pub fn type_as_outlines(n: &Node, t: &TextObject, strokes: TypeStrokes) -> Optio
     if strokes == TypeStrokes::Filled || crate::reshape::is_similarity(t.xf) || n.combines_letters() {
         return crate::outline_text_to_paint(n).map(TypePieces::from);
     }
-    let layout = vectorcraft_text::layout(FontDb::global(), t);
+    let layout = vectorcraft_text::laid_out(t);
     Some(type_beside_text(n, t, &layout, &n.appearance.items, &mut |_, _, _| false))
 }
 
@@ -575,15 +579,15 @@ impl Measure<'_> {
     }
 
     /// Take the fills and strokes that group or layer `n` has of its own, each on the shapes of its
-    /// members ([`crate::group::member_shapes`]).
+    /// members ([`crate::group::own_paint_shapes`]).
     fn group_paint(&mut self, n: &Node) -> bool {
         let rows: Vec<&AppearanceItem> = n.appearance.items.iter().filter(|i| self.writes(i)).collect();
         if rows.is_empty() {
             return true;
         }
-        let shapes = crate::group::member_shapes(Some(self.doc), n);
+        let shapes = crate::group::own_paint_shapes(Some(self.doc), n, |i| self.writes(i));
         let bounds = crate::reshape::clip_bounds(Some(self.doc), n);
-        rows.into_iter().all(|row| crate::group::item_art(n.id, row, &shapes, bounds).is_none_or(|art| self.node(&art, true)))
+        rows.into_iter().all(|row| crate::group::item_art(n.id, row, shapes.of(row), bounds).is_none_or(|art| self.node(&art, true)))
     }
 
     /// Take the art of the inline graphics in `t` that the writer draws, placed as the type places it. A
@@ -594,7 +598,7 @@ impl Measure<'_> {
         }
         let doc = self.doc;
         let t = doc.inline_resolved(t);
-        let layout = vectorcraft_text::layout(FontDb::global(), &t);
+        let layout = vectorcraft_text::laid_out(&t);
         self.inlines += 1;
         let fits = layout.inlines.iter().all(|graphic| {
             let Some(inline) = t.runs.get(graphic.run).and_then(|r| r.inline.as_ref()) else { return true };

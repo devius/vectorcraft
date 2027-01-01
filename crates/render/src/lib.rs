@@ -238,15 +238,17 @@ pub struct Renderer {
     /// view's coefficients (see [`Self::drawn_clip_of`]).
     snapped_clips: FrameCache<frame::ArtInView, SnappedClipEntry>,
     /// The regions of all that art paints, for the raster effects around it, kept as `snapped_clips`
-    /// keeps its own, by the bits of the raster effects resolution and by the view items that the frame
-    /// leaves out (see [`Self::painted_region`]).
-    painted_clips: FrameCache<(frame::ArtInView, u64, view_items::ViewItems), SnappedClipEntry>,
+    /// keeps its own, by the bits of the raster effects resolution, by the view items that the frame
+    /// leaves out and by whether it draws dashed lines as solid lines (see [`Self::painted_region`]).
+    painted_clips: FrameCache<(frame::ArtInView, u64, view_items::ViewItems, bool), SnappedClipEntry>,
     /// The view and edge smoothing that the last raster of an object with raster effects drew its
     /// type with, where they differ from those that the object is drawn with or a Rasterize effect of
     /// the object made it (see [`Self::keep_letters_grid`]). The object is held weakly so its address cannot be reused.
     letters_grids: FrameCache<frame::ArtInTypeGrid, (std::sync::Weak<Node>, (Affine, AntiAlias))>,
     /// Worker threads for the multithreaded rasterizer (0 = single-threaded).
     pub threads: u16,
+    /// Whether small frames are rasterized on the calling thread ([`Self::for_pictures`]).
+    for_pictures: bool,
     geom: PtrMap<usize, GeomEntry>,
     /// Objects with effects as Outline view draws and measures them, without those effects, by the
     /// address of the object (see [`Self::plain_in`]): the object, its copy and the frame stamp
@@ -335,6 +337,9 @@ pub struct Renderer {
     /// How many outlines of such art `strokes` has been given since they were last let go
     /// ([`Self::forget_made`]).
     made_strokes: usize,
+    /// Whether the art being drawn is that of a brush on a stroke that shows overprinting: the inline graphics
+    /// and color glyphs of its type then darken what is below them ([`Self::draw_type_picture`]).
+    brush_overprints: bool,
     /// Whether the art being drawn was made by a live object or an effect.
     in_made_art: bool,
     /// How much of that art the frame has drawn, counted for [`RenderOptions::made_art`].
@@ -673,6 +678,8 @@ pub struct Renderer {
     /// a supersampled render draws its larger frame, so outlines stay one output pixel wide. Type
     /// outlines and dotted guides scale by it too.
     hairline: f64,
+    /// The object being drawn, when it is a thin strip that lies beside another ([`thin::side_by_side`]).
+    beside_strip: Option<NodeId>,
     /// The colorized images stacked on one pixel grid in the document last drawn
     /// ([`Self::stack_of`]).
     stacks: Option<stacked::Stacks>,
@@ -752,10 +759,11 @@ mod view_items;
 pub use bounds::with_path_brush_hits;
 pub use bounds::{
     bounds_within_limit, brush_art_bounds_with, brush_art_meets_with, drawn_bounds, drawn_bounds_with, drawn_bounds_with_brush_art,
-    drawn_bounds_with_brush_art_each, drawn_bounds_without_guides_with, drawn_outline, drawn_outline_on_pixels, drawn_outline_with, drawn_outlines,
-    effect_bounds, effect_bounds_without_brush_art, effect_source_bounds, evaluated_within_limit, export_bounds, export_bounds_each,
-    export_bounds_without_brush_art_each, measured_within_limit, output_bounds, output_bounds_each, painted_bounds, painted_bounds_with,
-    painted_bounds_within_limit, painted_extent, painted_extent_with, rasterize_bounds, rasterize_bounds_with, rasterize_stage, rasterizes_in,
+    drawn_bounds_with_brush_art_apart, drawn_bounds_with_brush_art_each, drawn_bounds_without_guides_with, drawn_outline, drawn_outline_on_pixels,
+    drawn_outline_with, drawn_outlines, effect_bounds, effect_bounds_without_brush_art, effect_source_bounds, evaluated_within_limit, export_bounds,
+    export_bounds_each, export_bounds_without_brush_art_each, measured_within_limit, output_bounds, output_bounds_each, painted_bounds,
+    painted_bounds_with, painted_bounds_within_limit, painted_extent, painted_extent_with, rasterize_bounds, rasterize_bounds_with, rasterize_stage,
+    rasterizes_in,
 };
 pub use frame::FrameStats;
 use frame::{
@@ -764,7 +772,7 @@ use frame::{
 };
 #[cfg(test)]
 use frame::{OFFSCREEN_PIXELS, Slices};
-pub use geometry::region_pixels;
+pub use geometry::{may_overlap, region_pixels};
 pub use made_art::{PICTURE_ART, made_art_left_out};
 pub use node_checks::draws_placed_documents;
 pub use node_checks::draws_plugin_effects;

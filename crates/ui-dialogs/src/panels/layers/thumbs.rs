@@ -41,17 +41,18 @@ pub fn layer_thumbnails(ctx: &egui::Context, uid: u64) -> Thumbnails<LayerThumb<
 /// The name of the store of the [`link_thumbnails`].
 pub const LINK_THUMBS: &str = "vc-link-thumbs";
 
-/// The thumbnails of the Links panel's rows, for every document.
+/// The shared thumbnail store for the Links panel, the Repeater panel's sources, and Font Studio's Add Art dialog.
 pub fn link_thumbnails(ctx: &egui::Context) -> Thumbnails<NodeThumb> {
     Thumbnails::in_context(ctx, LINK_THUMBS, ThumbnailOptions::new())
 }
 
-/// Forget every thumbnail of document `uid`'s Layers panel, when it closes.
+/// Remove document `uid`'s [`layer_thumbnails`] and their store, when it closes.
 pub fn forget(ctx: &egui::Context, uid: u64) {
-    layer_thumbnails(ctx, uid).retain(ctx, |_| false);
+    Thumbnails::<LayerThumb<RowId>>::remove(ctx, layer_store(uid));
 }
 
-/// Keep the Links panel's thumbnails of the documents in `uids`, the open ones.
+/// Keeps thumbnails of the open documents in `uids` for the Links panel, the Repeater panel's sources, and Font Studio's
+/// Add Art dialog.
 pub fn retain_open(ctx: &egui::Context, uids: &[u64]) {
     link_thumbnails(ctx).retain(ctx, |key| uids.contains(&key.uid));
 }
