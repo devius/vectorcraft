@@ -16,6 +16,1980 @@
 # OpenType, the built-in workspace names and the bracketed perspective grid preset names. Keep
 # placeholders, ellipses and the leading/trailing spaces of fragments when editing.
 # Rows from main without Georgian (2026-11-25)
+	  |  	  |  
+	 a character to select it  |  	 სიმბოლოზე — მის მოსანიშნად  |  
+	 a closed path to type inside it  |  	 შეკრულ ტრაექტორიაზე — მის შიგნით ასაკრეფად  |  
+	 a corner point to cut it  |  	 კუთხოვან წერტილზე — მის წასაკვეთად  |  
+	 a curve to draw the circle that fits it there  |  	 მრუდზე — იმ ადგილას მასზე მორგებული წრის დასახატად  |  
+	 a curve, move to a side, click again to create the offset  |  	 მრუდზე, გადაიტანეთ მაუსი ერთ მხარეს და ხელახლა დაწკაპეთ წანაცვლების შესაქმნელად  |  
+	 a cut corner to restore it	 წაკვეთილ კუთხეზე — მის აღსადგენად
+	 a face of the plane widget to draw on that plane  |  	 სიბრტყის ვიჯეტის წახნაგზე — ამ სიბრტყეზე დასახატად  |  
+	 a filled object to add a mesh point  |  	 შევსებულ ობიექტზე — ბადის წერტილის დასამატებლად  |  
+	 a handle to change one side  |  	 სახელურის — ერთი მხარის შესაცვლელად  |  
+	 a merged shape to select it	 შერწყმულ ფიგურაზე — მის მოსანიშნად
+	 a mesh point or its handles to reshape the mesh  |  	 ბადის წერტილის ან მისი სახელურების — ბადის ფორმის შესაცვლელად  |  
+	 a mesh point to remove it	 ბადის წერტილზე — მის ამოსაშლელად
+	 a parametric shape to show its handles  |  	 პარამეტრულ ფიგურაზე — მისი სახელურების საჩვენებლად  |  
+	 a path to add an anchor point	 ტრაექტორიაზე — საყრდენი წერტილის დასამატებლად
+	 a path to add an anchor point  |  	 ტრაექტორიაზე — საყრდენი წერტილის დასამატებლად  |  
+	 a path to attach the selected objects to it  |  	 ტრაექტორიაზე — მასზე მონიშნული ობიექტების მისამაგრებლად  |  
+	 a path to split it there  |  	 ტრაექტორიაზე — მის იმ ადგილას დასაყოფად  |  
+	 a path to type along it  |  	 ტრაექტორიაზე — მის გასწვრივ ასაკრეფად  |  
+	 a point or edge to select it in every shape that shares it  |  	 წერტილზე ან კიდეზე — მის მოსანიშნად ყველა ფიგურაში, რომლისთვისაც ის საერთოა  |  
+	 a point to pull out its handles  |  	 წერტილის — მისი სახელურების გამოსაწევად  |  
+	 a point to stretch the path	 წერტილის — ტრაექტორიის გასაწელად
+	 a selected group's handles to rotate, space or move its objects  |  	 მონიშნული ჯგუფის სახელურების — მისი ობიექტების შემოსაბრუნებლად, გადასაადგილებლად ან მათ შორის შუალედების შესაცვლელად  |  
+	 a selected path to set the point that moves  |  	 მონიშნულ ტრაექტორიაზე — მოძრავი წერტილის დასაყენებლად  |  
+	 a size after the first point  |  	 — აკრიფეთ ზომა პირველი წერტილის დასმის შემდეგ  |  
+	 a slice to select it  |  	 ნაჭერზე — მის მოსანიშნად  |  
+	 a smooth point to make it a corner  |  	 გლუვ წერტილზე — მის კუთხოვნად საქცევად  |  
+	 across areas of selected paths to merge them  |  	 მონიშნული ტრაექტორიების არეებზე — მათ შესარწყმელად  |  
+	 across objects to select  |  	 ობიექტებზე — მოსანიშნად  |  
+	 across parts to remove them  |  	 ნაწილებზე — მათ მოსაცილებლად  |  
+	 across selected paths to cut them along a line  |  	 მონიშნულ ტრაექტორიებზე — მათ ხაზის გასწვრივ გასაჭრელად  |  
+	 across shapes to cut them  |  	 ფიგურებზე — მათ გასაჭრელად  |  
+	 along a selected path to erase that part of it	 მონიშნული ტრაექტორიის გასწვრივ — მისი ამ ნაწილის წასაშლელად
+	 along a selected path to smooth it  |  	 მონიშნული ტრაექტორიის გასწვრივ — მის გასაგლუვებლად  |  
+	 along the line to reflect across  |  	 არეკვლის ხაზის გასწვრივ  |  
+	 also resets it	 — ასევე შემობრუნების ჩამოსაყრელად
+	 an anchor point along its path  |  	 საყრდენი წერტილის — მისი ტრაექტორიის გასწვრივ  |  
+	 an anchor point to remove it	 საყრდენ წერტილზე — მის ამოსაშლელად
+	 an anchor point to remove it  |  	 საყრდენ წერტილზე — მის ამოსაშლელად  |  
+	 an area that paths enclose to fill it  |  	 ტრაექტორიებით შემოსაზღვრულ არეზე — მის შესავსებად  |  
+	 an end of an open path to make it longer or shorter  |  	 ღია ტრაექტორიის ბოლო წერტილის — მის დასაგრძელებლად ან დასამოკლებლად  |  
+	 an object to pick up its paint  |  	 ობიექტზე — მისი საღებავის ასაღებად  |  
+	 an object to select similar ones  |  	 ობიექტზე — მსგავსი ობიექტების მოსანიშნად  |  
+	 around anchor points to select them  |  	 საყრდენი წერტილების გარშემო — მათ მოსანიშნად  |  
+	 around whole objects to select them  |  	 მთლიანი ობიექტების გარშემო — მათ მოსანიშნად  |  
+	 as you release to close the path  |  	 აშვებისას — ტრაექტორიის შესაკრავად  |  
+	 as you release to keep the other side  |  	 აშვებისას — მეორე მხარის შესანარჩუნებლად  |  
+	 as you release to reflect a copy  |  	 აშვებისას — ასლის ასარეკლად  |  
+	 away from a selected shape's edge for a larger copy, or inward for a smaller one  |  	 მონიშნული ფიგურის კიდიდან გარეთ — უფრო დიდი ასლისთვის, ან შიგნით — უფრო პატარისთვის  |  
+	 between objects to snap the connector to their anchors  |  	 ობიექტებს შორის — შემაერთებლის მათ საყრდენ წერტილებზე მისაბმელად  |  
+	 between two matching anchors to merge the edges there  |  	 ორ შესაბამის საყრდენ წერტილს შორის — იქ არსებული კიდეების შესარწყმელად  |  
+	 between two points to measure  |  	 ორ წერტილს შორის — გასაზომად  |  
+	 by whole points	 — მთელი პუნქტებით
+	 choose its side  |  	 — მისი მხარის ასარჩევად  |  
+	 flips the arc  |  	 — რკალის შესაბრუნებლად  |  
+	 for 10 steps)  |  	 — 10 ბიჯისთვის)  |  
+	 for options	 — პარამეტრებისთვის
+	 for options  |  	 — პარამეტრებისთვის  |  
+	 for the angle  |  	 — კუთხისთვის  |  
+	 for the one at the pointer  |  	 — მაჩვენებელთან არსებული ნორმალისთვის  |  
+	 for the other side of the curve  |  	 — მრუდის მეორე მხარისთვის  |  
+	 from the center to draw  |  	 ცენტრიდან — დასახატად  |  
+	 from the second to set the radius  |  	 მეორედან — რადიუსის დასაყენებლად  |  
+	 in 15° steps  |  	 — 15°-იანი ბიჯით  |  
+	 in 45° steps	 — 45°-იანი ბიჯით
+	 in 45° steps  |  	 — 45°-იანი ბიჯით  |  
+	 nudges  |  	 — მცირედ გადასაწევად  |  
+	 over a curve to see its normals  |  	 მრუდზე — მისი ნორმალების სანახავად  |  
+	 over areas to paint them  |  	 არეებზე — მათ შესაღებად  |  
+	 over art to erase it  |  	 ნახატზე — მის წასაშლელად  |  
+	 over ends that cross to trim and join them	 გადაკვეთილ ბოლოებზე — მათ წასაკვეთად და შესაერთებლად
+	 over selected paths to crop them to a rectangle  |  	 მონიშნულ ტრაექტორიებზე — მათ მართკუთხედით ჩამოსაჭრელად  |  
+	 over selected paths to remove anchor points they can do without  |  	 მონიშნულ ტრაექტორიებზე — ზედმეტი საყრდენი წერტილების ამოსაშლელად  |  
+	 over shapes to merge or remove their areas  |  	 ფიგურებზე — მათი არეების შესარწყმელად ან მოსაცილებლად  |  
+	 over symbols to apply the fill of the style selected in the Graphic Styles panel  |  	 სიმბოლოებზე — გრაფიკული სტილების პანელში მონიშნული სტილის შევსების გამოსაყენებლად  |  
+	 over symbols to enlarge them  |  	 სიმბოლოებზე — მათ გასადიდებლად  |  
+	 over symbols to make them more transparent  |  	 სიმბოლოებზე — მათი გამჭვირვალობის გასაზრდელად  |  
+	 over symbols to move them  |  	 სიმბოლოებზე — მათ გადასაადგილებლად  |  
+	 over symbols to pull them together  |  	 სიმბოლოებზე — მათ ერთმანეთთან მოსაახლოებლად  |  
+	 over symbols to tint them with the fill color  |  	 სიმბოლოებზე — მათ შევსების ფერით დასატონირებლად  |  
+	 over symbols to turn them with the pointer  |  	 სიმბოლოებზე — მათ მაჩვენებლის მიმართულებით შემოსაბრუნებლად  |  
+	 over the ends of open paths to join them  |  	 ღია ტრაექტორიების ბოლოებზე — მათ შესაერთებლად  |  
+	 part of a Live Paint group to select it  |  	 ცოცხალი შეღებვის ჯგუფის ნაწილზე — მის მოსანიშნად  |  
+	 part of a path to remove it up to the next crossings  |  	 ტრაექტორიის ნაწილზე — მის მოსაცილებლად მომდევნო გადაკვეთებამდე  |  
+	 pressed and let go on its own switches between lines and arcs  |  	 — ცალკე დაჭერა და აშვება ხაზებსა და რკალებს შორის გადართავს  |  
+	 the axis across selected paths to cut and mirror them  |  	 მონიშნულ ტრაექტორიებზე — ღერძის გასავლებად, მათ გასაჭრელად და ასარეკლად  |  
+	 the canvas or the tool to put them back	 ტილოზე ან ხელსაწყოზე — მათ საწყის ადგილას დასაბრუნებლად
+	 the canvas or the tool to reset the rotation  |  	 ტილოზე ან ხელსაწყოზე — შემობრუნების ჩამოსაყრელად  |  
+	 the grid's handles to change it  |  	 ბადის სახელურების — მის შესაცვლელად  |  
+	 the spacing handle to change the horizontal and vertical spacing by the same distance  |  	 შუალედის სახელურის — ჰორიზონტალური და ვერტიკალური შუალედების ერთი და იმავე მანძილით შესაცვლელად  |  
+	 the two ends, then a point to shape the arc  |  	 ორ ბოლოზე, შემდეგ წერტილზე — რკალის ფორმის მისაცემად  |  
+	 to add  |  	 — დასამატებლად  |  
+	 to add a point  |  	 — წერტილის დასამატებლად  |  
+	 to add a width point  |  	 — სიგანის წერტილის დასამატებლად  |  
+	 to add or remove  |  	 — დასამატებლად ან ამოსაღებად  |  
+	 to add or remove more  |  	 — მეტის დასამატებლად ან ამოსაღებად  |  
+	 to also cut the width profile	 — სიგანის პროფილის გასაჭრელადაც
+	 to bring them forward  |  	 — მათ წინ გადმოსატანად  |  
+	 to cancel	 — გასაუქმებლად
+	 to change the distance (	 — მანძილის შესაცვლელად (
+	 to close it  |  	 — მის შესაკრავად  |  
+	 to constrain	 — მოძრაობის შესაზღუდად
+	 to cut along a straight line  |  	 — სწორი ხაზის გასწვრივ გასაჭრელად  |  
+	 to delete one  |  	 — ერთის წასაშლელად  |  
+	 to draw a path  |  	 — ტრაექტორიის დასახატად  |  
+	 to draw a straight line in 45° steps  |  	 — სწორი ხაზის 45°-იანი ბიჯით დასახატად  |  
+	 to draw the center, then click to place the other end  |  	 — ცენტრის დასახატად, შემდეგ დაწკაპეთ მეორე ბოლოს განსათავსებლად  |  
+	 to erase inside a rectangle  |  	 — მართკუთხედის შიგნით წასაშლელად  |  
+	 to follow the lower path	 — ქვედა ტრაექტორიაზე გასაყოლად
+	 to follow the upper path  |  	 — ზედა ტრაექტორიაზე გასაყოლად  |  
+	 to keep it upright  |  	 — მის ვერტიკალურ მდგომარეობაში შესანარჩუნებლად  |  
+	 to let go of the curve	 — მრუდის გასაშვებად
+	 to make the last segment straight or curved  |  	 — ბოლო სეგმენტის სწორად ან მრუდად საქცევად  |  
+	 to make them more opaque  |  	 — მათი გაუმჭვირვალობის გასაზრდელად  |  
+	 to merge the areas a rectangle touches  |  	 — იმ არეების შესარწყმელად, რომლებსაც მართკუთხედი ეხება  |  
+	 to move it  |  	 — მის გადასაადგილებლად  |  
+	 to move it on its own	 — მის დამოუკიდებლად გადასაადგილებლად
+	 to move or bend them together, with the points on their edges, or from a fill to move what is selected  |  	 — მათ ერთად გადასაადგილებლად ან მოსაღუნად, კიდეებზე მდებარე წერტილებიანად, შევსებიდან კი — მონიშნულის გადასაადგილებლად  |  
+	 to move the printed pages  |  	 — დასაბეჭდი გვერდების გადასაადგილებლად  |  
+	 to paint a filled shape  |  	 — შევსებული ფიგურის დასახატად  |  
+	 to paint a stroke  |  	 — მონასმის დასახატად  |  
+	 to paint level or upright  |  	 — ჰორიზონტალურად ან ვერტიკალურად დასახატად  |  
+	 to paint strokes instead of fills, or the other way around  |  	 — შევსებების ნაცვლად კონტურების შესაღებად, ან პირიქით  |  
+	 to place one with the last settings	 — ფიგურის ბოლო პარამეტრებით განსათავსებლად
+	 to push them apart  |  	 — მათ ერთმანეთისგან დასაშორებლად  |  
+	 to read its lengths and area  |  	 — მისი სიგრძეებისა და ფართობის სანახავად  |  
+	 to reduce the style  |  	 — სტილის შესასუსტებლად  |  
+	 to reduce the tint  |  	 — ტონირების შესასუსტებლად  |  
+	 to remove	 — ამოსაღებად
+	 to remove  |  	 — ამოსაღებად  |  
+	 to remove an area  |  	 — არის მოსაცილებლად  |  
+	 to remove more  |  	 — მეტის ამოსაშლელად  |  
+	 to remove the last corner	 — ბოლო კუთხის მოსაცილებლად
+	 to remove the parts a rectangle touches	 — იმ ნაწილების მოსაცილებლად, რომლებსაც მართკუთხედი ეხება
+	 to remove the selected slices	 — მონიშნული ნაჭრების მოსაცილებლად
+	 to remove them  |  	 — მათ მოსაცილებლად  |  
+	 to rotate it in the Free Transform mode  |  	 — მის შემოსაბრუნებლად თავისუფალი გარდაქმნის რეჟიმში  |  
+	 to scale or rotate it	 — მისი მასშტაბირებისთვის ან შემობრუნებისთვის
+	 to select one  |  	 — ერთის მოსანიშნად  |  
+	 to select the parts a rectangle touches  |  	 — იმ ნაწილების მოსანიშნად, რომლებსაც მართკუთხედი ეხება  |  
+	 to send them backward  |  	 — მათ უკან გადასატანად  |  
+	 to set the corners of a loop around anchor points  |  	 — საყრდენი წერტილების გარშემო მარყუჟის კუთხეების დასასმელად  |  
+	 to set the second end in 45° steps  |  	 — მეორე ბოლოს 45°-იანი ბიჯით დასაყენებლად  |  
+	 to shrink them  |  	 — მათ დასაპატარავებლად  |  
+	 to size the brush	 — ფუნჯის ზომისთვის
+	 to size the brush  |  	 — ფუნჯის ზომისთვის  |  
+	 to size the cut  |  	 — წაკვეთის ზომისთვის  |  
+	 to sketch a line, rectangle, ellipse or polygon  |  	 — ხაზის, მართკუთხედის, ელიფსის ან მრავალკუთხედის მოსახაზად  |  
+	 to smooth selected paths  |  	 — მონიშნული ტრაექტორიების გასაგლუვებლად  |  
+	 to spray symbols  |  	 — სიმბოლოების შესასხურებლად  |  
+	 to start over	 — თავიდან დასაწყებად
+	 to start over  |  	 — თავიდან დასაწყებად  |  
+	 to stop where the path runs in a 45° direction	 — იქ გასაჩერებლად, სადაც ტრაექტორია 45°-იანი მიმართულებით გადის
+	 to switch between a line, a curve and an arc  |  	 — ხაზს, მრუდსა და რკალს შორის გადასართავად  |  
+	 to toggle  |  	 — გადასართავად  |  
+	 to transform the selection  |  	 — მონიშნულის გარდასაქმნელად  |  
+	 to turn a copy  |  	 — ასლის შემოსაბრუნებლად  |  
+	 to turn in steps  |  	 — ბიჯებით შემოსაბრუნებლად  |  
+	 to turn only the bounding box  |  	 — მხოლოდ შემომსაზღვრელი ჩარჩოს შემოსაბრუნებლად  |  
+	 to turn the artwork again  |  	 — კვლავ ნახატის შემოსაბრუნებლად  |  
+	 to turn the view  |  	 — ხედის შემოსაბრუნებლად  |  
+	 to type along it  |  	 — მის გასწვრივ ასაკრეფად  |  
+	 to type inside a closed path  |  	 — შეკრული ტრაექტორიის შიგნით ასაკრეფად  |  
+	 two path segments for a circle that touches both  |  	 ტრაექტორიის ორ სეგმენტზე — ორივეს მხები წრისთვის  |  
+	 two points to draw a circle, or press the second and drag to a third  |  	 ორ წერტილზე — წრის დასახატად, ან მეორეზე დააჭირეთ და მესამემდე გადაათრიეთ  |  
+	 while dragging a handle to distort or shear	 სახელურის გადათრევისას — დეფორმაციისთვის ან დახრისთვის
+	 while dragging a selection box to switch between touched and enclosed objects	 მონიშვნის ჩარჩოს გადათრევისას — შეხებულ და სრულად მოქცეულ ობიექტებს შორის გადასართავად
+	 while dragging to change the curve  |  	 გადათრევისას — მრუდის შესაცვლელად  |  
+	 while dragging to change the number of dividers  |  	 გადათრევისას — გამყოფების რაოდენობის შესაცვლელად  |  
+	 while dragging to change the number of rays  |  	 გადათრევისას — სხივების რაოდენობის შესაცვლელად  |  
+	 while dragging to change the number of segments  |  	 გადათრევისას — სეგმენტების რაოდენობის შესაცვლელად  |  
+	 while dragging to change the number of sides or points  |  	 გადათრევისას — გვერდების ან წვეროების რაოდენობის შესაცვლელად  |  
+	 while dragging to open or close it  |  	 გადათრევისას — მის გასახსნელად ან შესაკრავად  |  
+	 while dragging to turn a 3D box	 გადათრევისას — 3D ყუთის შემოსაბრუნებლად
+	 while dragging to turn only the bounding box  |  	 გადათრევისას — მხოლოდ შემომსაზღვრელი ჩარჩოს შემოსაბრუნებლად  |  
+	Accent Glow	აქცენტის ფერის ნათება
+	Accent Tint	აქცენტის ფერის ტონირება
+	Action Studio	მოქმედებების სტუდია
+	Action Studio List	მოქმედებების სტუდიის სია
+	Action Studio Steps	მოქმედებების სტუდიის ნაბიჯები
+	Add AmbientCG Material	AmbientCG-ის მასალის დამატება
+	Add Bookmark	სანიშნის დამატება
+	Add Glyph Artboard	გლიფის სამუშაო დაფის დამატება
+	Add Glyph Artboards	გლიფების სამუშაო დაფების დამატება
+	Add Selection as Characters	მონიშნულის სიმბოლოებად დამატება
+	Add Selection as Characters…	მონიშნულის სიმბოლოებად დამატება…
+	Add Tool… Menu in Submenus	მენიუს „ხელსაწყოს დამატება…“ ქვემენიუებად დაყოფა
+	Add to Document Materials	დოკუმენტის მასალებში დამატება
+	Add to Material Library	მასალების ბიბლიოთეკაში დამატება
+	Add to Quick Actions	სწრაფ მოქმედებებში დამატება
+	Added Fonts…	დამატებული შრიფტები…
+	Alt-Drag Keeps the Copy When Alt Is Released First	Alt-გადათრევისას ასლის შენარჩუნება, თუ ჯერ Alt აუშვით
+	Angle Tick Step	კუთხის დანაყოფების ბიჯი
+	Application Bar	აპლიკაციის ზოლი
+	Application Frame	აპლიკაციის ჩარჩო
+	Apply Material	მასალის გამოყენება
+	Apply PDF Text Preference to AI Files	PDF ტექსტის პარამეტრის გამოყენება AI ფაილებისთვის
+	Apply Repeater Geometry	გამმეორებლის გეომეტრიის გამოყენება
+	Arrow Keys Move Selected Handles	მონიშნული სახელურების ისრიანი კლავიშებით გადაადგილება
+	Arrow Keys Nudge Artwork After a Click in the Layers Panel	შრეების პანელში დაწკაპუნების შემდეგ ნახატის ისრიანი კლავიშებით მცირედ გადაწევა
+	Arrow keys	ისრიანი კლავიშები
+	Artboards Panel	სამუშაო დაფების პანელი
+	Artboards Panel Click Selects the Artboard Tool	სამუშაო დაფების პანელში დაწკაპუნებით სამუშაო დაფის ხელსაწყოს არჩევა
+	Artwork Libraries	ნახატების ბიბლიოთეკები
+	Assign Glyph Artboards	გლიფების სამუშაო დაფების მინიჭება
+	Audit Font Outlines	შრიფტის კონტურების შემოწმება
+	Auto Space and Kern	ავტომატური დაშორება და კერნინგი
+	Basic Shape	საბაზო ფიგურა
+	Bend Segments Most Near the Pointer	სეგმენტების მაჩვენებელთან ახლოს ყველაზე მეტად მოღუნვა
+	Bhojpuri	ბჰოჯპური
+	Bookmarks	სანიშნეები
+	Break Path Text Apart	ტრაექტორიაზე განლაგებული ტექსტის დაშლა
+	Character Set Coverage	სიმბოლოთა ნაკრების დაფარვა
+	Character Settings for New Type	სიმბოლოს პარამეტრები ახალი ტექსტისთვის
+	Clear Action Studio List	მოქმედებების სტუდიის სიის გასუფთავება
+	Clear Material	მასალის გასუფთავება
+	Cmd/Ctrl-Drag Scales Both Handles in Proportion	Cmd/Ctrl-გადათრევით ორივე სახელურის პროპორციული მასშტაბირება
+	Collapse Action Studio Group	მოქმედებების სტუდიის ჯგუფის ჩაკეცვა
+	Color Tools	ფერის ხელსაწყოები
+	Compact Tabs	კომპაქტური ჩანართები
+	Compare Fonts	შრიფტების შედარება
+	Compare Fonts…	შრიფტების შედარება…
+	Convert to Artboards Offset	სამუშაო დაფებად გარდაქმნის წანაცვლება
+	Convert to CMY	CMY-ად გარდაქმნა
+	Convert to Symbol Set	სიმბოლოების ნაკრებად გარდაქმნა
+	Copy Library Items	ბიბლიოთეკის ელემენტების კოპირება
+	Copy Repeater Geometry	გამმეორებლის გეომეტრიის კოპირება
+	Create from All Selected	ყველა მონიშნულისგან შექმნა
+	Create in First Selected	პირველ მონიშნულში შექმნა
+	Create in Largest Object	უდიდეს ობიექტში შექმნა
+	Ctrl Locks the Rotation Line to an Axis	შემობრუნების ხაზის ღერძზე დამაგრება Ctrl-ით
+	Curvature Tool: Rubber Band	მრუდის ხელსაწყო: რეზინის ზოლი
+	Curve Normal Divisions	მრუდის ნორმალების დანაყოფები
+	Cut Width Profiles with Scissors (Shift+Alt)	სიგანის პროფილების მაკრატლით გაჭრა (Shift+Alt)
+	Cutting Machines	საჭრელი პლოტერები
+	Delete Action Studio Entry	მოქმედებების სტუდიის ჩანაწერის წაშლა
+	Delete Guide Grid Preset	დამხმარე ხაზების ბადის პრესეტის წაშლა
+	Delete Material	მასალის წაშლა
+	Delete Unused Panel Items	პანელების გამოუყენებელი ელემენტების წაშლა
+	Delete or Straighten Segment	სეგმენტის წაშლა ან გასწორება
+	Dim Others in Isolation Mode	დანარჩენის მკრთალად ჩვენება იზოლაციის რეჟიმში
+	Document Bar	დოკუმენტის ზოლი
+	Document Fonts	დოკუმენტის შრიფტები
+	Double-click the tool	ორმაგი დაწკაპუნება ხელსაწყოზე
+	Download Similar Font	მსგავსი შრიფტის ჩამოტვირთვა
+	Drag outside a corner	გადათრევა კუთხის გარეთ
+	Draw Shape Trail	ფიგურების კვალის დახატვა
+	Draw the Reflect Axis with One Drag	არეკვლის ღერძის ერთი გადათრევით დახატვა
+	Drawing Spacing Guides	შუალედის დამხმარე ხაზები ხატვისას
+	Dry Run Cut	ჭრის საცდელი გაშვება
+	Edit Bookmark	სანიშნის რედაქტირება
+	Edit Library Graphic	ბიბლიოთეკის გრაფიკის რედაქტირება
+	Edit Library Text	ბიბლიოთეკის ტექსტის რედაქტირება
+	Edit Mockup	მაკეტის რედაქტირება
+	Edit Repeater Sources	გამმეორებლის წყაროების რედაქტირება
+	Edit SVG Source	SVG-ის საწყისი კოდის რედაქტირება
+	Edit with Plug-in Tool	პლაგინის ხელსაწყოთი რედაქტირება
+	English: Canadian	ინგლისური: კანადა
+	Enter Isolation Mode Isolates the Active Layer When Nothing Is Selected	აქტიური შრის იზოლირება „იზოლაციის რეჟიმში შესვლისას“, როცა არაფერია მონიშნული
+	Estonian	ესტონური
+	Exit Retype Scan Mode	ხელახლა აკრეფის სკანირების რეჟიმიდან გამოსვლა
+	Expand as Wireframes Traces Strokes as Single Lines	„კარკასებად გაშლისას“ კონტურების ერთ ხაზად მოხაზვა
+	Export Custom Dictionary	მომხმარებლის ლექსიკონის ექსპორტირება
+	Export Font	შრიფტის ექსპორტირება
+	Export Font Collection	შრიფტების კოლექციის ექსპორტირება
+	Export Font Features	შრიფტის შესაძლებლობების ექსპორტირება
+	Export Font Specimen	შრიფტის ნიმუშის ექსპორტირება
+	Export Material…	მასალის ექსპორტირება…
+	Export Mojikumi Sets	Mojikumi-ს ნაკრებების ექსპორტირება
+	Export Print and Cut PDFs…	ბეჭდვისა და ჭრის PDF-ების ექსპორტირება…
+	Export Selection as Multiple Assets…	მონიშნულის რამდენიმე რესურსად ექსპორტირება…
+	Export Selection: One Asset Per Object	მონიშნულის ექსპორტირება: თითო რესურსი თითო ობიექტზე
+	Export Workspace…	სამუშაო სივრცის ექსპორტირება…
+	Extra Large	ძალიან დიდი
+	File Explorer	File Explorer
+	Find Art	ნახატის ძებნა
+	Find Similar Fonts to Download	ჩამოსატვირთი მსგავსი შრიფტების ძებნა
+	Fit Text to Path	ტექსტის ტრაექტორიაზე მორგება
+	Focus Selection Properties	მონიშნულის თვისებებზე ფოკუსირება
+	Font Collection Faces	შრიფტების კოლექციის შრიფტები
+	Font Coverage	შრიფტის დაფარვა
+	Font File Character Coverage	შრიფტის ფაილის სიმბოლოების დაფარვა
+	French: Canadian	ფრანგული: კანადა
+	Global Rulers	გლობალური სახაზავები
+	Glyph	გლიფი
+	Group Action Studio Entries	მოქმედებების სტუდიის ჩანაწერების დაჯგუფება
+	Group Kerning	ჯგუფური კერნინგი
+	Guide Grid	დამხმარე ხაზების ბადე
+	Guide Grid Presets	დამხმარე ხაზების ბადის პრესეტები
+	Guide Grid…	დამხმარე ხაზების ბადე…
+	Hide Anchor Points with the Selection and Shape Tools	საყრდენი წერტილების დამალვა მონიშვნისა და ფიგურების ხელსაწყოების გამოყენებისას
+	Hide Contour Gradient Type	მოხაზულობის გრადიენტის ტიპის დამალვა
+	Hide East Asian Options	აღმოსავლეთაზიური პარამეტრების დამალვა
+	Hide Font Metric Guides	შრიფტის მეტრიკის დამხმარე ხაზების დამალვა
+	Hide Indic Options	ინდური პარამეტრების დამალვა
+	Hide Object Centers	ობიექტების ცენტრების დამალვა
+	Hide Outside Edge Align Buttons	კიდის გარეთ სწორების ღილაკების დამალვა
+	Hide Push Together Buttons	ერთმანეთთან მიჯრის ღილაკების დამალვა
+	Hide Snap Options in the Properties Panel	მიბმის პარამეტრების დამალვა თვისებების პანელში
+	Hide Snapping Controls in the Status Bar	მიბმის მართვის ელემენტების დამალვა სტატუსის ზოლში
+	Highlight Nearest Scissors Cut Point	მაკრატლით ჭრის უახლოესი წერტილის გამოკვეთა
+	History Limit…	ისტორიის ლიმიტი…
+	Horizontal Align Outside Left	ჰორიზონტალურად მარცხენა კიდის გარეთ სწორება
+	Horizontal Align Outside Right	ჰორიზონტალურად მარჯვენა კიდის გარეთ სწორება
+	Horizontal Push Together	ჰორიზონტალურად ერთმანეთთან მიჯრა
+	Hungarian	უნგრული
+	Icelandic	ისლანდიური
+	Import AmbientCG Material	AmbientCG-ის მასალის იმპორტირება
+	Import Custom Dictionary	მომხმარებლის ლექსიკონის იმპორტირება
+	Import Font Features	შრიფტის შესაძლებლობების იმპორტირება
+	Import Font Outlines	შრიფტის კონტურების იმპორტირება
+	Import Material…	მასალის იმპორტირება…
+	Import Mojikumi Sets	Mojikumi-ს ნაკრებების იმპორტირება
+	Import Workspace…	სამუშაო სივრცის იმპორტირება…
+	Install Font	შრიფტის ინსტალაცია
+	Invert Colors Under Selected Text	მონიშნული ტექსტის ქვეშ ფერების შებრუნება
+	Invert While Held	შებრუნება დაჭერის განმავლობაში
+	Kashmiri: Arabic	ქაშმირული: არაბული
+	Kashmiri: Devanagari	ქაშმირული: დევანაგარი
+	Keep Bounding Box Square to the Page	შემომსაზღვრელი ჩარჩოს გვერდის პარალელურად შენარჩუნება
+	Keep Dimension Tool Options with Each Document	ზომის ხელსაწყოს პარამეტრების თითოეულ დოკუმენტში შენახვა
+	Keep Ellipses with Other Anchor Counts Live	საყრდენი წერტილების სხვა რაოდენობის ელიფსების ცოცხლად შენარჩუნება
+	Keep Font	შრიფტის დატოვება
+	Last Closed	ბოლოს დახურული
+	Latvian	ლატვიური
+	Level Guides While Rotating	გასწორების დამხმარე ხაზები შემობრუნებისას
+	List Open Documents	გახსნილი დოკუმენტების სია
+	List Quick Actions	სწრაფი მოქმედებების სია
+	List Repeater Geometry	გამმეორებლის გეომეტრიის სია
+	Lithuanian	ლიეტუვური
+	Load Fonts From the Document's Fonts Folder	შრიფტების ჩატვირთვა დოკუმენტის შრიფტების საქაღალდიდან
+	Load FreeHand Data into Clipboard	FreeHand-ის მონაცემების გაცვლის ბუფერში ჩატვირთვა
+	Look Inside ZIP Archives	ZIP არქივების შიგთავსის დათვალიერება
+	Maithili	მაითილი
+	Make Gradient	გრადიენტის შექმნა
+	Make Mockup	მაკეტის შექმნა
+	Mark the First Anchor of Selected Paths	მონიშნული ტრაექტორიების პირველი საყრდენი წერტილის მარკირება
+	Material Library	მასალების ბიბლიოთეკა
+	Material Properties	მასალის თვისებები
+	Measure Closest Distance	უმცირესი მანძილის გაზომვა
+	Menus	მენიუები
+	Mockup	მაკეტი
+	Mockup Info	მაკეტის ინფორმაცია
+	Mockup Relief	მაკეტის რელიეფი
+	Mojikumi Sets	Mojikumi-ს ნაკრებები
+	Mojikumi Settings…	Mojikumi-ს პარამეტრები…
+	Move Action Studio Entry	მოქმედებების სტუდიის ჩანაწერის გადატანა
+	Move Library Items	ბიბლიოთეკის ელემენტების გადატანა
+	Move Quick Action	სწრაფი მოქმედების გადატანა
+	Nest Repeat	გამეორების ჩადგმა
+	New Empty Pattern	ახალი ცარიელი პატერნი
+	New Material	ახალი მასალა
+	Norwegian: Nynorsk	ნორვეგიული: ნიუნორსკი
+	Object Tools	ობიექტის ხელსაწყოები
+	Offer a Clipboard Preset Sized to Copied Art	გაცვლის ბუფერის პრესეტის შეთავაზება კოპირებული ნახატის ზომით
+	Open Action Studio	მოქმედებების სტუდიის გახსნა
+	Open Repeat Options After Making a Repeat	გამეორების შექმნის შემდეგ მისი პარამეტრების გახსნა
+	Open Swatch Color Groups as Folders	ფერის ნიმუშების ფერთა ჯგუფების საქაღალდეებად გახსნა
+	Order of Selected Characters	მონიშნული სიმბოლოების რიგი
+	Other Angle Tick Step…	კუთხის დანაყოფების სხვა ბიჯი…
+	Other Shift Step While Rotating…	Shift-ის სხვა ბიჯი შემობრუნებისას…
+	Panel Dividers	პანელების გამყოფები
+	Parallel Offset	პარალელური წანაცვლება
+	Parallel Offset Tool	პარალელური წანაცვლების ხელსაწყო
+	Paste Repeater Geometry	გამმეორებლის გეომეტრიის ჩასმა
+	Paste Text	ტექსტის ჩასმა
+	Patch Document	დოკუმენტის ნაწილობრივ შეცვლა
+	Path Text Distance	ტექსტის მანძილი ტრაექტორიიდან
+	Pause Action Studio Recording	მოქმედებების სტუდიის ჩაწერის შეჩერება
+	Pause Recording	ჩაწერის შეჩერება
+	Pause Recording a Command Type	ბრძანების ტიპის ჩაწერის შეჩერება
+	Pen Options: Auto Add/Delete	კალმის პარამეტრები: ავტომატური დამატება/წაშლა
+	Pen Options: Rubber Band	კალმის პარამეტრები: რეზინის ზოლი
+	Pick Word in Retype Scan	სიტყვის არჩევა ხელახლა აკრეფის სკანირებისას
+	Play Action Studio Entry	მოქმედებების სტუდიის ჩანაწერის შესრულება
+	Plug-in Host Capabilities	პლაგინების ჰოსტის შესაძლებლობები
+	Point at a path	მიიტანეთ მაჩვენებელი ტრაექტორიასთან
+	Portuguese: Brazilian	პორტუგალიური: ბრაზილია
+	Preview AmbientCG Material	AmbientCG-ის მასალის წინასწარი ნახვა
+	Preview Cut	ჭრის წინასწარი ნახვა
+	Print Size at 100%	ბეჭდვის ზომა 100%-ზე
+	Printer Options	პრინტერის პარამეტრები
+	Prioritize Snap Targets Over Grid	მიბმის სამიზნეებისთვის უპირატესობის მინიჭება ბადესთან შედარებით
+	Push Together	ერთმანეთთან მიჯრა
+	Rarity Tiers	იშვიათობის დონეები
+	Read PPD	PPD-ის წაკითხვა
+	Recorded Operations	ჩაწერილი ოპერაციები
+	Release Mockup	მაკეტის მოხსნა
+	Remove Bookmark	სანიშნის მოცილება
+	Remove Installed Font	დაინსტალირებული შრიფტის მოცილება
+	Remove from Material Library	მასალების ბიბლიოთეკიდან მოცილება
+	Remove from Quick Actions	სწრაფი მოქმედებებიდან მოცილება
+	Rename Action Studio Entry	მოქმედებების სტუდიის ჩანაწერის სახელის შეცვლა
+	Rename Material	მასალის სახელის შეცვლა
+	Reopen Closed Document	დახურული დოკუმენტის ხელახლა გახსნა
+	Reopen Closed Document 1	დახურული დოკუმენტის ხელახლა გახსნა 1
+	Reopen Closed Document 2	დახურული დოკუმენტის ხელახლა გახსნა 2
+	Reopen Closed Document 3	დახურული დოკუმენტის ხელახლა გახსნა 3
+	Reopen Closed Document 4	დახურული დოკუმენტის ხელახლა გახსნა 4
+	Reopen Closed Document 5	დახურული დოკუმენტის ხელახლა გახსნა 5
+	Repeater Create Mode	გამმეორებლის შექმნის რეჟიმი
+	Repeater Info	გამმეორებლის ინფორმაცია
+	Repeater Sources	გამმეორებლის წყაროები
+	Replace Art	ნახატის ჩანაცვლება
+	Replace Artwork	ნახატის ჩანაცვლება
+	Replace Material Map	მასალის რუკის ჩანაცვლება
+	Replay Recorded Operation	ჩაწერილი ოპერაციის გამეორება
+	Reset Constrain Angle	კუთხის შეზღუდვის ჩამოყრა
+	Reset Quick Actions	სწრაფი მოქმედებების ჩამოყრა
+	Resize Repeater Grids by Changing the Copy Count	გამმეორებლის ბადეების ზომის შეცვლა ასლების რაოდენობის შეცვლით
+	Resume Recording	ჩაწერის გაგრძელება
+	Resume Recording All Command Types	ყველა ტიპის ბრძანების ჩაწერის გაგრძელება
+	Retype Scan Mode	ხელახლა აკრეფის სკანირების რეჟიმი
+	Retype Script	ხელახლა აკრეფის დამწერლობა
+	Right-Click W or H to Choose a Unit	ერთეულის არჩევა სიგ. ან სიმ. ველზე მარჯვენა ღილაკით დაწკაპუნებით
+	Romanian	რუმინული
+	Sample Ink Coverage	მელნით დაფარვის ნიმუშის აღება
+	Save Font Settings	შრიფტის პარამეტრების შენახვა
+	Save Guide Grid Preset	დამხმარე ხაზების ბადის პრესეტის შენახვა
+	Save Repeater Geometry	გამმეორებლის გეომეტრიის შენახვა
+	Scale Strokes in Symbol Instances	კონტურების მასშტაბირება სიმბოლოს ეგზემპლარებში
+	Scan for Words and Matching Fonts	სიტყვებისა და შესაბამისი შრიფტების სკანირება
+	Scissors Tool: Show Nearest Cut Point	მაკრატლის ხელსაწყო: ჭრის უახლოესი წერტილის ჩვენება
+	Scribble	ჯღაბნა
+	Search AmbientCG Materials	AmbientCG-ის მასალების ძიება
+	Search Art and Text	ნახატისა და ტექსტის ძიება
+	Search Commands Also Finds Settings Inside Panels and Dialogs	„ბრძანებების ძებნა“ პანელებისა და დიალოგების პარამეტრებსაც პოულობს
+	Select Blends and Envelopes by Artwork	გადასვლებისა და გარსების მონიშვნა ნახატით
+	Select Gradient Midpoint	გრადიენტის შუა წერტილის მონიშვნა
+	Select Only the Shapes When Releasing a Repeater	გამმეორებლის მოხსნისას მხოლოდ ფიგურების მონიშვნა
+	Select Search Matches	ძიების დამთხვევების მონიშვნა
+	Select Shared Points	საერთო წერტილების მონიშვნა
+	Select Type Path	ტექსტის ტრაექტორიის მონიშვნა
+	Selection Box: Drag Direction	მონიშვნის ჩარჩო: გადათრევის მიმართულება
+	Selection Box: Fully Enclosed	მონიშვნის ჩარჩო: სრულად მოქცეული
+	Selection Box: Touching	მონიშვნის ჩარჩო: შეხებით
+	Set Action Studio Entry Params	მოქმედებების სტუდიის ჩანაწერის პარამეტრების დაყენება
+	Set Action Studio Function Key	მოქმედებების სტუდიის ფუნქციური კლავიშის დაყენება
+	Set Action Studio History Limit	მოქმედებების სტუდიის ისტორიის ლიმიტის დაყენება
+	Set Action Studio Lock	მოქმედებების სტუდიის ჩაკეტვის დაყენება
+	Set Length	სიგრძის დაყენება
+	Set Library Thumbnail Size	ბიბლიოთეკის ესკიზების ზომის დაყენება
+	Set Workspace Options	სამუშაო სივრცის პარამეტრების დაყენება
+	Set Workspace Units	სამუშაო სივრცის ერთეულების დაყენება
+	Shared Points Tool	საერთო წერტილების ხელსაწყო
+	Shift Step While Rotating	Shift-ის ბიჯი შემობრუნებისას
+	Show All Panels in One List	ყველა პანელის ერთ სიაში ჩვენება
+	Show App Icon Instead of Artwork in File Explorer	File Explorer-ში ნახატის ნაცვლად აპის ხატულის ჩვენება
+	Show Clipped Art in Isolation Mode	მოჭრილი ნახატის ჩვენება იზოლაციის რეჟიმში
+	Show Cross Guide While Rotating View	ჯვარედინი დამხმარე ხაზის ჩვენება ხედის შემობრუნებისას
+	Show Curve Normals	მრუდის ნორმალების ჩვენება
+	Show Font Metric Guides	შრიფტის მეტრიკის დამხმარე ხაზების ჩვენება
+	Show Grid as Dots	ბადის წერტილებად ჩვენება
+	Show Object Centers	ობიექტების ცენტრების ჩვენება
+	Show Outside Edge Align Buttons	კიდის გარეთ სწორების ღილაკების ჩვენება
+	Show Push Together Buttons	ერთმანეთთან მიჯრის ღილაკების ჩვენება
+	Show Raster Options in Export As	რასტრული პარამეტრების ჩვენება ფანჯარაში „ექსპორტირება ფორმატში“
+	Show Render Times in the Status Bar	რენდერის დროის ჩვენება სტატუსის ზოლში
+	Show Selection Count in Control Bar	მონიშნულთა რაოდენობის ჩვენება მართვის ზოლში
+	Show Transparency Grid by Default	გამჭვირვალობის ბადის ნაგულისხმევად ჩვენება
+	Show a Start Arrow with the Width Tool	საწყისი ისრის ჩვენება სიგანის ხელსაწყოსთან
+	Slide Mesh Point	ბადის წერტილის გასრიალება
+	Slovak	სლოვაკური
+	Slovenian	სლოვენური
+	Smaller Steps for X, Y, W and H in Large Units	უფრო მცირე ბიჯი X, Y, სიგ. და სიმ. ველებისთვის დიდ ერთეულებში
+	Smart Connector Info	ჭკვიანი შემაერთებლის ინფორმაცია
+	Smart Guides Preferences…	ჭკვიანი დამხმარე ხაზების პარამეტრები…
+	Snap Keyboard Nudges to Grid	კლავიატურით მცირედ გადაწევისას ბადეზე მიბმა
+	Snap Moved Objects Tangent to Paths	გადაადგილებული ობიექტების ტრაექტორიებზე მხებად მიბმა
+	Snap Moved Objects by Nearest Point	გადაადგილებული ობიექტების უახლოესი წერტილით მიბმა
+	Snap Only Inside the Isolated Group	მიბმა მხოლოდ იზოლირებული ჯგუფის შიგნით
+	Snap Only to the Active Artboard	მიბმა მხოლოდ აქტიურ სამუშაო დაფაზე
+	Snap to Slices	ნაჭრებზე მიბმა
+	Snapping Preset	მიბმის პრესეტი
+	Snapping Scope	მიბმის არეალი
+	Start Action Studio Recording Automatically	მოქმედებების სტუდიის ჩაწერის ავტომატურად დაწყება
+	Start New Repeaters From the Last Settings	ახალი გამმეორებლების ბოლო პარამეტრებით დაწყება
+	Stop Similar Font Download	მსგავსი შრიფტის ჩამოტვირთვის შეწყვეტა
+	Suggest Kerning	კერნინგის შეთავაზება
+	Task Bar Fill and Stroke Popovers	ამოცანების ზოლის შევსებისა და კონტურის ამომხტარი პანელები
+	Toggle Action Step Dialogs	მოქმედების ნაბიჯების დიალოგების გადართვა
+	Toggle Preference	პარამეტრის გადართვა
+	Tool Icon Size	ხელსაწყოების ხატულების ზომა
+	Tool Settings…	ხელსაწყოს პარამეტრები…
+	Torn-Off Tool Groups in a Row	ზოლიდან მოხსნილი ხელსაწყოთა ჯგუფების ერთ მწკრივად ჩვენება
+	Transform Again Follows Undo History	„გარდაქმნის გამეორება“ დაბრუნების ისტორიის მიხედვით
+	Transform Each with Key Object	თითოეულის გარდაქმნა საკვანძო ობიექტით
+	Ukrainian	უკრაინული
+	Up or Down	ზემოთ ან ქვემოთ
+	Up/Down	ზემოთ/ქვემოთ
+	Update Linked Font Metrics	დაკავშირებული შრიფტის მეტრიკის განახლება
+	Use Checkmarks for Menu Toggles	მენიუს გადამრთველებისთვის მონიშვნის ნიშნების გამოყენება
+	Use Fonts for This Document	შრიფტების ამ დოკუმენტისთვის გამოყენება
+	Used Art Inventory	გამოყენებული ნახატების ნუსხა
+	Vector Bevel…	ვექტორული წაკვეთა…
+	Vertical Align Outside Bottom	ვერტიკალურად ქვედა კიდის გარეთ სწორება
+	Vertical Align Outside Top	ვერტიკალურად ზედა კიდის გარეთ სწორება
+	Vertical Push Together	ვერტიკალურად ერთმანეთთან მიჯრა
+	Warn When Type Runs Over an Artboard's Edge	გაფრთხილება, როცა ტექსტი სამუშაო დაფის კიდეს სცდება
+	Web and Scripting	ვები და სკრიპტები
+	What's New…	რა არის ახალი…
+	Width Profile Start	სიგანის პროფილის დასაწყისი
+	[ or ]	[ ან ]
+	(for up, down arrow)	(ისრებისთვის ზემოთ და ქვემოთ)
+	({count}) {name}	({count}) {name}
+	1 copy	1 ასლი
+	1 item played	შესრულდა 1 ელემენტი
+	12 Columns	12 სვეტი
+	2 Columns	2 სვეტი
+	3 Columns	3 სვეტი
+	3D Materials and Reflections	3D მასალები და ანარეკლები
+	3D Models for Other Apps	3D მოდელები სხვა აპებისთვის
+	3D assets are written in the 3D Format set in the Asset Export panel.	3D რესურსები იწერება იმ 3D ფორმატში, რომელიც რესურსების ექსპორტის პანელშია დაყენებული.
+	3D assets keep their own names and go into the export folder itself.	3D რესურსები საკუთარ სახელებს ინარჩუნებს და უშუალოდ ექსპორტის საქაღალდეში იწერება.
+	A Language pack matches this type better: {language}.	ამ ტექსტს უკეთ შეესაბამება ენის პაკეტი: {language}.
+	A Repeater needs at least one source.	გამმეორებელს მინიმუმ ერთი წყარო სჭირდება.
+	A character that several fonts have comes from the first one. Drag a font to move it.	თუ სიმბოლო რამდენიმე შრიფტშია, ის პირველი მათგანიდან აიღება. შრიფტის გადასატანად გადაათრიეთ ის.
+	A color point is outside the drawing's coordinate limit. Reopen this dialog to continue.	ფერის წერტილი ნახაზის კოორდინატების ზღვარს სცდება. გასაგრძელებლად ხელახლა გახსენით ეს დიალოგი.
+	A continuous arc follows the incoming direction and has only one side	უწყვეტი რკალი შემომავალ მიმართულებას მიჰყვება და მხოლოდ ერთი მხარე აქვს
+	A factor (2x), a width (512w), a height (512h) or a resolution (300ppi)	კოეფიციენტი (2x), სიგანე (512w), სიმაღლე (512h) ან გარჩევადობა (300ppi)
+	A font file must be between 1 byte and 64 MiB.	შრიფტის ფაილის ზომა უნდა იყოს 1 ბაიტიდან 64 MiB-მდე.
+	A font holds up to 10,920 pairs. Pairs left out: {count}.	შრიფტი იტევს მაქსიმუმ 10920 წყვილს. გამოტოვებული წყვილი: {count}.
+	A font is still being installed or removed.	შრიფტის ინსტალაცია ან მოცილება ჯერ კიდევ მიმდინარეობს.
+	A linked color swatch changed. Reopen this dialog to continue.	დაკავშირებული ფერის ნიმუში შეიცვალა. გასაგრძელებლად ხელახლა გახსენით ეს დიალოგი.
+	A new size applies to every open document and to new ones.	ახალი ზომა გამოიყენება ყველა ღია დოკუმენტსა და ახალ დოკუმენტებში.
+	A placed file has not been read in full, so its inks may be missing.	განთავსებული ფაილი სრულად არ წაკითხულა, ამიტომ მისი მელნები შეიძლება აკლდეს.
+	A removed font stays in use until the page reloads.	მოცილებული შრიფტი გამოიყენება, სანამ გვერდი არ გადაიტვირთება.
+	A set of the document has this name until you click OK. Give the new set another name.	OK-ზე დაწკაპუნებამდე ეს სახელი დოკუმენტის ერთ-ერთ ნაკრებს ჰქვია. ახალ ნაკრებს სხვა სახელი დაარქვით.
+	A tilde marks an estimated color bearing.	ტილდა აღნიშნავს, რომ ფერადი გლიფის გვერდითი ველი მიახლოებითია.
+	AI Agents	AI აგენტები
+	AVIF and JPEG XL Images	AVIF და JPEG XL გამოსახულებები
+	Above	ზემოთ
+	Absolute Spacing	აბსოლუტური ინტერვალი
+	Action Studio is still playing recorded operations	მოქმედებების სტუდია ჯერ კიდევ ასრულებს ჩაწერილ ოპერაციებს
+	Action Studio records your actions. You can play, group, save and assign key to them.\nPress Record icon to start recording your actions.	მოქმედებების სტუდია იწერს თქვენს მოქმედებებს. შეგიძლიათ მათი შესრულება, დაჯგუფება, შენახვა და მათთვის კლავიშის მინიჭება.\nმოქმედებების ჩაწერის დასაწყებად დააჭირეთ ჩაწერის ხატულას.
+	Activate Parallel Offset Tool	პარალელური წანაცვლების ხელსაწყოს გააქტიურება
+	Activate the target document before opening this dialog.	ამ დიალოგის გახსნამდე გაააქტიურეთ სამიზნე დოკუმენტი.
+	Active glyph artboard	გლიფის აქტიური სამუშაო დაფა
+	Add Font	შრიფტის დამატება
+	Add Fonts…	შრიფტების დამატება…
+	Add SVG color glyphs to the font	შრიფტში SVG ფერადი გლიფების დამატება
+	Add Selection as Characters works on the document it was opened on	„მონიშნულის სიმბოლოებად დამატება“ მხოლოდ იმ დოკუმენტში მუშაობს, რომელშიც გაიხსნა
+	Add Symbol	სიმბოლოს დამატება
+	Add To My Library	ჩემს ბიბლიოთეკაში დამატება
+	Add a font that can be read.	დაამატეთ შრიფტი, რომლის წაკითხვაც შესაძლებელია.
+	Add a symbol to the drawing to use it as a Repeater source.	გამმეორებლის წყაროდ გამოსაყენებლად ნახაზს სიმბოლო დაამატეთ.
+	Add a tool to the toolbar and see where you point while you use it	ხელსაწყოთა ზოლში ხელსაწყოს დამატება და მისი გამოყენებისას იმის დანახვა, სად მიუთითებთ
+	Add all missing artboards	ყველა ნაკლული სამუშაო დაფის დამატება
+	Add artwork to the Symbols panel to map it here.	აქ მისაბმელად ნახატი დაამატეთ სიმბოლოების პანელში.
+	Add glyph artboard	გლიფის სამუშაო დაფის დამატება
+	Add palette	პალიტრის დამატება
+	Add to Document	დოკუმენტში დამატება
+	Add vertical metrics to the font	შრიფტში ვერტიკალური მეტრიკის დამატება
+	Added Fonts	დამატებული შრიფტები
+	Added fonts are kept in the web app.	დამატებული შრიფტები ვებაპში ინახება.
+	Adding all missing characters would map more than 65,000 glyphs.	ყველა ნაკლული სიმბოლოს დამატება 65000-ზე მეტ გლიფს დააკავშირებდა სიმბოლოებთან.
+	Additional artwork is partially selected.	დამატებითი ნახატი ნაწილობრივაა მონიშნული.
+	Add…	დამატება…
+	Advance	ბიჯი
+	Agents Can Use All Your Files	აგენტებს თქვენი ყველა ფაილის გამოყენება შეუძლიათ
+	Align Columns	სვეტების სწორება
+	Align Rows	სტრიქონების სწორება
+	All Assets	ყველა რესურსი
+	All Sources	ყველა წყარო
+	All glyph artboards	გლიფების ყველა სამუშაო დაფა
+	Allow	დაშვება
+	Allow Agent Control is off in the preferences file, so there is no setup command to copy.	„აგენტის მიერ მართვის დაშვება“ პარამეტრების ფაილში გამორთულია, ამიტომ დასაკოპირებელი დაყენების ბრძანება არ არის.
+	Along Path	ტრაექტორიის გასწვრივ
+	Alternate glyph name	ალტერნატიული გლიფის სახელი
+	Alternate glyphs	ალტერნატიული გლიფები
+	Alternates (A=BC)	ალტერნატივები (A=BC)
+	Ambient Occlusion	გარემოს დაჩრდილვა
+	Amplitude:	ამპლიტუდა:
+	An agent can then open, change and replace any file that you can.	ამის შემდეგ აგენტი შეძლებს ნებისმიერი იმ ფაილის გახსნას, შეცვლასა და ჩანაცვლებას, რომელზეც თქვენ გაქვთ წვდომა.
+	An agent folder can't be opened, so there is no setup command to copy.	აგენტის საქაღალდის გახსნა შეუძლებელია, ამიტომ დასაკოპირებელი დაყენების ბრძანება არ არის.
+	An agent has used this Preferences window. Close it and open it again to turn this setting on.	პარამეტრების ეს ფანჯარა აგენტმა გამოიყენა. ამ პარამეტრის ჩასართავად დახურეთ ფანჯარა და ხელახლა გახსენით.
+	An ellipse drawn with more or fewer than 4 anchor points stays a live shape, so you can still cut it into a pie with its widgets or angles. When off, it is drawn as a plain path.	4-ზე მეტი ან ნაკლები საყრდენი წერტილით დახატული ელიფსი ცოცხალ ფიგურად რჩება, ამიტომ მისგან სექტორის გამოჭრა ვიჯეტებით ან კუთხეებით კვლავ შეგიძლიათ. როცა გამორთულია, ის ჩვეულებრივ ტრაექტორიად იხატება.
+	An update can change the name of the AppImage file. If it does, close VectorCraft and open the renamed file. Then run “claude mcp remove --scope user vectorcraft” and the new setup command. In an AI app's JSON file, replace the vectorcraft entry with the one from the new JSON configuration.	განახლებამ შეიძლება AppImage ფაილის სახელი შეცვალოს. ასეთ შემთხვევაში დახურეთ VectorCraft და გახსენით სახელშეცვლილი ფაილი. შემდეგ გაუშვით „claude mcp remove --scope user vectorcraft“ და დაყენების ახალი ბრძანება. AI აპის JSON ფაილში ჩანაწერი vectorcraft ჩაანაცვლეთ იმ ჩანაწერით, რომელიც ახალ JSON კონფიგურაციაშია.
+	Anchor Points: {count}	საყრდენი წერტილი: {count}
+	Anchors selected.	მონიშნულია საყრდენი წერტილები.
+	Angle Ticks	კუთხის დანაყოფები
+	Another drawing or app may have installed this font. To replace it with this drawing, click Update first.	ეს შრიფტი შეიძლება სხვა ნახაზმა ან აპმა დააინსტალირა. მის ამ ნახაზით ჩასანაცვლებლად ჯერ დაწკაპეთ „განახლებაზე“.
+	Answer the open question first.	ჯერ უპასუხეთ ღია შეკითხვას.
+	Apply kerning to groups	კერნინგის ჯგუფებზე გამოყენება
+	Apply to Fills and Strokes	შევსებებსა და კონტურებზე გამოყენება
+	Apply {font}	{font}-ის გამოყენება
+	Approximate bounds.	საზღვრები მიახლოებითია.
+	Area text options	არის ტექსტის პარამეტრები
+	Arms:	მკლავები:
+	Arrow Step	ისრის კლავიშის ბიჯი
+	Arrowhead	ისრის წვერი
+	Arrowhead shapes	ისრის წვერის ფორმები
+	Arrowhead subpaths	ისრის წვერის ქვეტრაექტორიები
+	Arrowhead tip alignment	ისრის წვერის ბოლოს სწორება
+	Asset exports would write the same file: {path}. Rename an asset or use subfolders.	რესურსების ექსპორტი ერთსა და იმავე ფაილს რამდენჯერმე ჩაწერდა: {path}. შეუცვალეთ სახელი რესურსს ან გამოიყენეთ ქვესაქაღალდეები.
+	Asset {n} of {total}	რესურსი {n} / {total}
+	Assign characters	სიმბოლოების მინიჭება
+	Assign glyph artboards	გლიფების სამუშაო დაფების მინიჭება
+	Assigning checks fitted advances with the default margin of 50 and baseline of 800 until settings are saved.	პარამეტრების შენახვამდე მინიჭება მორგებულ ბიჯებს ნაგულისხმევი ველით (50) და საბაზისო ხაზით (800) ამოწმებს.
+	Assigning checks fitted advances with the saved margin and baseline. Save Settings to check with the values shown.	მინიჭება მორგებულ ბიჯებს შენახული ველითა და საბაზისო ხაზით ამოწმებს. ნაჩვენები მნიშვნელობებით შესამოწმებლად გამოიყენეთ „პარამეტრების შენახვა“.
+	At a Variation of 0, the value does not change.	როცა ვარიაცია 0-ია, მნიშვნელობა არ იცვლება.
+	Attached marks	მიმაგრებული ნიშნები
+	Auto Add/Delete	ავტომატური დამატება/წაშლა
+	Auto Unroll:	რულონის ავტომატური გაშლა:
+	Autosave	ავტოშენახვა
+	Backdrop Content	ფონის შიგთავსი
+	Base Color	საბაზისო ფერი
+	Base X:	ფუძე X:
+	Base Y:	ფუძე Y:
+	Base anchors (A=top:300:700)	საბაზისო გლიფის მიბმის წერტილები (A=top:300:700)
+	Baseline from top (1,000 units)	საბაზისო ხაზი ზემოდან (1000 ერთეული)
+	Baseline shift	საბაზისო ხაზის წანაცვლება
+	Before	წინ
+	Below	ქვემოთ
+	Bend Across:	მოღუნვა სიგანეზე:
+	Bend Down:	მოღუნვა სიმაღლეზე:
+	Bending:	მოღუნვა:
+	Beside the Page	გვერდის ფაილის გვერდით
+	BetaGumi	BetaGumi
+	Binary DXF	ორობითი DXF
+	Binary glTF	ორობითი glTF
+	Black Angle	შავის კუთხე
+	Blade Offset:	დანის წანაცვლება:
+	Blend Stroke Edges	კონტურის კიდეების გადასვლა
+	Blend modes	შერევის რეჟიმები
+	Bottom Left X:	ქვედა მარცხენა X:
+	Bottom Left Y:	ქვედა მარცხენა Y:
+	Bottom Margin	ქვედა ველი
+	Bottom Right X:	ქვედა მარჯვენა X:
+	Bottom Right Y:	ქვედა მარჯვენა Y:
+	Boundary	საზღვარი
+	Bounds measurement reached its work limit. The displayed bounds are approximate.	საზღვრების გაზომვამ გამოთვლების ზღვარს მიაღწია. ნაჩვენები საზღვრები მიახლოებითია.
+	Bounds measurement reached its work limit. The length shown is approximate.	საზღვრების გაზომვამ გამოთვლების ზღვარს მიაღწია. ნაჩვენები სიგრძე მიახლოებითია.
+	Bridge Count	ხიდების რაოდენობა
+	Bridge Placement	ხიდების განლაგება
+	Bridge Width	ხიდის სიგანე
+	Bridges	ხიდები
+	Browse free fonts in the Fonts panel with your own text as the sample, and install them. Missing Fonts offers downloads for the fonts a document lacks.	დაათვალიერეთ უფასო შრიფტები შრიფტების პანელში, ნიმუშად საკუთარი ტექსტით, და დააინსტალირეთ ისინი. „დაკარგული შრიფტები“ გთავაზობთ იმ შრიფტების ჩამოტვირთვას, რომლებიც დოკუმენტს აკლია.
+	Brush Settings	ფუნჯის პარამეტრები
+	By Height	სიმაღლის მიხედვით
+	By Number	რაოდენობის მიხედვით
+	By Number and Size	რაოდენობისა და ზომის მიხედვით
+	By Spacing	დაშორების მიხედვით
+	By Width	სიგანის მიხედვით
+	CMYK colors	CMYK ფერები
+	CSV spacing proof	დაშორებების საცდელი ცხრილი (CSV)
+	Can be downloaded from {source}, a source you added (license {license}, {size})	შეიძლება ჩამოიტვირთოს თქვენ მიერ დამატებული წყაროდან: {source} (ლიცენზია {license}, {size})
+	Cancel edit	რედაქტირების გაუქმება
+	Canceled	გაუქმდა
+	Canceling…	უქმდება…
+	Canvas:	ტილო:
+	Cap height	მთავრული ასოს სიმაღლე
+	Capitals	მთავრული ასოები
+	Change Color…	ფერის შეცვლა…
+	Change this setting in {dialog}.	ეს პარამეტრი შეცვალეთ აქ: {dialog}.
+	Changed since install	ინსტალაციის შემდეგ შეიცვალა
+	Changing the glyph mapping saves fitted spacing with the saved margin.	გლიფების შესაბამისობის შეცვლა მორგებულ დაშორებებს შენახული ველით ინახავს.
+	Changing the glyph mapping saves fixed spacing.	გლიფების შესაბამისობის შეცვლა ფიქსირებულ დაშორებებს ინახავს.
+	Character Pair	სიმბოლოების წყვილი
+	Character Spacing	სიმბოლოებს შორის დაშორება
+	Character for custom metrics	სიმბოლო მორგებული მეტრიკისთვის
+	Character for vertical metrics	სიმბოლო ვერტიკალური მეტრიკისთვის
+	Character rotation	სიმბოლოების შემობრუნება
+	Character scaling	სიმბოლოების მასშტაბირება
+	Character set	სიმბოლოთა ნაკრები
+	Character set coverage	სიმბოლოთა ნაკრების დაფარვა
+	Character set name	სიმბოლოთა ნაკრების სახელი
+	Character set removed.	სიმბოლოთა ნაკრები წაიშალა.
+	Character set replaced.	სიმბოლოთა ნაკრები ჩანაცვლდა.
+	Character set saved.	სიმბოლოთა ნაკრები შენახულია.
+	Character stroke styles	სიმბოლოს კონტურის სტილები
+	Character styles	სიმბოლოს სტილები
+	Characters After Break:	სიმბოლოები წყვეტის შემდეგ:
+	Characters Before Break:	სიმბოლოები წყვეტამდე:
+	Characters added: {count}	დამატებული სიმბოლო: {count}
+	Characters added: {count}. Check their outlines before you export: {characters}	დამატებული სიმბოლო: {count}. ექსპორტამდე შეამოწმეთ მათი კონტურები: {characters}
+	Characters added: {count}. They could not be checked: {reason}	დამატებული სიმბოლო: {count}. მათი შემოწმება ვერ მოხერხდა: {reason}
+	Characters in order	სიმბოლოები რიგის მიხედვით
+	Characters of a class share their kerning. A pair in the kerning list replaces the kerning of its classes.	ერთი კლასის სიმბოლოებს საერთო კერნინგი აქვს. კერნინგის სიაში არსებული წყვილი მისი კლასების კერნინგს ანაცვლებს.
+	Characters to assign	მისანიჭებელი სიმბოლოები
+	Characters to check	შესამოწმებელი სიმბოლოები
+	Check at most 1,000 missing characters to add them all at once.	ნაკლული სიმბოლოების ერთიანად დასამატებლად შეამოწმეთ არაუმეტეს 1000 ასეთი სიმბოლო.
+	Check every glyph's outlines and whether the font can be built.	ყველა გლიფის კონტურისა და შრიფტის აგების შესაძლებლობის შემოწმება.
+	Check the fitted advances for unfinished glyphs after drawing.	დახატვის შემდეგ შეამოწმეთ დაუსრულებელი გლიფების მორგებული ბიჯები.
+	Checking linked artwork before printing.	დაბეჭდვამდე მოწმდება დაკავშირებული ნახატი.
+	Checking the document for the Summary.	შეჯამებისთვის მოწმდება დოკუმენტი.
+	Choose 2 to 6 fonts to compare	შესადარებლად აირჩიეთ 2-დან 6-მდე შრიფტი
+	Choose Files…	ფაილების არჩევა…
+	Choose File…	ფაილის არჩევა…
+	Choose Symbol	სიმბოლოს არჩევა
+	Choose a TTF, OTF, TTC, or OTC font file.	აირჩიეთ შრიფტის ფაილი: TTF, OTF, TTC ან OTC.
+	Choose a folder in the desktop app.	საქაღალდე აირჩიეთ სამაგიდო აპში.
+	Choose a font file of at most 32 MiB.	აირჩიეთ შრიფტის ფაილი, რომლის ზომა 32 MiB-ს არ აღემატება.
+	Choose a layer	შრის არჩევა
+	Choose a printer to see its own options, such as the paper tray and the media type.	აირჩიეთ პრინტერი, რომ ნახოთ მისი საკუთარი პარამეტრები, მაგალითად, ქაღალდის უჯრა და მასალის ტიპი.
+	Choose a symbol first.	ჯერ აირჩიეთ სიმბოლო.
+	Choose at most {n} files	აირჩიეთ არაუმეტეს {n} ფაილისა
+	Choose available fonts and styles	აირჩიეთ ხელმისაწვდომი შრიფტები და სტილები
+	Choose each font and style once	თითოეული შრიფტი და სტილი მხოლოდ ერთხელ აირჩიეთ
+	Choose separate marks and cut layers.	ნიშნებისა და ჭრისთვის ცალ-ცალკე შრეები აირჩიეთ.
+	Choose the cut layer and the registration marks layer.	აირჩიეთ ჭრის შრე და რეგისტრაციის ნიშნების შრე.
+	Choose the file “{name}” may read	აირჩიეთ ფაილი, რომლის წაკითხვის უფლებაც „{name}“-ს ექნება
+	Choose the files “{name}” may read	აირჩიეთ ფაილები, რომელთა წაკითხვის უფლებაც „{name}“-ს ექნება
+	Choose the fonts to add from {file}	აირჩიეთ დასამატებელი შრიფტები ფაილიდან {file}
+	Choose the fonts to add.	აირჩიეთ დასამატებელი შრიფტები.
+	Class characters	კლასის სიმბოლოები
+	Class kerning in font units	კლასების კერნინგი შრიფტის ერთეულებში
+	Class name	კლასის სახელი
+	Class side	კლასის მხარე
+	Cleaner Image Trace	გამოსახულების უფრო სუფთა ვექტორიზაცია
+	Clear or save the character sequence before assigning glyphs.	გლიფების მინიჭებამდე გაასუფთავეთ ან შეინახეთ სიმბოლოების თანმიმდევრობა.
+	Clear the selection	მონიშვნის გასუფთავება
+	Click Save Settings to keep custom character sets with the document.	სიმბოლოთა მორგებული ნაკრებების დოკუმენტთან ერთად შესანახად დაწკაპეთ „პარამეტრების შენახვაზე“.
+	Click a character to choose it and to see its font.	დაწკაპეთ სიმბოლოზე, რომ აირჩიოთ ის და ნახოთ მისი შრიფტი.
+	Click a curve on the canvas, then click either side to create the parallel offset. Use Up/Down arrows to adjust the offset distance.	ტილოზე დაწკაპეთ მრუდზე, შემდეგ კი მის ერთ-ერთ მხარეს, რომ პარალელური წანაცვლება შეიქმნას. წანაცვლების მანძილის შესაცვლელად გამოიყენეთ ისრები ზემოთ/ქვემოთ.
+	Click a font or press Enter on it to keep it	შრიფტის დასატოვებლად დაწკაპეთ მასზე ან დააჭირეთ Enter-ს
+	Click a word with a border, or drag a marquee around other text.	დაწკაპეთ ჩარჩოიან სიტყვაზე ან სხვა ტექსტს შემოავლეთ მართკუთხა მონიშვნა.
+	Click into text with the Type tool to insert this glyph.	ამ გლიფის ჩასასმელად ტექსტის ხელსაწყოთი დაწკაპეთ ტექსტში.
+	Click to Select	დაწკაპუნებით მონიშვნა
+	Clipped Content	მოჭრილი შიგთავსი
+	Clipping by overlap	გადაფარვით მოჭრა
+	Clipping masks	მომჭრელი ნიღბები
+	Closed Paths: {count}	შეკრული ტრაექტორია: {count}
+	Closing Bracket	დამხურავი ფრჩხილი
+	Closing Cut asked the send to stop when {sent} of {total} bytes had been confirmed.	ჭრის დიალოგის დახურვამ გაგზავნის შეწყვეტა მოითხოვა, როცა დადასტურებული იყო {sent} / {total} ბაიტი.
+	Collections	კოლექციები
+	Color Groups	ფერების ჯგუფები
+	Color changed to {color}	ფერი შეიცვალა: {color}
+	Color layers (A=B#FF0000+C#0066FF)	ფერადი შრეები (A=B#FF0000+C#0066FF)
+	Color palettes	ფერთა პალიტრები
+	Color point	ფერის წერტილი
+	Color point removed	ფერის წერტილი მოცილებულია
+	Color point {number} added	დაემატა ფერის წერტილი {number}
+	Color profiles	ფერის პროფილები
+	Color spaces	ფერთა სივრცეები
+	Color swatch	ფერის ნიმუში
+	Colorizer	გაფერადება
+	Colorizer:	გაფერადება:
+	Colors Close at Hand	ფერები მუდამ ხელთ
+	Column Gutter	სვეტებს შორის შუალედი
+	Columns and Rows	სვეტები და სტრიქონები
+	Comma	მძიმე
+	Command type no longer paused: {command}	ბრძანების ტიპის ჩაწერა აღარ არის შეჩერებული: {command}
+	Command type paused: {command}	ბრძანების ტიპის ჩაწერა შეჩერებულია: {command}
+	Command-Drag Scales Both Handles in Proportion	Command-ით გადათრევისას ორივე სახელურის პროპორციული მასშტაბირება
+	Compare Fonts is unavailable in Presentation Mode	„შრიფტების შედარება“ პრეზენტაციის რეჟიმში მიუწვდომელია
+	Compare Fonts shows your text in two to six fonts on the canvas. The Retype panel looks for the font in a picture, and lists similar fonts to download.	„შრიფტების შედარება“ ტილოზე თქვენს ტექსტს ორიდან ექვსამდე შრიფტით აჩვენებს. ხელახლა აკრეფის პანელი სურათში გამოყენებულ შრიფტს ეძებს და ჩამოსატვირთად მსგავს შრიფტებს ჩამოთვლის.
+	Compare Fonts shows your text in two to six fonts on the canvas. The Retype panel looks for the font in a picture.	„შრიფტების შედარება“ ტილოზე თქვენს ტექსტს ორიდან ექვსამდე შრიფტით აჩვენებს. ხელახლა აკრეფის პანელი სურათში გამოყენებულ შრიფტს ეძებს.
+	Compare Fonts works on the document it was opened on	„შრიფტების შედარება“ მხოლოდ იმ დოკუმენტში მუშაობს, რომელშიც გაიხსნა
+	Compare Fonts. Setting the text in the selected fonts.	შრიფტების შედარება. ტექსტი არჩეული შრიფტებით აიწყობა.
+	Comparing the loaded fonts…	მიმდინარეობს ჩატვირთული შრიფტების შედარება…
+	Complexity	სირთულე
+	Component sources	კომპონენტების წყაროები
+	Components (Á=A+´@300:720)	კომპონენტები (Á=A+´@300:720)
+	Composed glyphs	შედგენილი გლიფები
+	Composed glyphs use the first component's advance and metrics.	შედგენილი გლიფები პირველი კომპონენტის ბიჯსა და მეტრიკას იყენებს.
+	Concentric	კონცენტრული
+	Conic gradients	კონუსური გრადიენტები
+	Connect an AI App	AI აპის დაკავშირება
+	Constrain Angle set to 0°.	„კუთხის შეზღუდვა“ დაყენდა 0°-ზე.
+	Content:	შიგთავსი:
+	Context Widget	კონტექსტური ვიჯეტი
+	Contextual alternates (ABA=C)	კონტექსტური ალტერნატივები (ABA=C)
+	Contour Gradient	მოხაზულობის გრადიენტი
+	Contour gradients	მოხაზულობის გრადიენტები
+	Contour start	მოხაზულობის დასაწყისი
+	Convert the saved character sequence to artboard names	სიმბოლოების შენახული თანმიმდევრობის სამუშაო დაფების სახელებად გარდაქმნა
+	Convert the saved character sequence to artboard names first.	ჯერ სიმბოლოების შენახული თანმიმდევრობა სამუშაო დაფების სახელებად გარდაქმენით.
+	Convert to Artboards Offset:	სამუშაო დაფებად გარდაქმნის წანაცვლება:
+	Converting colors…	ფერები გარდაიქმნება…
+	Copy Color Code	ფერის კოდის კოპირება
+	Copy Geometry	გეომეტრიის კოპირება
+	Copy JSON Configuration	JSON კონფიგურაციის კოპირება
+	Copy Rotation:	ასლის შემობრუნება:
+	Copy Scale:	ასლის მასშტაბი:
+	Copy Setup Command	დაყენების ბრძანების კოპირება
+	Copy To	კოპირების ადგილი
+	Corner Widget	კუთხის ვიჯეტი
+	Correct the Unicode variation sequence mappings.	გაასწორეთ Unicode-ის ვარიაციული მიმდევრობების შესაბამისობები.
+	Correct the kerning rules before editing individual pairs.	ცალკეული წყვილების რედაქტირებამდე გაასწორეთ კერნინგის წესები.
+	Correct the weight master rules to compare master contours.	მასტერების მოხაზულობების შესადარებლად გაასწორეთ სისქის მასტერების წესები.
+	Could not verify linked artwork. Try Print again.	დაკავშირებული ნახატის შემოწმება ვერ მოხერხდა. ხელახლა სცადეთ ბეჭდვა.
+	Couldn't copy to the system clipboard: {error}	სისტემის გაცვლის ბუფერში კოპირება ვერ მოხერხდა: {error}
+	Couldn't read {name}: its {size} bytes are over the {cap} MiB a dropped or pasted file can have	ფაილის წაკითხვა ვერ მოხერხდა ({name}): მისი ზომა {size} ბაიტია და აჭარბებს {cap} MiB-ს — გადმოთრეული ან ჩასმული ფაილის ზღვარს
+	Couldn't read {name}: its {size} bytes don't fit beside the {held} bytes of files still being read ({cap} MiB at once)	ფაილის წაკითხვა ვერ მოხერხდა ({name}): მისი {size} ბაიტი ვერ ეტევა იმ ფაილების {held} ბაიტთან ერთად, რომლებიც ჯერ კიდევ იკითხება (ზღვარი ერთდროულად {cap} MiB-ია)
+	Couldn't read {name}: the browser didn't report its size	ფაილის წაკითხვა ვერ მოხერხდა ({name}): ბრაუზერმა მისი ზომა არ მიუთითა
+	Cover 3D objects in wood, marble, stone and more. Environment, on the Lighting tab of a 3D effect, sets what a surface reflects, such as a sunset.	დაფარეთ 3D ობიექტები ხით, მარმარილოთი, ქვითა და სხვა მასალებით. 3D ეფექტის „განათების“ ჩანართში „გარემო“ განსაზღვრავს, რას ირეკლავს ზედაპირი, მაგალითად, მზის ჩასვლას.
+	Create Font	შრიფტის შექმნა
+	Create Mode	შექმნის რეჟიმი
+	Create an editable opacity gradient over the bitmap	ბიტმაპზე გაუმჭვირვალობის რედაქტირებადი გრადიენტის შექმნა
+	Ctrl-Drag Scales Both Handles in Proportion	Ctrl-ით გადათრევისას ორივე სახელურის პროპორციული მასშტაბირება
+	Cubic endpoint	კუბური მრუდის ბოლო წერტილი
+	Curvature Comb	სიმრუდის სავარცხელი
+	Custom color	მორგებული ფერი
+	Custom glyph metrics override margin fitting. Reset a glyph's metrics to use the fitted margins.	გლიფის მორგებული მეტრიკა ველების ავტომატურ მორგებას გადაფარავს. ავტომატურად მორგებული ველების გამოსაყენებლად ჩამოყარეთ გლიფის მეტრიკა.
+	Custom metrics	მორგებული მეტრიკა
+	Cut Contours	ჭრის კონტურები
+	Cut Layer	ჭრის შრე
+	Cut Stroke Swatch	ჭრის კონტურის ფერის ნიმუში
+	Cut a piece out of a parametric shape. Set Slice Start and Slice End in the panel, or drag the handles of the Parametric Shape tool. Reverse Slice keeps the other part.	ამოჭერით ნაწილი პარამეტრული ფიგურიდან. პანელში დააყენეთ სექტორის დასაწყისი და დასასრული ან გადაათრიეთ პარამეტრული ფიგურის ხელსაწყოს სახელურები. „სექტორის შებრუნება“ მეორე ნაწილს ტოვებს.
+	Cut layer	ჭრის შრე
+	Cut suffix	ჭრის სუფიქსი
+	Cutter Panel	საჭრელი პლოტერის პანელი
+	Cyan Angle	ცისფერის კუთხე
+	Cycle Sources	წყაროების მონაცვლეობა
+	Dash corner alignment	ტირეების კუთხეებთან სწორება
+	Dashed strokes	ტირეებიანი კონტურები
+	Data Format:	მონაცემთა ფორმატი:
+	Decay:	კლება:
+	Delete Graphic	გრაფიკის წაშლა
+	Delete Original Curve	საწყისი მრუდის წაშლა
+	Delete Selected Entries	მონიშნული ჩანაწერების წაშლა
+	Delete removes the selected anchor points and refits the curve around each one, instead of opening the path there. Edit › Clear and other tools follow this setting too.	Delete შლის მონიშნულ საყრდენ წერტილებს და თითოეულის ირგვლივ მრუდს თავიდან აგებს, ნაცვლად იმისა, რომ იქ ტრაექტორია გახსნას. „რედაქტირება › გასუფთავება“ და სხვა ხელსაწყოებიც ამ პარამეტრს მიჰყვება.
+	Delete the selected graphic from the document. Remove Graphic only takes it off an object.	არჩეული გრაფიკის დოკუმენტიდან წაშლა. „გრაფიკის მოცილება“ მას მხოლოდ ობიექტიდან ხსნის.
+	Density:	სიმჭიდროვე:
+	Designer	დიზაინერი
+	Designer website	დიზაინერის ვებსაიტი
+	Diamond gradients	ბრილიანტისებრი გრადიენტები
+	Dim All Art	მთელი ნახატის მკრთალად ჩვენება
+	Dim others	დანარჩენის მკრთალად ჩვენება
+	DirectX Normal	DirectX ნორმალები
+	Directive with a value VectorCraft does not take	დირექტივა მნიშვნელობით, რომელსაც VectorCraft არ იღებს
+	Dispersed	გაბნეული
+	Distance increment when pressing Up/Down arrows	მანძილის ბიჯი ზემოთ/ქვემოთ ისრების დაჭერისას
+	Distorted	დეფორმირებული
+	Distorted then applies any visible object-level geometry effects of the boundary to the copies as a group.	„დეფორმირებული“ შემდეგ საზღვრის ობიექტის დონის ყველა ხილულ გეომეტრიულ ეფექტს ასლებზე იყენებს, როგორც ერთ ჯგუფზე.
+	Document Bar hidden. You can show it again from the Window menu.	დოკუმენტის ზოლი დამალულია. მისი ხელახლა ჩვენება შეგიძლიათ მენიუდან „ფანჯარა“.
+	Document fonts	დოკუმენტის შრიფტები
+	Don't Fill Open Paths	ღია ტრაექტორიების შევსების გარეშე
+	Done Editing Artwork	ნახატის რედაქტირების დასრულება
+	Double-click to insert {text}	ჩასასმელად ორჯერ დაწკაპეთ: {text}
+	Download gets the font files from the internet and installs them for every Craft app. It also turns on font and language pack downloads in every Craft app.	„ჩამოტვირთვა“ შრიფტის ფაილებს ინტერნეტიდან იღებს და ყველა Craft აპლიკაციისთვის აინსტალირებს. ის ასევე რთავს შრიფტებისა და ენის პაკეტების ჩამოტვირთვას ყველა Craft აპლიკაციაში.
+	Downloading…	მიმდინარეობს ჩამოტვირთვა…
+	Drag Art Between Windows	ნახატის გადათრევა ფანჯრებს შორის
+	Drag the Swatch Strip narrow to keep your swatches in one column. Libraries keep color themes for any document.	ფერის ნიმუშების ზოლი გადათრევით დაავიწროეთ, რომ ნიმუშები ერთ სვეტში გქონდეთ. ბიბლიოთეკა ფერის თემებს ნებისმიერი დოკუმენტისთვის ინახავს.
+	Drag to the right to select only the objects fully inside the box, or to the left to select every object it touches.	გადაათრიეთ მარჯვნივ მხოლოდ იმ ობიექტების მოსანიშნად, რომლებიც მთლიანად ჩარჩოშია, ან მარცხნივ — ყველა ობიექტის მოსანიშნად, რომელსაც ჩარჩო ეხება.
+	Draw a slice as an open path, without the straight edges to the center	სექტორის ღია ტრაექტორიად დახატვა, ცენტრისკენ მიმავალი სწორი კიდეების გარეშე
+	Draw as far out as you like. In New Document, set Canvas to Infinite under Advanced Options.	ხატეთ, რამდენად შორსაც გსურთ. ახალი დოკუმენტის დიალოგში, „დამატებით პარამეტრებში“, ტილოსთვის აირჩიეთ „უსასრულო“.
+	Draw glyphs for other point sizes. The font gets an optical size axis from the smallest to the largest size.	დახატეთ გლიფები ტექსტის სხვა ზომებისთვის. შრიფტს ემატება ოპტიკური ზომის ღერძი უმცირესი ზომიდან უდიდესამდე.
+	Draw one glyph with closed paths on each artboard.	თითოეულ სამუშაო დაფაზე დახატეთ ერთი გლიფი შეკრული ტრაექტორიებით.
+	Draw one letter on each artboard. Name the artboards A, B, C and so on, and they appear here.	თითოეულ სამუშაო დაფაზე დახატეთ ერთი ასო. სამუშაო დაფებს დაარქვით A, B, C და ა.შ., და ისინი აქ გამოჩნდება.
+	Draw origin	დახატვის სათავე
+	Draw your first letter	დახატეთ თქვენი პირველი ასო
+	Drawing the font previews…	შრიფტების ნიმუშები იხატება…
+	Duplicate color point	ფერის წერტილის დუბლირება
+	Each export may take up to {minutes} minutes and do up to {times} times the work other exports may. With Background Export on (on the desktop) you can cancel it while it exports, otherwise the window waits until it finishes.	თითოეული ექსპორტი შეიძლება {minutes} წუთამდე გაგრძელდეს და სხვა ექსპორტებისთვის დაშვებულზე მაქსიმუმ {times}-ჯერ მეტი სამუშაო შეასრულოს. თუ ფონური ექსპორტი ჩართულია (დესკტოპის ვერსიაში), შეგიძლიათ ექსპორტი მიმდინარეობისას გააუქმოთ; სხვა შემთხვევაში ფანჯარა მის დასრულებას ელოდება.
+	Each file has the size of the artboard the art is on, with the art in its place.	თითოეულ ფაილს იმ სამუშაო დაფის ზომა აქვს, რომელზეც ნახატია, ნახატი კი თავის ადგილას რჩება.
+	East Asian typography	აღმოსავლეთაზიური ტიპოგრაფიკა
+	Edges	კიდეები
+	Edit Artwork	ნახატის რედაქტირება
+	Edit Bookmark…	სანიშნის რედაქტირება…
+	Edit Quick Actions	სწრაფი მოქმედებების რედაქტირება
+	Edit class	კლასის რედაქტირება
+	Edit kerning pairs	კერნინგის წყვილების რედაქტირება
+	Edit master	მასტერის რედაქტირება
+	Effect Settings…	ეფექტის პარამეტრები…
+	Elbow	მუხლისებრი
+	Element	ელემენტი
+	Emission	გამოსხივება
+	Empty outlines	ცარიელი კონტურები
+	Engine line after the script's code or #include lines, or in an included file	ძრავის სტრიქონი სკრიპტის კოდის ან #include სტრიქონების შემდეგ, ან ჩართულ ფაილში
+	Enter a minimum, a desired and a maximum space and a priority, or use the preset's spacing.	შეიყვანეთ მინიმალური, სასურველი და მაქსიმალური დაშორება და პრიორიტეტი, ან გამოიყენეთ პრესეტის დაშორებები.
+	Enter a name for the character set.	შეიყვანეთ სიმბოლოთა ნაკრების სახელი.
+	Enter one character for each selected artboard, in document order.	თითოეული მონიშნული სამუშაო დაფისთვის შეიყვანეთ ერთი სიმბოლო, დოკუმენტში მათი რიგის მიხედვით.
+	Enter sample text to choose a pair.	წყვილის ასარჩევად შეიყვანეთ ნიმუშის ტექსტი.
+	Enter up to eight different sizes from 1 to 1296 pt, separated by commas.	შეიყვანეთ არაუმეტეს რვა სხვადასხვა ზომისა 1-დან 1296 pt-მდე, მძიმეებით გამოყოფილი.
+	Entries removed by the history limit: {n}	ისტორიის ლიმიტის გამო წაშლილი ჩანაწერი: {n}
+	Environment	გარემო
+	Environment Intensity	გარემოს ინტენსივობა
+	Environment Rotation	გარემოს შემობრუნება
+	Evenly Along the Path	თანაბრად ტრაექტორიის გასწვრივ
+	Everyday	ყოველდღიური
+	Expand Strokes	კონტურების გაშლა
+	Expand as Wireframes gives a stroked shape turned by Rotate as its own path, and one with Extrude & Bevel or Inflate as the solid inside its path. When off, and where that solid can't stand for the path (as with an open one), it gives both sides of the stroke. Revolve is the same either way.	„კარკასებად გაშლა“ „შემობრუნებით“ მობრუნებულ კონტურიან ფიგურას მის საკუთარ ტრაექტორიად აქცევს, ხოლო „ამოწევისა და წაკვეთის“ ან „გაბერვის“ მქონე ფიგურას — მისი ტრაექტორიის შიგნით მოქცეულ სხეულად. როცა გამორთულია, ან როცა ეს სხეული ტრაექტორიას ვერ ანაცვლებს (მაგალითად, ღია ტრაექტორიისას), შედეგი კონტურის ორივე მხარეა. „ბრუნვა“ ორივე შემთხვევაში ერთნაირია.
+	Export 3D Object puts the 3D objects you select in the Asset Export panel, which writes glTF, USDZ, USDA and OBJ files. A file has the parts of your materials that its format supports.	„3D ობიექტის ექსპორტირება“ მონიშნულ 3D ობიექტებს რესურსების ექსპორტის პანელში ათავსებს, რომელიც glTF, USDZ, USDA და OBJ ფაილებს წერს. ფაილში ხვდება თქვენი მასალების ის ნაწილები, რომლებსაც მისი ფორმატი უჭერს მხარს.
+	Export Every Object at Once	ყველა ობიექტის ერთიანად ექსპორტირება
+	Export Feature File…	შესაძლებლობების ფაილის ექსპორტირება…
+	Export Material	მასალის ექსპორტირება
+	Export Print and Cut PDFs	ბეჭდვისა და ჭრის PDF-ების ექსპორტირება
+	Export format	ექსპორტის ფორმატი
+	Export outputs would write the same file: {path}. Choose a different destination.	ექსპორტი ერთსა და იმავე ფაილს რამდენჯერმე ჩაწერდა: {path}. აირჩიეთ სხვა დანიშნულების ადგილი.
+	Export to the Document's Folder	დოკუმენტის საქაღალდეში ექსპორტირება
+	Export {format}	ექსპორტირება: {format}
+	Exports to the folder the document is saved in. A document that was never saved, or was opened from a temporary or cloud storage folder, exports to the folder above.	ექსპორტი ინახება საქაღალდეში, რომელშიც დოკუმენტია შენახული. თუ დოკუმენტი არასდროს შენახულა ან დროებითი ან ღრუბლოვანი საცავის საქაღალდიდან გაიხსნა, ექსპორტი ზემოთ მითითებულ საქაღალდეში ინახება.
+	Extent H:	უჯრის სიმაღლე:
+	Extent W:	უჯრის სიგანე:
+	Eyedropper: click the art to sample the fill's color	პიპეტი: შევსების ფერის ასაღებად დაწკაპეთ ნახატზე
+	Eyedropper: click the art to sample the stroke's color	პიპეტი: კონტურის ფერის ასაღებად დაწკაპეთ ნახატზე
+	Family	ოჯახი
+	Family and characters	ოჯახი და სიმბოლოები
+	Family style	ოჯახის სტილი
+	Features	შესაძლებლობები
+	File or Device	ფაილი ან მოწყობილობა
+	File › Export Selection as Multiple Assets makes an asset of each object you select, ready to export in one go.	„ფაილი › მონიშნულის რამდენიმე რესურსად ექსპორტირება“ თითოეულ მონიშნულ ობიექტს ცალკე რესურსად აქცევს, რომ ყველა ერთიანად დააექსპორტიროთ.
+	File › Reopen Closed Document › Last Closed brings back a document with its undo steps and unsaved changes. Bookmark a state in the History panel to go back to it later.	„ფაილი › დახურული დოკუმენტის ხელახლა გახსნა › ბოლოს დახურული“ დოკუმენტს დაბრუნების ნაბიჯებითა და შეუნახავი ცვლილებებით აბრუნებს. ისტორიის პანელში მდგომარეობას სანიშნე დაადეთ, რომ მას მოგვიანებით დაუბრუნდეთ.
+	Files are still being written.	ფაილები ჯერ კიდევ იწერება.
+	Fill new brush strokes	ფუნჯის ახალი მონასმების შევსება
+	Fill rules	შევსების წესები
+	Fill to Stroke as Rings	შევსებიდან კონტურამდე რგოლებად
+	Filter glyph artboards	გლიფების სამუშაო დაფების გაფილტვრა
+	Find Any Setting	ნებისმიერი პარამეტრის პოვნა
+	Find a glyph by character or code point	გლიფის ძებნა სიმბოლოთი ან კოდური წერტილით
+	Find characters	სიმბოლოების ძებნა
+	Find the Right Font	შესაფერისი შრიფტის პოვნა
+	Finish typing the text before you compare fonts	შრიფტების შედარებამდე დაასრულეთ ტექსტის აკრეფა
+	First baseline	პირველი საბაზისო ხაზი
+	First character	პირველი სიმბოლო
+	First class	პირველი კლასი
+	First cubic control	კუბური მრუდის პირველი საკონტროლო წერტილი
+	Fit margins to visible outlines	ველების ხილულ კონტურებზე მორგება
+	Fit the glyph artboards	გლიფების სამუშაო დაფების მორგება
+	Fits the margin on each side of every glyph and kerns all characters by their shapes. Custom glyph metrics stay.	თითოეული გლიფის ორივე მხარეს ველს მოარგებს და ყველა სიმბოლოს კერნინგს მათი ფორმის მიხედვით დააყენებს. გლიფების მორგებული მეტრიკა უცვლელი რჩება.
+	Fixed Count (0 = Auto):	ფიქსირებული რაოდენობა (0 = ავტომატური):
+	Fixed Rings (0 = Auto):	რგოლების ფიქსირებული რაოდენობა (0 = ავტომატური):
+	Fixed Segment Gap	სეგმენტების ფიქსირებული ღრეჩო
+	Fixed Segments (0 = Auto):	სეგმენტების ფიქსირებული რაოდენობა (0 = ავტომატური):
+	Fixed Stripes (0 = Auto):	ზოლების ფიქსირებული რაოდენობა (0 = ავტომატური):
+	Fixed Tile Count	ფილების ფიქსირებული რაოდენობა
+	Flip Arc (C)	რკალის არეკვლა (C)
+	Follow Photo Folds	ფოტოს ნაკეცების გათვალისწინება
+	Follow the pointer over the canvas while its tool is chosen, also with no button held	მაჩვენებლისთვის თვალყურის დევნება ტილოზე, სანამ მისი ხელსაწყოა არჩეული, მათ შორის ღილაკის დაჭერის გარეშე
+	Font Library	შრიფტების ბიბლიოთეკა
+	Font Sources	შრიფტების წყაროები
+	Font Sources…	შრიფტების წყაროები…
+	Font download	შრიფტების ჩამოტვირთვა
+	Font files kept in this browser: {count}	ამ ბრაუზერში შენახული შრიფტის ფაილი: {count}
+	Font files you add are kept in this browser and are not sent anywhere.	თქვენ მიერ დამატებული შრიფტის ფაილები ამ ბრაუზერში ინახება და არსად იგზავნება.
+	Font height reference	შრიფტის სიმაღლის საყრდენი ზომა
+	Font information updated.	შრიფტების ინფორმაცია განახლდა.
+	Font metadata	შრიფტის მეტამონაცემები
+	Font metrics	შრიფტის მეტრიკა
+	Font of {glyph}	შრიფტი გლიფისთვის {glyph}
+	Font preview	შრიფტის წინასწარი ნახვა
+	Font settings	შრიფტის პარამეტრები
+	Font {n}	შრიფტი {n}
+	Font {n} Style	შრიფტი {n}: სტილი
+	Fonts not kept for the next visit: {count}. {name}: {e}	შემდეგი ვიზიტისთვის {count} შრიფტი ვერ შეინახა. {name}: {e}
+	Fonts removed from this browser.	შრიფტები ამ ბრაუზერიდან წაიშალა.
+	Force (g):	დაწოლის ძალა (g):
+	Fractions (1/2=½)	წილადები (1/2=½)
+	Free Fonts in the App	უფასო შრიფტები აპში
+	FreeHand Files	FreeHand-ის ფაილები
+	Freeform gradients	თავისუფალი ფორმის გრადიენტები
+	Frequency:	სიხშირე:
+	Full	სრული
+	Full Stop	წერტილი
+	Full name	სრული სახელი
+	Function Key	ფუნქციური კლავიში
+	Gap before	წინა შუალედი
+	General:	ზოგადი:
+	Geometry:	გეომეტრია:
+	Get Your Work Back	თქვენი ნამუშევრის დაბრუნება
+	Give a document a window of its own with Window › Arrange › Float in Window, and drag art from one window to another.	გამოიტანეთ დოკუმენტი საკუთარ ფანჯარაში ბრძანებით „ფანჯარა › დალაგება › ცალკე ფანჯარაში გამოტანა“ და გადაათრიეთ ნახატი ერთი ფანჯრიდან მეორეში.
+	Glyph ID	გლიფის ID
+	Glyph artboards	გლიფების სამუშაო დაფები
+	Glyph artboards renamed	სახელი შეეცვალა გლიფების სამუშაო დაფებს, რაოდენობა
+	Glyph components and anchors	გლიფის კომპონენტები და მიბმის წერტილები
+	Glyph coverage	გლიფების დაფარვა
+	Glyph metrics	გლიფის მეტრიკა
+	Glyphs to import	გლიფები იმპორტისთვის
+	Glyphs with outline issues	კონტურის პრობლემების მქონე გლიფები
+	Glyphs without a character	გლიფები სიმბოლოს გარეშე
+	Go to glyph artboard	გლიფის სამუშაო დაფაზე გადასვლა
+	Gradient Annotator	გრადიენტის მაჩვენებელი
+	Gradient Mask	გრადიენტული ნიღაბი
+	Gradient added to the Swatches	გრადიენტი დაემატა ფერის ნიმუშებს
+	Gradient interpolation	გრადიენტის ინტერპოლაცია
+	Gradient midpoints	გრადიენტის შუაწერტილები
+	Gradient preview	გრადიენტის წინასწარი ნახვა
+	Gradient shapes	გრადიენტის ფორმები
+	Gradient spread	გრადიენტის გაშლა
+	Gradients from Your Swatches	გრადიენტები თქვენი ფერის ნიმუშებიდან
+	Gradients on strokes	გრადიენტები კონტურებზე
+	Grid Options	ბადის პარამეტრები
+	Grid Units	ბადის ერთეულები
+	Group Selected	მონიშნულის დაჯგუფება
+	Guides Cross	დამხმარე ხაზების გავლის არე
+	GyomatsuYakumonoZenkakuOrHankaku	GyomatsuYakumonoZenkakuOrHankaku
+	HTML	HTML
+	Halton	ჰალტონი
+	Hammersley	ჰამერსლი
+	Has no effect while Allow Snapping is off.	არ მოქმედებს, სანამ „მიბმის ჩართვა“ გამორთულია.
+	Has no effect while Constrain Angle is not 0.	არ მოქმედებს, სანამ „კუთხის შეზღუდვა“ 0 არ არის.
+	Has no effect while Pixel Preview is off.	არ მოქმედებს, სანამ „პიქსელების წინასწარი ნახვა“ გამორთულია.
+	Has no effect while Smart Guides is off.	არ მოქმედებს, სანამ „ჭკვიანი დამხმარე ხაზები“ გამორთულია.
+	Has no effect while Snap to Grid is off.	არ მოქმედებს, სანამ „ბადეზე მიბმა“ გამორთულია.
+	Height Strength	სიმაღლის სიძლიერე
+	Help Bar hidden. You can show it again from the Window menu.	დახმარების ზოლი დამალულია. მისი ხელახლა ჩვენება შეგიძლიათ მენიუდან „ფანჯარა“.
+	Hex Grid:	ექვსკუთხა ბადე:
+	Hidden Characters	დამალული სიმბოლოები
+	Hide Document Bar	დოკუმენტის ზოლის დამალვა
+	Hide Help Bar	დახმარების ზოლის დამალვა
+	Hide Status Bar	სტატუსის ზოლის დამალვა
+	Hide thumbnails	ესკიზების დამალვა
+	Hiragana	ჰირაგანა
+	Horizontal Offset	ჰორიზონტალური წანაცვლება
+	Hundreds of icons are redrawn, and the tools have new cursors. Many more menu commands show an icon on your own toolbars. Tool Icon Size makes the tools larger.	ასობით ხატულა ხელახლა დაიხატა, ხელსაწყოებს კი ახალი კურსორები აქვს. მენიუს კიდევ ბევრ ბრძანებას აქვს ხატულა თქვენს საკუთარ ხელსაწყოთა ზოლებზე. „ხელსაწყოს ხატულის ზომა“ ხელსაწყოებს ადიდებს.
+	Ideograph	იეროგლიფი
+	Image clipping	გამოსახულების მოჭრა
+	Image color masks	გამოსახულების ფერის ნიღბები
+	Image colorization	გამოსახულების შეფერადება
+	Image distortion	გამოსახულების დეფორმაცია
+	Image files	გამოსახულების ფაილები
+	Image formats	გამოსახულების ფორმატები
+	Image pixels	გამოსახულების პიქსელები
+	Import Feature File…	შესაძლებლობების ფაილის იმპორტირება…
+	Import Fonts	შრიფტების იმპორტირება
+	Import Fonts…	შრიფტების იმპორტირება…
+	Import Material	მასალის იმპორტირება
+	Import at most 64 fonts at once.	ერთდროულად შემოიტანეთ არაუმეტეს 64 შრიფტისა.
+	Import from	იმპორტის წყარო
+	In the Tools' Own Options	თავად ხელსაწყოების პარამეტრებში
+	In use from More Options: {choices}	„მეტი პარამეტრიდან“ გამოიყენება: {choices}
+	Include Locked and Hidden	ჩაკეტილისა და დამალულის ჩართვა
+	Incoming handle	შემავალი სახელური
+	Infinite	უსასრულო
+	Infinite Canvas	უსასრულო ტილო
+	Inline artwork	ტექსტში ჩასმული ნახატი
+	Inner Turns:	შიდა ხვიები:
+	Insert at Center	ცენტრში ჩასმა
+	Install the font for this app and the other apps that share its fonts.	შრიფტის ინსტალაცია ამ აპისთვის და სხვა აპებისთვის, რომლებიც მის შრიფტებს იყენებს.
+	Installed, up to date	დაინსტალირებულია, განახლებულია
+	Installing {font}…	ინსტალირდება {font}…
+	Instance name	ეგზემპლარის სახელი
+	Instance size (pt)	ეგზემპლარის ზომა (pt)
+	Instance weight	ეგზემპლარის სისქე
+	Intermediate master rules at this weight (A=B)	შუალედური მასტერის წესები ამ სისქისთვის (A=B)
+	Interpolate:	ინტერპოლაცია:
+	Invalid gradient draft	გრადიენტის არასწორი მონახაზი
+	Invalid output path.	გამოტანის არასწორი მისამართი.
+	Inward	შიგნით
+	Isolated blending	იზოლირებული შერევა
+	It has no fonts	მას შრიფტები არ აქვს
+	Italic angle in degrees	დახრილი შრიფტის კუთხე გრადუსებში
+	JPEG XL Images	JPEG XL გამოსახულებები
+	JSON configuration copied.	JSON კონფიგურაცია დაკოპირდა.
+	Japanese Text	იაპონური ტექსტი
+	Job name	დავალების სახელი
+	Katakana	კატაკანა
+	Keep Stroke	კონტურის შენარჩუნება
+	Keep installed font up to date	დაინსტალირებული შრიფტის მუდმივი განახლება
+	Keep pairs set by hand	ხელით დაყენებული წყვილების შენარჩუნება
+	Keep the buttons for what you have selected in a panel of their own.	მონიშნულთან სამუშაო ღილაკები შეგიძლიათ ცალკე პანელში გქონდეთ.
+	Keep this font	ამ შრიფტის დატოვება
+	Kept fonts not loaded: {count}. {name}: {e}	შენახული შრიფტები, რომლებიც არ ჩაიტვირთა: {count}. {name}: {e}
+	Kerning (AV -60, To -30)	კერნინგი (AV -60, To -30)
+	Kerning adjustment in font units	კერნინგის კორექცია შრიფტის ერთეულებში
+	Kerning classes	კერნინგის კლასები
+	Kerning pair	კერნინგის წყვილი
+	Kerning pairs: {count}.	კერნინგის წყვილები: {count}.
+	Keyboard	კლავიატურა
+	Keyboard Increment:	კლავიატურის ბიჯი:
+	Knockout groups	ჩაკვეთილი ჯგუფები
+	Lab colors	Lab ფერები
+	Language level:	ენის დონე:
+	Language packs add spelling for languages other than English, and hyphenation for some of them. They are shared with the other Craft apps.	ენის პაკეტები ამატებს მართლწერას ინგლისურის გარდა სხვა ენებისთვის, ზოგიერთისთვის კი სიტყვების გადატანასაც. მათ სხვა Craft აპებიც იყენებს.
+	Language tag (for example fr-FR)	ენის ტეგი (მაგალითად, fr-FR)
+	Large PSD, EPS and CDR files need less memory to open, because the app reads them from disk in parts. When the progress window shows, Continue in Background lets you keep working.	დიდი PSD, EPS და CDR ფაილების გახსნას ნაკლები მეხსიერება სჭირდება, რადგან აპი მათ დისკიდან ნაწილ-ნაწილ კითხულობს. როცა პროგრესის ფანჯარა გამოჩნდება, „ფონურ რეჟიმში გაგრძელება“ მუშაობის გაგრძელების საშუალებას გაძლევთ.
+	Last Document State	დოკუმენტის ბოლო მდგომარეობა
+	Latin Digit	ლათინური ციფრი
+	Latin Letter	ლათინური ასო
+	Lay your artwork on a mug, a shirt or a poster in a photo. Drag the corners to fit the surface, and bend it in the Mockup panel. You can still edit the artwork.	განათავსეთ თქვენი ნახატი ფოტოზე გამოსახულ ფინჯანზე, მაისურზე ან პოსტერზე. გადაათრიეთ კუთხეები ზედაპირზე მოსარგებად და მოხარეთ ნახატი მაკეტის პანელში. ნახატის რედაქტირება კვლავ შესაძლებელია.
+	Layer Comp	შრეების კომპოზიცია
+	Layer moved to position	შრე გადავიდა პოზიციაზე
+	Layers for	შრეები სიმბოლოსთვის
+	Leave As Set	უცვლელად დატოვება
+	Left Margin	მარცხენა ველი
+	Left bearing	მარცხენა გვერდითი ველი
+	Left characters	მარცხენა სიმბოლოები
+	Lengths	სიგრძეები
+	Let Agents Use Files Outside Their Folders	აგენტებისთვის საკუთარი საქაღალდეების გარეთ არსებული ფაილების გამოყენების დაშვება
+	Let agents use files outside their folders	აგენტებისთვის საკუთარი საქაღალდეების გარეთ არსებული ფაილების გამოყენების დაშვება
+	Let agents use files outside their folders?	მიეცეთ აგენტებს საკუთარი საქაღალდეების გარეთ არსებული ფაილების გამოყენების უფლება?
+	Letter {letter}	ასო {letter}
+	Letter {letter}, not drawn	ასო {letter}, არ არის დახატული
+	Letters	ასოები
+	Letters A, B and C	ასოები A, B და C
+	Level Guides	გასწორების დამხმარე ხაზები
+	Level Guides While Rotating, a part of View › Smart Guides, shows when an edge is level or upright. Art you drag snaps to where it touches a curve, or two at once. Points also snap to the middle of a segment.	„გასწორების დამხმარე ხაზები შემობრუნებისას“ (ხედი › ჭკვიანი დამხმარე ხაზები) აჩვენებს, როდის არის კიდე ჰორიზონტალური ან ვერტიკალური. გადათრეული ნახატი მიებმება იქ, სადაც მრუდს ეხება, ან ერთდროულად ორ მრუდს. წერტილები სეგმენტის შუაშიც მიებმება.
+	Library Favorites	ბიბლიოთეკის რჩეულები
+	Library Name:	ბიბლიოთეკის სახელი:
+	License website	ლიცენზიის ვებსაიტი
+	Ligature carets in font units (ﬃ=200+400)	კურსორის პოზიციები ლიგატურებში, შრიფტის ერთეულებით (ﬃ=200+400)
+	Ligatures (fi=ﬁ)	ლიგატურები (fi=ﬁ)
+	Line Breaking Options	სტრიქონის წყვეტის პარამეტრები
+	Line End	სტრიქონის ბოლო
+	Line Start	სტრიქონის დასაწყისი
+	Line endpoint	ხაზის ბოლო წერტილი
+	Line gap	სტრიქონებს შორის შუალედი
+	Line height in font units	სტრიქონის სიმაღლე შრიფტის ერთეულებში
+	Linked artwork changed. Review the updated preview before printing.	დაკავშირებული ნახატი შეიცვალა. ბეჭდვამდე გადაამოწმეთ განახლებული წინასწარი ნახვა.
+	Linked glyph metrics	გლიფის დაკავშირებული მეტრიკა
+	Linked images	დაკავშირებული გამოსახულებები
+	Linked values update when you set a link or select Update linked metrics.	დაკავშირებული მნიშვნელობები განახლდება, როცა ბმულს დააყენებთ ან აირჩევთ „დაკავშირებული მეტრიკის განახლებას“.
+	Lists	სიები
+	Live Paint Gaps	ცოცხალი შეღებვის ღრეჩოები
+	Live objects	ცოცხალი ობიექტები
+	Livelier Brushes	უფრო ცოცხალი ფუნჯები
+	Load a texture image before applying the effect.	ეფექტის გამოყენებამდე ჩატვირთეთ ტექსტურის გამოსახულება.
+	Localized name removed:	მოცილებულია ლოკალიზებული სახელი:
+	Localized name set:	დაყენებულია ლოკალიზებული სახელი:
+	Localized names	ლოკალიზებული სახელები
+	Localized text	ლოკალიზებული ტექსტი
+	Lock Selected Entries	მონიშნული ჩანაწერების ჩაკეტვა
+	Looking for similar fonts to download…	ჩამოსატვირთი მსგავსი შრიფტების ძებნა…
+	Magenta Angle	მეწამულის კუთხე
+	Make Columns	სვეტების შექმნა
+	Make Rows	სტრიქონების შექმნა
+	Make Template Repeater	შაბლონიანი გამმეორებლის შექმნა
+	Make fills the largest path, text object or image you select, or the object you select first. Or it repeats every selected object, with no shape around the copies.	„შექმნა“ ავსებს მონიშნულებიდან უდიდეს ტრაექტორიას, ტექსტურ ობიექტს ან გამოსახულებას, ან პირველად მონიშნულ ობიექტს. ან იმეორებს ყველა მონიშნულ ობიექტს, ასლების გარშემო ფიგურის გარეშე.
+	Manufacturer	მწარმოებელი
+	Manufacturer website	მწარმოებლის ვებსაიტი
+	Map each source and replacement to an artboard. Separate rules with commas.	თითოეულ წყაროსა და ჩანაცვლებას მიუსადაგეთ სამუშაო დაფა. წესები მძიმეებით გამოყავით.
+	Margin on each side	ველი თითოეულ მხარეს
+	Mark anchors (choose top or bottom)	დიაკრიტიკული ნიშნის მიმაგრების წერტილები (აირჩიეთ top ან bottom)
+	Marks the nearest point that a click could cut, even while the pointer is not on it.	აღნიშნავს უახლოეს წერტილს, სადაც დაწკაპუნებით გაიჭრება, მაშინაც კი, როცა მაჩვენებელი მასზე არ დგას.
+	Marquee picked	არჩეულია მართკუთხა არე
+	Master	მასტერი
+	Master rules at this weight and size (A=B)	მასტერის წესები ამ სისქისა და ზომისთვის (A=B)
+	Master size (pt)	მასტერის ზომა (pt)
+	Master weight	მასტერის სისქე
+	Match Shape Angle	ფიგურის კუთხესთან მისადაგება
+	Match Text	როგორც ტექსტში
+	Material	მასალა
+	Material File…	მასალის ფაილი…
+	Material data exceeds the size limit	მასალის მონაცემები ზომის ლიმიტს აჭარბებს
+	Material files	მასალის ფაილები
+	Material imported	მასალა იმპორტირებულია
+	MaterialX and Textures (ZIP)	MaterialX და ტექსტურები (ZIP)
+	MaterialX and texture maps (ZIP)	MaterialX და ტექსტურის რუკები (ZIP)
+	Maximum Bridge Spacing	ხიდებს შორის მაქსიმალური დაშორება
+	Maximum Scale:	მაქსიმალური მასშტაბი:
+	Maximum Smoothing	მაქსიმალური გაგლუვება
+	Maximum Tile Size:	ფილის მაქსიმალური ზომა:
+	Measure Gaps Between	რას შორის იზომება ღრეჩოები
+	Media loaded: {width} × {length} mm.	ჩატვირთული მასალა: {width} × {length} mm.
+	Media: {length} mm long.	მასალა: სიგრძე {length} mm.
+	Merged cells	შერწყმული უჯრები
+	Middle Dot	წერტილი შუაში
+	Middle Eastern & South Asian Balanced Composer	დაბალანსებული აწყობა (შუა აღმოსავლეთი და სამხრეთ აზია)
+	Middle Eastern typography	შუააღმოსავლური ტიპოგრაფიკა
+	Midpoints:	შუა წერტილები:
+	Minimum Scale:	მინიმალური მასშტაბი:
+	Minimum Separation:	მინიმალური დაშორება:
+	Minimum Smoothing	მინიმალური გაგლუვება
+	Minimum Tile Size:	ფილის მინიმალური ზომა:
+	Mirror every other grid column left to right	ბადის ყოველი მეორე სვეტის არეკვლა მარცხნიდან მარჯვნივ
+	Mirror every other grid column left to right, tilted with the grid	ბადის ყოველი მეორე სვეტის არეკვლა მარცხნიდან მარჯვნივ, ბადის დახრის მიხედვით
+	Mirror every other grid column top to bottom	ბადის ყოველი მეორე სვეტის არეკვლა ზემოდან ქვემოთ
+	Mirror every other grid column top to bottom, tilted with the grid	ბადის ყოველი მეორე სვეტის არეკვლა ზემოდან ქვემოთ, ბადის დახრის მიხედვით
+	Mirror every other grid row left to right	ბადის ყოველი მეორე სტრიქონის არეკვლა მარცხნიდან მარჯვნივ
+	Mirror every other grid row left to right, tilted with the grid	ბადის ყოველი მეორე სტრიქონის არეკვლა მარცხნიდან მარჯვნივ, ბადის დახრის მიხედვით
+	Mirror every other grid row top to bottom	ბადის ყოველი მეორე სტრიქონის არეკვლა ზემოდან ქვემოთ
+	Mirror every other grid row top to bottom, tilted with the grid	ბადის ყოველი მეორე სტრიქონის არეკვლა ზემოდან ქვემოთ, ბადის დახრის მიხედვით
+	Missing glyph artboards	გამოტოვებული გლიფების სამუშაო დაფები
+	Missing glyphs	გამოტოვებული გლიფები
+	Missing swatch: {name}	დაკარგული ფერის ნიმუში: {name}
+	Mojikumi Settings	Mojikumi-ს პარამეტრები
+	Monochrome bearings use TrueType metrics and can differ from visible margins. Color bearings use visible layer bounds.	მონოქრომული გვერდითი ველები იყენებს TrueType მეტრიკას და შეიძლება ხილული ველებისგან განსხვავდებოდეს. ფერადი გვერდითი ველები იყენებს ხილული შრეების საზღვრებს.
+	More Character options	სიმბოლოს მეტი პარამეტრი
+	More Quick Actions	მეტი სწრაფი მოქმედება
+	More font actions	შრიფტის მეტი მოქმედება
+	Move Earlier	რიგში წინ გადატანა
+	Move Later	რიგში უკან გადატანა
+	Move Left	მარცხნივ გადატანა
+	Move Right	მარჯვნივ გადატანა
+	Move To	ბიბლიოთეკაში გადატანა
+	Move VectorCraft to the Applications folder and open it again to get the setup command.	დაყენების ბრძანების მისაღებად გადაიტანეთ VectorCraft აპლიკაციების საქაღალდეში და ხელახლა გახსენით.
+	Move {glyph} layer {number} down	{glyph}: შრე {number} — ჩამოწევა
+	Move {glyph} layer {number} up	{glyph}: შრე {number} — აწევა
+	Multiple fills	რამდენიმე შევსება
+	Multiple strokes	რამდენიმე კონტური
+	Name an alternate artboard glyph:A.alt. Leave the target name empty for the original glyph.	ალტერნატიულ სამუშაო დაფას დაარქვით glyph:A.alt. საწყისი გლიფისთვის სამიზნის სახელი ცარიელი დატოვეთ.
+	Name the artboards A, B or U+0043, or enter the characters in order.	სამუშაო დაფებს დაარქვით A, B ან U+0043, ან შეიყვანეთ სიმბოლოები რიგის მიხედვით.
+	Name to localize	სალოკალიზაციო სახელი
+	Named instances at a size	სახელიანი ეგზემპლარები კონკრეტული ზომისთვის
+	Named weight instances	სისქის სახელიანი ეგზემპლარები
+	Names can use <document>, <name>, <index>, ####, <format> and YYYYMMDD.	სახელებში შეგიძლიათ გამოიყენოთ <document>, <name>, <index>, ####, <format> და YYYYMMDD.
+	Network	ქსელი
+	New Effects	ახალი ეფექტები
+	New Icons and Cursors	ახალი ხატულები და კურსორები
+	New Type Options	ტექსტის ახალი პარამეტრები
+	No artwork selected.	ნახატი მონიშნული არ არის.
+	No assets to export. Collect artwork in the Asset Export panel.	საექსპორტო რესურსები არ არის. შეაგროვეთ ნახატი რესურსების ექსპორტის პანელში.
+	No character stands for this glyph: copied text has U+FFFD in its place.	ამ გლიფს სიმბოლო არ შეესაბამება: დაკოპირებულ ტექსტში მის ადგილას U+FFFD დგას.
+	No command types are paused	ბრძანების შეჩერებული ტიპები არ არის
+	No comments	კომენტარები არ არის
+	No document is open	გახსნილი დოკუმენტი არ არის
+	No document is open.	გახსნილი დოკუმენტი არ არის.
+	No fonts are kept in this browser.	ამ ბრაუზერში შენახული შრიფტები არ არის.
+	No glyph matches the search.	ძიებას არცერთი გლიფი არ შეესაბამება.
+	No library is open	გახსნილი ბიბლიოთეკა არ არის
+	No longer aligned to the grid	ბადეზე აღარ არის გასწორებული
+	No matching font	შესაბამისი შრიფტი არ არის
+	No matching glyph artboards.	შესაბამისი გლიფის სამუშაო დაფები არ არის.
+	No outline issues found.	კონტურების პრობლემები არ აღმოჩნდა.
+	No recorded operations	ჩაწერილი ოპერაციები არ არის
+	No selected paths	მონიშნული ტრაექტორიები არ არის
+	No similar fonts to download were found	ჩამოსატვირთი მსგავსი შრიფტები ვერ მოიძებნა
+	No visible layers with art to export.	საექსპორტო ნახატის მქონე ხილული შრეები არ არის.
+	No window is open	გახსნილი ფანჯარა არ არის
+	No window is open.	გახსნილი ფანჯარა არ არის.
+	No word picked	სიტყვა არჩეული არ არის
+	Nodes and Segment Centers	კვანძები და სეგმენტების ცენტრები
+	None of its fonts are installed	მისი შრიფტებიდან არცერთი არ არის დაინსტალირებული
+	Not in this font: {characters}	ამ შრიფტში არ არის: {characters}
+	Not installed	დაინსტალირებული არ არის
+	OTC collection	OTC კოლექცია
+	OTF font	OTF შრიფტი
+	Object Centers	ობიექტების ცენტრები
+	Object {n}: {name}	ობიექტი {n}: {name}
+	Object › Duplicate Linked turns art into a symbol and adds a second copy, so that one edit changes both.	ობიექტი › დაკავშირებული ასლის შექმნა ნახატს სიმბოლოდ აქცევს და მეორე ასლს ამატებს, ასე რომ ერთი რედაქტირება ორივეს ცვლის.
+	Objects of an unknown kind	უცნობი სახის ობიექტები
+	Offset Distance	წანაცვლების მანძილი
+	Offset Spiral	წანაცვლებული სპირალი
+	On Panels and in Dialogs	პანელებსა და დიალოგებში
+	On a selected path, a click on a segment adds an anchor point, and a click on an anchor point deletes it.	მონიშნულ ტრაექტორიაზე სეგმენტზე დაწკაპუნება საყრდენ წერტილს ამატებს, საყრდენ წერტილზე დაწკაპუნება კი მას შლის.
+	On this desktop, Automatic uses VectorCraft's title bar.	ამ სამუშაო მაგიდაზე „ავტომატური“ VectorCraft-ის სათაურის ზოლს იყენებს.
+	On this desktop, Automatic uses the desktop's title bar.	ამ სამუშაო მაგიდაზე „ავტომატური“ სამუშაო მაგიდის სათაურის ზოლს იყენებს.
+	Only the person at the keyboard can choose files for a plug-in and run it with them	პლაგინისთვის ფაილების არჩევა და მისი ამ ფაილებით გაშვება მხოლოდ კლავიატურასთან მყოფ ადამიანს შეუძლია
+	Opacity masks	გაუმჭვირვალობის ნიღბები
+	Open 3D and Materials	„3D და მასალების“ გახსნა
+	Open AI File — {file}	AI ფაილის გახსნა — {file}
+	Open AVIF and JPEG XL pictures, or place them in a document. JPEG XL export is lossless and keeps transparency.	გახსენით AVIF და JPEG XL სურათები ან განათავსეთ ისინი დოკუმენტში. JPEG XL ექსპორტი უდანაკარგოა და გამჭვირვალობას ინარჩუნებს.
+	Open Bigger Files	უფრო დიდი ფაილების გახსნა
+	Open Drawing…	ნახაზის გახსნა…
+	Open Export for Screens	„ეკრანებისთვის ექსპორტირების“ გახსნა
+	Open File	ფაილის გახსნა
+	Open JPEG XL pictures, or place them in a document. JPEG XL export is lossless and keeps transparency.	გახსენით JPEG XL სურათები ან განათავსეთ ისინი დოკუმენტში. JPEG XL ექსპორტი უდანაკარგოა და გამჭვირვალობას ინარჩუნებს.
+	Open Paths: {count}	ღია ტრაექტორიები: {count}
+	Open Repeater	გამმეორებლის გახსნა
+	Open Slice	ღია სექტორი
+	Open Swatches	ფერის ნიმუშების გახსნა
+	Open a Copy	ასლის გახსნა
+	Open a document to change this panel's size	ამ პანელის ზომის შესაცვლელად გახსენით დოკუმენტი
+	Open a document to edit its SVG source.	გახსენით დოკუმენტი მისი SVG საწყისი კოდის დასარედაქტირებლად.
+	Open a document to offset paths.	ტრაექტორიების წასანაცვლებლად გახსენით დოკუმენტი.
+	Open a document to see its Action Studio list.	გახსენით დოკუმენტი მისი მოქმედებების სტუდიის სიის სანახავად.
+	Open a document to use its materials.	გახსენით დოკუმენტი მისი მასალების გამოსაყენებლად.
+	Open a drawing before importing a material.	მასალის იმპორტამდე გახსენით ნახაზი.
+	Open drawings from FreeHand 8 to 11 with their layers, paths and type to edit.	გახსენით FreeHand 8–11-ის ნახაზები რედაქტირებადი შრეებით, ტრაექტორიებითა და ტექსტით.
+	Open from	გახსნის წყარო
+	Open the document canvas to compare fonts	შრიფტების შესადარებლად გახსენით დოკუმენტის ტილო
+	OpenType features	OpenType შესაძლებლობები
+	Opening Bracket	გამხსნელი ფრჩხილი
+	Opening “{name}” left out what VectorCraft can't read yet ({what}), so replacing it loses that for good. Export to another folder to keep it.	„{name}“-ის გახსნისას გამოტოვდა ის, რისი წაკითხვაც VectorCraft-ს ჯერ არ შეუძლია ({what}), ამიტომ ჩანაცვლებისას ის სამუდამოდ დაიკარგება. შესანარჩუნებლად დააექსპორტირეთ სხვა საქაღალდეში.
+	Opening “{name}” left out what VectorCraft can't read yet ({what}), so replacing it loses that for good. Save under another name to keep it.	„{name}“-ის გახსნისას გამოტოვდა ის, რისი წაკითხვაც VectorCraft-ს ჯერ არ შეუძლია ({what}), ამიტომ ჩანაცვლებისას ის სამუდამოდ დაიკარგება. შესანარჩუნებლად შეინახეთ სხვა სახელით.
+	Optical size	ოპტიკური ზომა
+	Option-Drag Keeps the Copy When Option Is Released First	Option-ით გადათრევა ასლს ტოვებს, თუ ჯერ Option-ს აუშვებთ
+	Origin	სათავე
+	Original advance	ორიგინალის ბიჯი
+	Original colors	ორიგინალის ფერები
+	Original glyph	საწყისი გლიფი
+	Other Characters	სხვა სიმბოლოები
+	Other programs have an earlier copy	სხვა პროგრამებს უფრო ძველი ასლი აქვს
+	Outgoing handle	გამავალი სახელური
+	Outline audit findings	კონტურების შემოწმების მიგნებები
+	Outline issues	კონტურების პრობლემები
+	Output Settings	გამოტანის პარამეტრები
+	Outward	გარეთ
+	PDF Print (adds printer's marks when chosen)	PDF (ბეჭდვა; თუ არჩეულია, ამატებს პრინტერის ნიშნებს)
+	PDF specimen	შრიფტის ნიმუში (PDF)
+	PDF-compatible (version 14)	PDF-თან თავსებადი (ვერსია 14)
+	PDF-compatible (version 15)	PDF-თან თავსებადი (ვერსია 15)
+	PDF-compatible (version 16)	PDF-თან თავსებადი (ვერსია 16)
+	PNG proof	საცდელი ნიმუში (PNG)
+	PPD files are unavailable here. Saved paper settings are used instead.	PPD ფაილები აქ მიუწვდომელია. მათ ნაცვლად გამოიყენება ქაღალდის შენახული პარამეტრები.
+	Paint blend modes	საღებავის შერევის რეჟიმები
+	Paint of an unknown kind	უცნობი სახის საღებავი
+	Paint on clipping paths	საღებავი მოჭრის ტრაექტორიებზე
+	Paint on groups, images, or text	საღებავი ჯგუფებზე, გამოსახულებებზე ან ტექსტზე
+	Paint on text paths	საღებავი ტექსტის ტრაექტორიებზე
+	Paint order	დახატვის რიგი
+	Pairs set by hand: {count}.	ხელით დაყენებული წყვილები: {count}.
+	Pairs that you added or changed stay, and pairs that you deleted do not come back.	თქვენ მიერ დამატებული ან შეცვლილი წყვილები რჩება, თქვენ მიერ წაშლილი წყვილები კი აღარ ბრუნდება.
+	Palette	პალიტრა
+	Panel:	პანელი:
+	Paper settings updated from the printer's Setup.	ქაღალდის პარამეტრები განახლდა პრინტერის „დაყენებიდან“.
+	Paragraph spacing	აბზაცებს შორის დაშორება
+	Paragraph styles	აბზაცის სტილები
+	Partially selected.	ნაწილობრივ მონიშნულია.
+	Paste Geometry	გეომეტრიის ჩასმა
+	Pasted as a picture: the copied vector art couldn't be read	ჩაისვა სურათად: დაკოპირებული ვექტორული ნახატის წაკითხვა ვერ მოხერხდა
+	Path Area	ტრაექტორიის ფართობი
+	Path Nodes	ტრაექტორიის კვანძები
+	Pause Recording of This Command	ამ ბრძანების ჩაწერის შეჩერება
+	Pen Options	კალმის პარამეტრები
+	Perspective grid hidden.	პერსპექტივის ბადე დამალულია.
+	Perspective projection	პერსპექტიული პროექცია
+	Picked	არჩეულია
+	Pixelated image rendering	გამოსახულების პიქსელიზებული რენდერი
+	Place Copy	ასლის განთავსება
+	Place Inline	ტექსტში განთავსება
+	Place Linked	დაკავშირებულად განთავსება
+	Place Object in Same Document	ობიექტის იმავე დოკუმენტში განთავსება
+	Place On	განთავსების ადგილი
+	Place Without Styles	სტილების გარეშე განთავსება
+	Plates added: {count}	დამატებული ფირფიტები: {count}
+	Plates added: {names}	დამატებული ფირფიტები: {names}
+	Play Selected Entry or Group	მონიშნული ჩანაწერის ან ჯგუფის შესრულება
+	Plug-ins can't read files here	პლაგინებს აქ ფაილების წაკითხვა არ შეუძლია
+	Point Options	წერტილის პარამეტრები
+	Polygonal Spiral	მრავალკუთხა სპირალი
+	PostScript Printer Descriptions	PostScript პრინტერის აღწერები
+	Preflight results updated.	ბეჭდვისწინა შემოწმების შედეგები განახლდა.
+	Preset for Other Pairs	პრესეტი სხვა წყვილებისთვის
+	Press Preview to read the letters.	ასოების წასაკითხად დააჭირეთ „წინასწარ ნახვას“.
+	Press Record, and what you do becomes a list of steps. Play them again, group them, or save them as an action.	დააჭირეთ „ჩაწერას“ და თქვენი ქმედებები ნაბიჯების სიად იქცევა. ხელახლა შეასრულეთ ისინი, დააჯგუფეთ ან შეინახეთ მოქმედებად.
+	Press an arrow key to pick another word area.	სიტყვის სხვა არის ასარჩევად დააჭირეთ ისრის კლავიშს.
+	Press in the document with the Eyedropper, and let go outside the window to pick a color on the screen. The Swatch Strip can be one column wide, and libraries keep color themes.	ეკრანიდან ფერის ასაღებად პიპეტით დააჭირეთ დოკუმენტში და ღილაკი ფანჯრის გარეთ აუშვით. ფერის ნიმუშების ზოლი შეიძლება ერთი სვეტის სიგანის იყოს, ბიბლიოთეკები კი ფერის თემებს ინახავს.
+	Preview alternate (0 for original)	ალტერნატივის წინასწარი ნახვა (0 — ორიგინალი)
+	Preview fractions	წილადების წინასწარი ნახვა
+	Preview palette	პალიტრის წინასწარი ნახვა
+	Preview size (pt)	წინასწარი ნახვის ზომა (pt)
+	Preview slant (degrees)	წინასწარი ნახვის დახრა (გრადუსი)
+	Preview small caps	პატარა მთავრულის წინასწარი ნახვა
+	Preview this stylistic set	ამ სტილისტური ნაკრების წინასწარი ნახვა
+	Preview vertical lines	ვერტიკალური სტრიქონების წინასწარი ნახვა
+	Preview weight	წინასწარი ნახვის სისქე
+	Preview width (%)	წინასწარი ნახვის სიგანე (%)
+	Previews the curve to the pointer before you place the next point.	შემდეგი წერტილის დასმამდე აჩვენებს მრუდს მაჩვენებლამდე.
+	Previews the next segment from the last anchor to the pointer before you click. The Quick Pen and Smart Pen tools use this setting too.	დაწკაპუნებამდე აჩვენებს შემდეგ სეგმენტს ბოლო საყრდენი წერტილიდან მაჩვენებლამდე. ამ პარამეტრს სწრაფი კალმისა და ჭკვიანი კალმის ხელსაწყოებიც იყენებს.
+	Print preview updated after linked artwork changed.	დაკავშირებული ნახატის შეცვლის შემდეგ „ნახვა ამობეჭდვამდე“ განახლდა.
+	Print suffix	ბეჭდვის სუფიქსი
+	Printer Default	პრინტერის ნაგულისხმევი
+	Printer marks are temporarily unavailable in the preview.	პრინტერის ნიშნები წინასწარ ნახვაში დროებით მიუწვდომელია.
+	Priority	პრიორიტეტი
+	Proportional Scaling	პროპორციული მასშტაბირება
+	Quadratic control	კვადრატული მრუდის საკონტროლო წერტილი
+	Quadratic endpoint	კვადრატული მრუდის ბოლო წერტილი
+	Quick Actions Panel	სწრაფი მოქმედებების პანელი
+	Quit Without Waiting	გასვლა მოლოდინის გარეშე
+	Radial gradients	რადიალური გრადიენტები
+	Radius (0 = Auto):	რადიუსი (0 = ავტომატური):
+	Random Seed:	საწყისი რიცხვი:
+	Random Sources	შემთხვევითი წყაროები
+	Randomize	შემთხვევითად შეცვლა
+	Randomize Sources	წყაროების შემთხვევითად შეცვლა
+	Read Panel Settings	პანელის პარამეტრების წაკითხვა
+	Read the files you choose for it in its dialog, for that run only	მისთვის დიალოგში არჩეული ფაილების წაკითხვა, მხოლოდ ამ გაშვებისას
+	Read the panel settings of the {model}.	წაკითხულია პანელის პარამეტრები: {model}.
+	Read the panel settings.	პანელის პარამეტრები წაკითხულია.
+	Reading fonts…	შრიფტები იკითხება…
+	Reading letters…	ასოები იკითხება…
+	Reading printer options…	პრინტერის პარამეტრები იკითხება…
+	Reading the font list…	შრიფტების სია იკითხება…
+	Reading the fonts…	შრიფტები იკითხება…
+	Reading the panel settings…	პანელის პარამეტრები იკითხება…
+	Reading…	იკითხება…
+	Recolored without linking to swatches that are gone: {names}	ხელახლა შეფერადდა იმ ფერის ნიმუშებთან დაკავშირების გარეშე, რომლებიც აღარ არსებობს: {names}
+	Record on Start	ჩაწერა გაშვებისთანავე
+	Recursion Tiles	რეკურსიული ფილები
+	Registration marks layer	რეგისტრაციის ნიშნების შრე
+	Relief:	რელიეფი:
+	Remove Font {n}	შრიფტის მოცილება: {n}
+	Remove Relief	რელიეფის მოცილება
+	Remove character set	სიმბოლოთა ნაკრების წაშლა
+	Remove class	კლასის მოცილება
+	Remove class kerning	კლასის კერნინგის მოცილება
+	Remove color point	ფერის წერტილის მოცილება
+	Remove duplicate kerning rules before editing individual pairs.	ცალკეული წყვილების რედაქტირებამდე მოაცილეთ კერნინგის დუბლირებული წესები.
+	Remove from Library	ბიბლიოთეკიდან ამოშლა
+	Remove link	ბმულის მოცილება
+	Remove palette	პალიტრის მოცილება
+	Remove the installed font {font}?	წაიშალოს დაინსტალირებული შრიფტი {font}?
+	Remove this material from your library?	ამოიშალოს ეს მასალა თქვენი ბიბლიოთეკიდან?
+	Remove unused replacement	გამოუყენებელი ჩანაცვლების მოცილება
+	Remove {name}	მოცილება: {name}
+	Removing fonts from this browser…	შრიფტები ამ ბრაუზერიდან იშლება…
+	Removing {font}…	იშლება {font}…
+	Reopen Closed Version	დახურული ვერსიის ხელახლა გახსნა
+	Reopen Warichu Settings after Undo, Redo or a canceled edit.	დაბრუნების, ხელახლა შესრულების ან გაუქმებული რედაქტირების შემდეგ ხელახლა გახსენით „Warichu პარამეტრები“.
+	Reopen the version you closed, or open the file as it is now? If you open the file, the closed version is discarded.	ხელახლა გაიხსნას თქვენ მიერ დახურული ვერსია, თუ ფაილი მისი ახლანდელი სახით? თუ ფაილს გახსნით, დახურული ვერსია დაიკარგება.
+	Reopen this dialog after Undo, Redo or a canceled edit.	დაბრუნების, ხელახლა შესრულების ან გაუქმებული რედაქტირების შემდეგ ხელახლა გახსენით ეს დიალოგი.
+	Reopen “{name}”	„{name}“-ის ხელახლა გახსნა
+	Repeat art in a grid, hexagons, rings, a spiral or at random, and keep changing it. Object › Repeat › Convert to Symbol Set turns the copies into symbols that you can move, scale and tint with the symbolism tools.	გაიმეორეთ ნახატი ბადედ, ექვსკუთხედებად, რგოლებად, სპირალად ან შემთხვევითად და შემდეგაც ცვალეთ. ობიექტი › გამეორება › სიმბოლოების ნაკრებად გარდაქმნა ასლებს სიმბოლოებად აქცევს, რომელთა გადაადგილება, მასშტაბირება და ტონირება სიმბოლოების ხელსაწყოებით შეგიძლიათ.
+	Replace Existing Guides	არსებული დამხმარე ხაზების ჩანაცვლება
+	Replace character set	სიმბოლოთა ნაკრების ჩანაცვლება
+	Replace the installed font with the drawing as it is now.	დაინსტალირებული შრიფტის ჩანაცვლება ნახაზის ახლანდელი მდგომარეობით.
+	Replacements (A=B)	ჩანაცვლებები (A=B)
+	Replay {name}	გამეორება: {name}
+	Reset metrics	მეტრიკის ჩამოყრა
+	Reset vertical metrics	ვერტიკალური მეტრიკის ჩამოყრა
+	Resize Changes Copy Count	ზომის შეცვლა ასლების რაოდენობას ცვლის
+	Resizing a Repeater that has a template always stretches its copies.	შაბლონის მქონე გამმეორებლის ზომის შეცვლა მის ასლებს ყოველთვის წელავს.
+	Resizing this Repeater keeps the size of its copies and fits more or fewer of them. Fixed Tile Count fits the spacing to the new boundary. When off, resizing stretches the copies.	ამ გამმეორებლის ზომის შეცვლისას ასლების ზომა უცვლელი რჩება და მათი რაოდენობა იზრდება ან მცირდება. „ფილების ფიქსირებული რაოდენობა“ დაშორებას ახალ საზღვარს არგებს. როცა გამორთულია, ზომის შეცვლა ასლებს წელავს.
+	Return to the document where Guide Grid was opened	დაუბრუნდით დოკუმენტს, რომელშიც „დამხმარე ხაზების ბადე“ გაიხსნა
+	Return to the original drawing to apply the adjustment.	კორექციის გამოსაყენებლად დაუბრუნდით საწყის ნახაზს.
+	Retype scan mode	ხელახლა აკრეფის სკანირების რეჟიმი
+	Reversed	შებრუნებული
+	Review the updated preview before printing.	ბეჭდვამდე გადაამოწმეთ განახლებული წინასწარი ნახვა.
+	Right Margin	მარჯვენა ველი
+	Right bearing	მარჯვენა გვერდითი ველი
+	Right characters	მარჯვენა სიმბოლოები
+	Right-to-left type	მარჯვნიდან მარცხნივ მიმართული ტექსტი
+	Ring Shift:	რგოლის წანაცვლება:
+	Ring Spacing:	რგოლებს შორის დაშორება:
+	Rings (0 = Auto):	რგოლები (0 = ავტომატური):
+	Rotate & Scale	შემობრუნება და მასშტაბირება
+	Rotate by Path	ტრაექტორიის მიხედვით შემობრუნება
+	Rotate by Tone	ტონის მიხედვით შემობრუნება
+	Rotate by Tone then turns each copy by an angle set by the darkness of the backdrop under it.	შემდეგ „ტონის მიხედვით შემობრუნება“ თითოეულ ასლს აბრუნებს კუთხით, რომელსაც მის ქვეშ მყოფი ფონის სიმუქე განსაზღვრავს.
+	Round Corners	მომრგვალებული კუთხეები
+	Round Sizes	ზომების დამრგვალება
+	Route	მარშრუტი
+	Row Gutter	სტრიქონებს შორის შუალედი
+	Row Height	სტრიქონის სიმაღლე
+	Row height rules	სტრიქონის სიმაღლის წესები
+	Rubber Band	რეზინის ზოლი
+	Ruby annotations	რუბის ანოტაციები
+	Ruby is not drawn on type on a path.	ტრაექტორიაზე განთავსებულ ტექსტზე რუბი არ იხატება.
+	Ruby readings omitted to keep text layout bounded	ტექსტის განლაგების შესაზღუდად რუბის წაკითხვები გამოტოვებულია
+	Rule of Thirds	მესამედების წესი
+	Run the setup command in a terminal to add VectorCraft to Claude Code. For an AI app that lists its MCP servers in a JSON file, copy the JSON configuration into that file.	VectorCraft-ის Claude Code-ში დასამატებლად დაყენების ბრძანება ტერმინალში გაუშვით. თუ AI აპი თავის MCP სერვერებს JSON ფაილში ჩამოთვლის, JSON კონფიგურაცია იმ ფაილში დააკოპირეთ.
+	SVG font	SVG შრიფტი
+	Sample Colors	ფერების აღება
+	Sample text	ნიმუშის ტექსტი
+	Save Selected as Action	მონიშნულის მოქმედებად შენახვა
+	Save Settings	პარამეტრების შენახვა
+	Save as Action…	მოქმედებად შენახვა…
+	Save as character set	სიმბოლოთა ნაკრებად შენახვა
+	Save spacing CSV	დაშორებების CSV-ის შენახვა
+	Save the settings before you assign characters.	სიმბოლოების მინიჭებამდე შეინახეთ პარამეტრები.
+	Save this document under another name, or close the other one first.	შეინახეთ ეს დოკუმენტი სხვა სახელით ან ჯერ მეორე დახურეთ.
+	Saving Files	ფაილების შენახვა
+	Scaled Path	მასშტაბირებული ტრაექტორია
+	Scattered	გაფანტული
+	Script:	დამწერლობა:
+	Second character	მეორე სიმბოლო
+	Second class	მეორე კლასი
+	Second cubic control	კუბური მრუდის მეორე საკონტროლო წერტილი
+	Second engine line	ძრავის მეორე სტრიქონი
+	Second reading: page {n} of {total}	მეორე წაკითხვა: გვერდი {n} / {total}
+	Seed	საწყისი რიცხვი
+	Segments selected.	მონიშნულია სეგმენტები.
+	Select a custom character set to remove.	წასაშლელად აირჩიეთ სიმბოლოთა მორგებული ნაკრები.
+	Select a photo and the artwork to lay on it, then click Make Mockup. The artwork stays editable.	მონიშნეთ ფოტო და მასზე განსათავსებელი ნახატი, შემდეგ დაწკაპეთ „მაკეტის შექმნაზე“. ნახატი რედაქტირებადი რჩება.
+	Select a repeat to open Repeat Options.	„გამეორების პარამეტრების“ გასახსნელად მონიშნეთ გამეორება.
+	Select a single text object to edit its ruby.	რუბის რედაქტირებისთვის მონიშნეთ ერთი ტექსტური ობიექტი.
+	Select a source first.	ჯერ აირჩიეთ წყარო.
+	Select a text object, choose Type › Fit Text to Path and click a path. The text runs along it, and the path keeps its look.	მონიშნეთ ტექსტური ობიექტი, აირჩიეთ ტექსტი › ტექსტის ტრაექტორიაზე მორგება და დაწკაპეთ ტრაექტორიაზე. ტექსტი მას გაჰყვება, ტრაექტორია კი იერსახეს ინარჩუნებს.
+	Select artboards with the Artboard tool.	მონიშნეთ სამუშაო დაფები სამუშაო დაფის ხელსაწყოთი.
+	Select one group that has named template areas.	მონიშნეთ ერთი ჯგუფი, რომელსაც შაბლონის სახელდებული არეები აქვს.
+	Select one text object to compare fonts	შრიფტების შესადარებლად მონიშნეთ ერთი ტექსტური ობიექტი
+	Select text to change this panel's size	ამ პანელის ზომის შესაცვლელად მონიშნეთ ტექსტი
+	Select the characters to import.	აირჩიეთ სიმბოლოები იმპორტისთვის.
+	Select the letters you drew, set the character for each, and add them all to a font. Create Font also spaces and kerns the font, and installs it.	მონიშნეთ თქვენ მიერ დახატული ასოები, თითოეულს მიუთითეთ სიმბოლო და ყველა ერთად დაამატეთ შრიფტს. „შრიფტის შექმნა“ დაშორებებსა და კერნინგსაც აყენებს და შრიფტს აინსტალირებს.
+	Select the letters you drew, set the character for each, and add them all to a font. Create Font also spaces and kerns the font.	მონიშნეთ თქვენ მიერ დახატული ასოები, თითოეულს მიუთითეთ სიმბოლო და ყველა ერთად დაამატეთ შრიფტს. „შრიფტის შექმნა“ დაშორებებსა და კერნინგსაც აყენებს.
+	Select the shapes to repeat and a path, text object or image for them to fill, then click Make. Or select the shapes, choose the Repeater tool and click what to fill.	მონიშნეთ გასამეორებელი ფიგურები და ტრაექტორია, ტექსტური ობიექტი ან გამოსახულება, რომელიც მათ უნდა შეავსონ, შემდეგ დაწკაპეთ „შექმნაზე“. ან მონიშნეთ ფიგურები, აირჩიეთ გამმეორებლის ხელსაწყო და დაწკაპეთ იმაზე, რაც უნდა შეივსოს.
+	Select two or more color swatches, or a group of them, and choose Make Gradient in the menu of the Swatches panel.	მონიშნეთ ორი ან მეტი ფერის ნიმუში ან მათი ჯგუფი და ფერის ნიმუშების პანელის მენიუში აირჩიეთ „გრადიენტის შექმნა“.
+	Selected 256 glyphs, the most for one import.	მონიშნულია 256 გლიფი — მაქსიმუმი ერთი იმპორტისთვის.
+	Selected Objects	მონიშნული ობიექტები
+	Selected artboards: {artboards}. Characters entered: {characters}.	მონიშნული სამუშაო დაფები: {artboards}. შეყვანილი სიმბოლოები: {characters}.
+	Selected items	მონიშნული ელემენტები
+	Selection Box	მონიშვნის ჩარჩო
+	Selection Options	მონიშვნის პარამეტრები
+	Selection Path Length and Area	მონიშნული ტრაექტორიის სიგრძე და ფართობი
+	Selection widgets	მონიშვნის ვიჯეტები
+	Send as PostScript	PostScript-ად გაგზავნა
+	Send the job to this printer as RAW PostScript, so spot inks such as CutContour reach its RIP by name. The printer's Setup… settings and Printer Options do not apply.	დავალება ამ პრინტერს RAW PostScript-ად ეგზავნება, ამიტომ სპოტ-მელნები, მაგალითად CutContour, მის RIP-ს სახელით გადაეცემა. პრინტერის „დაყენება…“ და „პრინტერის პარამეტრები“ არ გამოიყენება.
+	Sending stopped with {sent} of {total} bytes confirmed.	გაგზავნა შეწყდა; დადასტურებულია {sent} / {total} ბაიტი.
+	Sent {bytes} bytes.	გაიგზავნა {bytes} ბაიტი.
+	Separate sizes with commas	ზომები მძიმეებით გამოყავით
+	Serial Port	მიმდევრობითი პორტი
+	Set Fixed Count to 0 to use this option.	ამ პარამეტრის გამოსაყენებლად „ფიქსირებული რაოდენობა“ დააყენეთ 0-ზე.
+	Set Fixed Segments to 0 to use this option.	ამ პარამეტრის გამოსაყენებლად „ფიქსირებული სეგმენტები“ დააყენეთ 0-ზე.
+	Set Fixed Stripes to 0 to use this option.	ამ პარამეტრის გამოსაყენებლად „ფიქსირებული ზოლები“ დააყენეთ 0-ზე.
+	Set Gutters In	შუალედების ერთეული
+	Set Mode to Distance to use this option.	ამ პარამეტრის გამოსაყენებლად „რეჟიმში“ აირჩიეთ „მანძილი“.
+	Set Opacity to {percent}%	გაუმჭვირვალობის დაყენება {percent}%-ზე
+	Set Scaling to Backdrop Content to use this option.	ამ პარამეტრის გამოსაყენებლად „მასშტაბირებაში“ აირჩიეთ „ფონის შიგთავსი“.
+	Set Selection to Random Sources to use this button.	ამ ღილაკის გამოსაყენებლად „მონიშვნაში“ აირჩიეთ „შემთხვევითი წყაროები“.
+	Set Shape to Ellipse or Rectangle to use this option.	ამ პარამეტრის გამოსაყენებლად „ფორმაში“ აირჩიეთ „ელიფსი“ ან „მართკუთხედი“.
+	Set Shape to Line, Ellipse or Rectangle to use this option.	ამ პარამეტრის გამოსაყენებლად „ფორმაში“ აირჩიეთ „ხაზი“, „ელიფსი“ ან „მართკუთხედი“.
+	Set Side Shape to Curved to use this option.	ამ პარამეტრის გამოსაყენებლად „გვერდის ფორმაში“ აირჩიეთ „მრუდი“.
+	Set all combinations	ყველა კომბინაციის დაყენება
+	Set class	კლასის დაყენება
+	Set class kerning	კლასის კერნინგის დაყენება
+	Set custom metrics	მორგებული მეტრიკის დაყენება
+	Set instance	ეგზემპლარის დაყენება
+	Set localized name	ლოკალიზებული სახელის დაყენება
+	Set master	მასტერის დაყენება
+	Set metric link	მეტრიკის ბმულის დაყენება
+	Set named instance	სახელდებული ეგზემპლარის დაყენება
+	Set variation sequence	ვარიაციის მიმდევრობის დაყენება
+	Set vertical metrics	ვერტიკალური მეტრიკის დაყენება
+	Sets how new Repeaters start. Select a Repeater to change it for that one.	განსაზღვრავს, რა საწყისი პარამეტრებით იქმნება ახალი გამმეორებლები. კონკრეტული გამმეორებლისთვის შესაცვლელად მონიშნეთ ის.
+	Setting the text in font {n} of {total}…	ტექსტი იწყობა შრიფტით {n} / {total}…
+	Setup Command	დაყენების ბრძანება
+	Setup command copied.	დაყენების ბრძანება დაკოპირდა.
+	Shape Widgets	ფიგურის ვიჯეტები
+	Shaped	ფორმირებული
+	Shaped advance	ფორმირებული ბიჯი
+	Shapes That Fit Together	ერთმანეთზე მორგებული ფიგურები
+	Shapes past the similar font search limits were not compared.	ფიგურები, რომლებიც მსგავსი შრიფტების ძებნის ზღვარს სცდება, არ შედარებულა.
+	Sharp Corners	მახვილი კუთხეები
+	Shift X:	წანაცვლება X:
+	Shift Y:	წანაცვლება Y:
+	Shift and the arrow keys follow Constrain Angle. Click to set it to 0°.	Shift და ისრიანი კლავიშები კუთხის შეზღუდვას მიჰყვება. 0°-ზე დასაყენებლად დაწკაპეთ.
+	Shortcut Set:	მალსახმობების ნაკრები:
+	Show Black	შავის ჩვენება
+	Show Bookmarks Only	მხოლოდ სანიშნეების ჩვენება
+	Show Cyan	ცისფერის ჩვენება
+	Show Grid:	ბადის ჩვენება:
+	Show Magenta	მეწამულის ჩვენება
+	Show Nearest Cut Point	ჭრის უახლოესი წერტილის ჩვენება
+	Show Yellow	ყვითლის ჩვენება
+	Show all options	ყველა პარამეტრის ჩვენება
+	Show fewer options	ნაკლები პარამეტრის ჩვენება
+	Show in the Control Bar	მართვის ზოლში ჩვენება
+	Show {glyph}	ჩვენება: {glyph}
+	Shows direction handles when more than one anchor is selected; off, only the handles of selected segments show, and those of an anchor selected on its own with the ones that face it. The Anchor Point tool and the Pen tool with Alt/Option follow this setting too.	აჩვენებს მიმართულების სახელურებს, როცა ერთზე მეტი საყრდენი წერტილია მონიშნული; როცა გამორთულია, ჩანს მხოლოდ მონიშნული სეგმენტების სახელურები, ხოლო ცალკე მონიშნული საყრდენი წერტილისთვის — მისი საკუთარი და მისკენ მიმართული სახელურები. ამ პარამეტრს მიჰყვება საყრდენი წერტილის ხელსაწყო და კალმის ხელსაწყოც, როცა Alt/Option გიჭირავთ.
+	Side Shape:	გვერდის ფორმა:
+	Similar fonts you can download	მსგავსი შრიფტები, რომელთა ჩამოტვირთვაც შეგიძლიათ
+	Size Source	ზომის წყარო
+	Size of the regular drawings (pt)	ჩვეულებრივი ნახაზების ზომა (pt)
+	Sizes (pt):	ზომები (pt):
+	Skip	გამოტოვება
+	Slant axis	დახრის ღერძი
+	Slice Shapes	ფიგურების ამოჭრა
+	Small caps (a=ᴀ)	პატარა მთავრული (a=ᴀ)
+	Small caps, fractions and contextual alternates	პატარა მთავრული, წილადები და კონტექსტური ალტერნატივები
+	Smaller than the art on the clipboard ({size})	გაცვლის ბუფერში მყოფ ნახატზე პატარაა ({size})
+	Smart Guides:	ჭკვიანი დამხმარე ხაზები:
+	Smarter Guides	უფრო ჭკვიანი დამხმარე ხაზები
+	Smooth gradient midpoints	გრადიენტის გლუვი შუა წერტილები
+	Smoothing:	გაგლუვება:
+	Snap to Glyph:	გლიფზე მიბმა:
+	Snap to Grid:	ბადეზე მიბმა:
+	Snap to Pixel:	პიქსელზე მიბმა:
+	Snap to Point:	წერტილზე მიბმა:
+	Snapped to a horizontal gridline	მიება ბადის ჰორიზონტალურ ხაზს
+	Snapped to a vertical gridline	მიება ბადის ვერტიკალურ ხაზს
+	Snapped to the horizontal and vertical gridlines	მიება ბადის ჰორიზონტალურ და ვერტიკალურ ხაზებს
+	Some checks of the font settings did not finish.	შრიფტის პარამეტრების ზოგიერთი შემოწმება არ დასრულდა.
+	Some files have already been exported. Cancel skips only the remaining files.	ზოგიერთი ფაილი უკვე ექსპორტირებულია. გაუქმება მხოლოდ დარჩენილ ფაილებს გამოტოვებს.
+	Some files have already been saved. Cancel skips only the remaining files.	ზოგიერთი ფაილი უკვე შენახულია. გაუქმება მხოლოდ დარჩენილ ფაილებს გამოტოვებს.
+	Some font previews could not be drawn	ზოგიერთი შრიფტის წინასწარი ნახვის დახატვა ვერ მოხერხდა
+	Some linked files have not been compared with the document yet.	ზოგიერთი დაკავშირებული ფაილი დოკუმენტთან ჯერ არ შედარებულა.
+	Source character	საწყისი სიმბოლო
+	Source metric	საწყისი მეტრიკა
+	Sources	წყაროები
+	Sources by Backdrop	წყაროები ფონის მიხედვით
+	Space X:	დაშორება X:
+	Space Y:	დაშორება Y:
+	Space advance	შორისის ბიჯი
+	Spacing and kerning the font	მიმდინარეობს შრიფტის დაშორებებისა და კერნინგის დაყენება
+	Spacing in font units	დაშორებები შრიფტის ერთეულებში
+	Spacing proof	დაშორებების საცდელი ცხრილი
+	Spacing proof ready.	დაშორებების საცდელი ცხრილი მზადაა.
+	Spinning:	შემობრუნება:
+	Split into Surfaces	ზედაპირებად დაყოფა
+	Spot colors	სპოტ-ფერები
+	Standard Balanced Composer	დაბალანსებული აწყობა (სტანდარტული)
+	Start Arrow	საწყისი ისარი
+	Status Bar hidden. You can show it again from the Window menu.	სტატუსის ზოლი დამალულია. მისი ხელახლა ჩვენება შეგიძლიათ მენიუდან „ფანჯარა“.
+	Stop Playback	შესრულების შეწყვეტა
+	Stretch:	გაწელვა:
+	Stroke alignment	კონტურის სწორება
+	Stroke caps	კონტურის დაბოლოებები
+	Stroke joins	კონტურის შეერთებები
+	Stroked type	ტექსტი კონტურით
+	Strokes use one or more of these brushes. Expand those strokes or take the brushes off them, and delete the brushes?	კონტურები ამ ფუნჯებიდან ერთს ან რამდენიმეს იყენებს. გაიშალოს ეს კონტურები ან მოსცილდეს მათ ფუნჯები და წაიშალოს ფუნჯები?
+	Studio Contrast	კონტრასტული სტუდია
+	Studio Soft	რბილი სტუდია
+	Style name	სტილის სახელი
+	Stylistic set	სტილისტური ნაკრები
+	Suggestions use the first 80 characters before substitutions and keep existing pairs.	შემოთავაზებები იყენებს პირველ 80 სიმბოლოს ჩანაცვლებებამდე და არსებულ წყვილებს ინარჩუნებს.
+	Sunflower	მზესუმზირა
+	Superscript and subscript	ზედა და ქვედა ინდექსი
+	Swirling Lines	დახვეული ხაზები
+	Switch to another tool, such as Selection, to pick a word.	სიტყვის ასარჩევად გადადით სხვა ხელსაწყოზე, მაგალითად, მონიშვნაზე.
+	Switch to object controls to change this panel's size	ამ პანელის ზომის შესაცვლელად გადადით ობიექტის მართვის ელემენტებზე
+	TTC collection	TTC კოლექცია
+	TTF font	TTF შრიფტი
+	TTF, OTF, WOFF, WOFF2, TTC and OTC fonts, and UFO font sources. You can also drop them on this window.	TTF, OTF, WOFF, WOFF2, TTC და OTC შრიფტები და UFO შრიფტის საწყისი ფაილები. მათი ამ ფანჯარაში ჩაგდებაც შეგიძლიათ.
+	Tab leaders	ტაბულაციის მიმთითებლები
+	Tab stops	ტაბულაციის გაჩერებები
+	Tables in text	ცხრილები ტექსტში
+	Tags	ტეგები
+	Takes what you type	იღებს იმას, რასაც აკრეფთ
+	Tap a key to run its usual shortcut. Hold it past the delay to run its Hold assignment once. For example, assign Hold V to Direct Selection and tap V for Selection. Hold assignments take priority over temporary tool shortcuts in Preferences › General.	კლავიშზე მოკლედ დაჭერა მის ჩვეულებრივ მალსახმობს ასრულებს. დაყოვნებაზე დიდხანს დაჭერა ერთხელ ასრულებს ხანგრძლივი დაჭერისთვის მინიჭებულ მოქმედებას. მაგალითად, V-ის ხანგრძლივ დაჭერას მიანიჭეთ პირდაპირი მონიშვნა, მონიშვნისთვის კი V-ს მოკლედ დააჭირეთ. ხანგრძლივი დაჭერის მინიჭებებს უპირატესობა აქვს ხელსაწყოების დროებით მალსახმობებთან შედარებით, რომლებიც დაყენებულია აქ: „პარამეტრები › ზოგადი“.
+	Target character	სამიზნე სიმბოლო
+	Target gap	სამიზნე ღრეჩო
+	Target metric	სამიზნე მეტრიკა
+	Text Threads	ტექსტის კავშირები
+	Text alignment	ტექსტის სწორება
+	Text columns	ტექსტის სვეტები
+	Text direction	ტექსტის მიმართულება
+	Text frames of an unknown kind	უცნობი სახის ტექსტის ჩარჩოები
+	Text insets	ტექსტის დაშორება კიდიდან
+	Text layout options	ტექსტის განლაგების პარამეტრები
+	Text on a path options	ტრაექტორიაზე ტექსტის პარამეტრები
+	Text wrap	ტექსტის გარსშემოვლება
+	Texture Folder…	ტექსტურის საქაღალდე…
+	Texture Maps	ტექსტურის რუკები
+	The Action Studio entry is no longer available	მოქმედებების სტუდიის ჩანაწერი აღარ არის ხელმისაწვდომი
+	The Align panel hides the Push Together buttons.	სწორების პანელი მალავს ერთმანეთთან მიჯრის ღილაკებს.
+	The Align panel hides the outside edge buttons.	სწორების პანელი მალავს კიდის გარეთ სწორების ღილაკებს.
+	The Align panel shows the Push Together buttons.	სწორების პანელი აჩვენებს ერთმანეთთან მიჯრის ღილაკებს.
+	The Align panel shows the outside edge buttons.	სწორების პანელი აჩვენებს კიდის გარეთ სწორების ღილაკებს.
+	The Artboard and Real World scale fields are hidden.	მასშტაბის ველები „სამუშაო დაფა“ და „რეალური სამყარო“ დამალულია.
+	The Artboard and Real World scale fields are shown.	მასშტაბის ველები „სამუშაო დაფა“ და „რეალური სამყარო“ ნაჩვენებია.
+	The East Asian type options are hidden.	აღმოსავლეთაზიური ტექსტის პარამეტრები დამალულია.
+	The East Asian type options are shown.	აღმოსავლეთაზიური ტექსტის პარამეტრები ნაჩვენებია.
+	The Indic type options are hidden.	ინდური ტექსტის პარამეტრები დამალულია.
+	The Indic type options are shown.	ინდური ტექსტის პარამეტრები ნაჩვენებია.
+	The PPD's imageable area sets the unprintable edges. The margin applies to a PPD page size without an imageable area.	დაუბეჭდავ კიდეებს PPD-ის დასაბეჭდი არე განსაზღვრავს. ველი გამოიყენება PPD-ის გვერდის იმ ზომისთვის, რომელსაც დასაბეჭდი არე არ აქვს.
+	The PPD's printer reads PostScript Level 2.	PPD-ის პრინტერი კითხულობს PostScript Level 2-ს.
+	The SVG Source draft was left out of the save. Open SVG Source to see the issue.	SVG-ის საწყისი კოდის მონახაზი შენახვაში არ შევიდა. პრობლემის სანახავად გახსენით „SVG-ის საწყისი კოდი“.
+	The Shared Points tool moves a corner or an edge in every shape that shares it. Turn on Push Together to get buttons in the Align panel that slide objects until they touch.	საერთო წერტილების ხელსაწყო კუთხეს ან კიდეს ყველა იმ ფიგურაში გადაადგილებს, რომელსაც ის საერთო აქვს. ჩართეთ „ერთმანეთთან მიჯრა“, რომ სწორების პანელში გამოჩნდეს ღილაკები, რომლებიც ობიექტებს შეხებამდე აცურებს.
+	The Swatches panel shows each color group as a folder; click a folder or press Enter on it to see its swatches, and Back to return. Off, every color group shows its swatches in the list, all groups at once.	ფერის ნიმუშების პანელი ფერების თითოეულ ჯგუფს საქაღალდედ აჩვენებს; მისი ნიმუშების სანახავად საქაღალდეზე დაწკაპეთ ან დააჭირეთ Enter-ს, დასაბრუნებლად კი აირჩიეთ „უკან“. როცა გამორთულია, ფერების ყველა ჯგუფის ნიმუშები სიაში ერთდროულად ჩანს.
+	The Touch workspace has a Document Bar with larger artboard and zoom buttons. To show it in any workspace, choose Document Bar in the Window menu.	სამუშაო სივრცეს „Touch“ აქვს დოკუმენტის ზოლი სამუშაო დაფებისა და მასშტაბის უფრო დიდი ღილაკებით. ნებისმიერ სამუშაო სივრცეში მის საჩვენებლად მენიუში „ფანჯარა“ აირჩიეთ „დოკუმენტის ზოლი“.
+	The Type row of the Gradient panel shows the contour gradient type only for art that has a contour gradient.	გრადიენტის პანელის ტიპის რიგი მოხაზულობის გრადიენტს მხოლოდ იმ ნახატისთვის აჩვენებს, რომელსაც ასეთი გრადიენტი აქვს.
+	The Type row of the Gradient panel shows the contour gradient type.	გრადიენტის პანელის ტიპის რიგი მოხაზულობის გრადიენტს აჩვენებს.
+	The app quits once that is done. If you quit without waiting, the font may not be installed or removed.	აპი ამის დასრულებისთანავე დაიხურება. თუ დაულოდებლად გამოხვალთ, შრიფტი შეიძლება არ დაინსტალირდეს ან არ მოცილდეს.
+	The app quits once the files are written. If you quit without waiting, changes that are not written yet may be lost.	აპი ფაილების ჩაწერისთანავე დაიხურება. თუ დაულოდებლად გამოხვალთ, ჯერ ჩაუწერელი ცვლილებები შეიძლება დაიკარგოს.
+	The arc preview now follows the changed General preferences.	რკალის წინასწარი ნახვა ახლა შეცვლილ ზოგად პარამეტრებს მიჰყვება.
+	The art is mapped around the whole side. Split the side to give each part of the profile its own surface. The art can look different after the split.	ნახატი მთელ გვერდს გარს ერტყმის. გვერდის დაყოფით პროფილის თითოეული ნაწილი საკუთარ ზედაპირს მიიღებს. დაყოფის შემდეგ ნახატი შეიძლება სხვანაირად გამოიყურებოდეს.
+	The artboard Guide Grid was opened on was deleted. Reopen this dialog to continue.	სამუშაო დაფა, რომელზეც „დამხმარე ხაზების ბადე“ გაიხსნა, წაიშალა. გასაგრძელებლად ხელახლა გახსენით ეს დიალოგი.
+	The artboard width is the default advance.	ნაგულისხმევი ბიჯი სამუშაო დაფის სიგანეა.
+	The box selects every object it touches.	ჩარჩო მონიშნავს ყველა ობიექტს, რომელსაც ეხება.
+	The box selects only the objects that are fully inside it.	ჩარჩო მონიშნავს მხოლოდ იმ ობიექტებს, რომლებიც მთლიანად მის შიგნითაა.
+	The button applies your changes here and closes Preferences.	ღილაკი აქ შეტანილ ცვლილებებს გამოიყენებს და პარამეტრებს დახურავს.
+	The catalog's added font face limit has been reached.	კატალოგში დამატებული შრიფტების ზღვარი მიღწეულია.
+	The characters do not match the artboards.	სიმბოლოები სამუშაო დაფებს არ შეესაბამება.
+	The control is Create Mode in the Repeater panel menu.	მართვის ელემენტია „შექმნის რეჟიმი“ გამმეორებლის პანელის მენიუში.
+	The control is More Options in Export for Screens, which needs an open document.	მართვის ელემენტია „მეტი პარამეტრი“ დიალოგში „ეკრანებისთვის ექსპორტირება“, რომელსაც გახსნილი დოკუმენტი სჭირდება.
+	The control is Open Swatch Color Groups as Folders in the Swatches panel menu.	მართვის ელემენტია „ფერის ნიმუშების ფერთა ჯგუფების საქაღალდეებად გახსნა“ ფერის ნიმუშების პანელის მენიუში.
+	The control is Resize Changes Copy Count in the Repeater panel.	მართვის ელემენტია „ზომის შეცვლა ასლების რაოდენობას ცვლის“ გამმეორებლის პანელში.
+	The control is Trace Strokes as Single Lines, beside Expand as Wireframes in the 3D and Materials panel.	მართვის ელემენტია „კონტურების ვექტორიზაცია ერთმაგ ხაზებად“, „კარკასებად გაშლის“ გვერდით, 3D და მასალების პანელში.
+	The cutter may still cut what it received.	საჭრელმა პლოტერმა შეიძლება მიღებული მონაცემები მაინც ამოჭრას.
+	The desired space must be between the minimum and the maximum.	სასურველი დაშორება მინიმალურსა და მაქსიმალურს შორის უნდა იყოს.
+	The document changed. Reopen the export dialog.	დოკუმენტი შეიცვალა. ხელახლა გახსენით ექსპორტის დიალოგი.
+	The document check finished. The Summary lists its warnings.	დოკუმენტის შემოწმება დასრულდა. გაფრთხილებები ჩამოთვლილია შეჯამებაში.
+	The document closes once its file is written.	დოკუმენტი მისი ფაილის ჩაწერისთანავე დაიხურება.
+	The document has the most Mojikumi sets it can have.	დოკუმენტს Mojikumi-ს ნაკრებების მაქსიმალური რაოდენობა უკვე აქვს.
+	The document is still open because its SVG Source draft is unsaved. Open SVG Source to review the draft.	დოკუმენტი ჯერ კიდევ ღიაა, რადგან მისი SVG-ის საწყისი კოდის მონახაზი შენახული არ არის. მონახაზის სანახავად გახსენით „SVG-ის საწყისი კოდი“.
+	The document's Mojikumi sets changed. Reopen this dialog to continue.	დოკუმენტის Mojikumi-ს ნაკრებები შეიცვალა. გასაგრძელებლად ხელახლა გახსენით ეს დიალოგი.
+	The documents close once their files are written.	დოკუმენტები მათი ფაილების ჩაწერისთანავე დაიხურება.
+	The drawing dragged from changed through Undo or Redo.	ნახაზი, საიდანაც ობიექტი გადმოათრიეთ, დაბრუნებით ან ხელახლა შესრულებით შეიცვალა.
+	The drawing or the font changed before the kerning was ready. Choose Auto Space and Kern again.	ნახაზი ან შრიფტი კერნინგის მომზადებამდე შეიცვალა. ხელახლა აირჩიეთ „ავტომატური დაშორება და კერნინგი“.
+	The dropped files could not be read. Add them with Import Fonts.	ჩაგდებული ფაილების წაკითხვა ვერ მოხერხდა. დაამატეთ ისინი ბრძანებით „შრიფტების იმპორტი“.
+	The editable layers look different from the PDF artwork. Choose which version to open.	რედაქტირებადი შრეები PDF-ის ნახატისგან განსხვავებულად გამოიყურება. აირჩიეთ, რომელი ვერსია გაიხსნას.
+	The editor added kerning pairs.	რედაქტორმა კერნინგის წყვილები დაამატა.
+	The editor found no new kerning pairs.	რედაქტორმა კერნინგის ახალი წყვილები ვერ იპოვა.
+	The editor skipped unmapped characters.	რედაქტორმა გამოტოვა სიმბოლოები, რომლებსაც გლიფი არ აქვს.
+	The effects of the artwork changed while this dialog was open. Reopen this dialog to continue.	ნახატის ეფექტები შეიცვალა, სანამ ეს დიალოგი ღია იყო. გასაგრძელებლად ხელახლა გახსენით ეს დიალოგი.
+	The file contains no new readable font faces.	ფაილი ახალ წაკითხვად შრიფტებს არ შეიცავს.
+	The file of “{name}” has changed on disk.	„{name}“: ფაილი დისკზე შეიცვალა.
+	The font already has the maximum number of mapped glyphs.	შრიფტს სიმბოლოებთან დაკავშირებული გლიფების მაქსიმალური რაოდენობა უკვე აქვს.
+	The font collection has no face with supported outlines.	შრიფტების კოლექციაში არ არის შრიფტი, რომლის კონტურებიც მხარდაჭერილია.
+	The font could not be installed or removed.	შრიფტის დაინსტალირება ან მოცილება ვერ მოხერხდა.
+	The font could not be kerned.	შრიფტის კერნინგი ვერ მოხერხდა.
+	The font could not be read.	შრიფტის წაკითხვა ვერ მოხერხდა.
+	The font has no glyph with an outline.	შრიფტში არ არის გლიფი, რომელსაც კონტური აქვს.
+	The font preview could not be drawn.	შრიფტის წინასწარი ნახვის დახატვა ვერ მოხერხდა.
+	The font store is outside the automation roots, so an agent can't change the fonts in it.	შრიფტების საცავი ავტომატიზაციის საქაღალდეების გარეთაა, ამიტომ აგენტს მასში შრიფტების შეცვლა არ შეუძლია.
+	The font's name or style changed, so it was not removed.	შრიფტის სახელი ან სტილი შეიცვალა, ამიტომ ის არ მოცილებულა.
+	The fonts are larger than 256 MiB together. Remove one and add this one again.	შრიფტები ერთად 256 MiB-ზე დიდია. ერთი მოაცილეთ და ეს ხელახლა დაამატეთ.
+	The fonts were not removed from this browser: {e}	შრიფტების ამ ბრაუზერიდან მოცილება ვერ მოხერხდა: {e}
+	The letters could not be read.	ასოების წაკითხვა ვერ მოხერხდა.
+	The library was renamed or deleted. Pick another library or reopen this dialog.	ბიბლიოთეკას სახელი შეეცვალა ან ის წაიშალა. აირჩიეთ სხვა ბიბლიოთეკა ან ხელახლა გახსენით ეს დიალოგი.
+	The list contains the maximum of 10,920 kerning pairs.	სია კერნინგის წყვილების მაქსიმალურ რაოდენობას, 10 920-ს, შეიცავს.
+	The local Materials library is unavailable here.	მასალების ლოკალური ბიბლიოთეკა აქ მიუწვდომელია.
+	The names above are in US English. Add the names that the font has in other languages.	ზემოთ მოცემული სახელები აშშ-ის ინგლისურადაა. დაამატეთ სახელები, რომლებიც შრიფტს სხვა ენებზე აქვს.
+	The next click cuts with the corner radius or kind you last set in a panel or bar, or the radius you last dragged	შემდეგი დაწკაპუნება ჭრის იმ რადიუსით ან კუთხის სახით, რომელიც ბოლოს პანელში ან ზოლში დააყენეთ, ან რადიუსით, რომელიც ბოლოს გადათრევით მიიღეთ
+	The original will stay in place and may be offered again. Use Save As to keep your changes.	ორიგინალი თავის ადგილზე დარჩება და შეიძლება ხელახლა იყოს შემოთავაზებული. ცვლილებების შესანარჩუნებლად გამოიყენეთ „შენახვა როგორც“.
+	The preset spaces these pairs.	ამ წყვილების დაშორებას პრესეტი განსაზღვრავს.
+	The preview shows up to 80 characters per line.	წინასწარი ნახვა თითო სტრიქონზე მაქსიმუმ 80 სიმბოლოს აჩვენებს.
+	The printer's driver applies these with the job. Presets keep them; a printer that doesn't offer an option prints without it.	ამ პარამეტრებს დავალებასთან ერთად პრინტერის დრაივერი იყენებს. პრესეტები მათ ინახავს; თუ პრინტერს რომელიმე პარამეტრი არ აქვს, ის მის გარეშე ბეჭდავს.
+	The selected repeats changed. Reopen this dialog to continue.	მონიშნული გამეორებები შეიცვალა. გასაგრძელებლად ხელახლა გახსენით ეს დიალოგი.
+	The selection reached a search limit, so some shapes or fonts were not compared.	მონიშნულმა ძიების ზღვარს მიაღწია, ამიტომ ზოგიერთი ფიგურა ან შრიფტი არ შედარებულა.
+	The session font byte limit has been reached.	სესიის შრიფტების ბაიტების ზღვარი მიღწეულია.
+	The set spaces these pairs.	ამ წყვილების დაშორებას ნაკრები განსაზღვრავს.
+	The setting's place in the cutter's panel list, from 0.	პარამეტრის ადგილი საჭრელი პლოტერის პანელის სიაში, 0-დან.
+	The setup command needs a path that can't be written as text, so there is no command to copy.	დაყენების ბრძანებას სჭირდება გზა, რომლის ტექსტად ჩაწერა შეუძლებელია, ამიტომ დასაკოპირებელი ბრძანება არ არის.
+	The size, angle and roundness of the Blob Brush can change at random or with your pen. Calligraphic, Art and Pattern brush strokes follow the Width tool.	ლაქის ფუნჯის ზომა, კუთხე და სიმრგვალე შეიძლება შემთხვევით ან კალმის მიხედვით იცვლებოდეს. კალიგრაფიული, მხატვრული და პატერნის ფუნჯების მონასმები სიგანის ხელსაწყოს მიჰყვება.
+	The slant axis requires upright base outlines.	დახრის ღერძს ვერტიკალური საბაზო კონტურები სჭირდება.
+	The specimen uses {sizes} pt. {skipped} pt did not fit the sample.	ნიმუშში გამოყენებულია {sizes} pt. {skipped} pt ნიმუშში არ ჩაეტია.
+	The surroundings the surface reflects, scaled by Ambient Light. A rendered image shows Studio as even light without reflections.	გარემო, რომელსაც ზედაპირი ირეკლავს; მისი სიძლიერე გარემოს განათებაზეა დამოკიდებული. რენდერირებულ გამოსახულებაში „სტუდია“ თანაბარ სინათლედ ჩანს, ანარეკლების გარეშე.
+	The swatch changed. Reopen this dialog to continue.	ფერის ნიმუში შეიცვალა. გასაგრძელებლად ხელახლა გახსენით ეს დიალოგი.
+	The text changed. Reopen this dialog to continue.	ტექსტი შეიცვალა. გასაგრძელებლად ხელახლა გახსენით ეს დიალოგი.
+	The text could not be drawn in these fonts	ტექსტის ამ შრიფტებით დახატვა ვერ მოხერხდა
+	The text could not be drawn in this font	ტექსტის ამ შრიფტით დახატვა ვერ მოხერხდა
+	The text is being drawn in this font	ტექსტი ამ შრიფტით იხატება
+	The window has stopped. Your documents are still open.	ფანჯარა გაჩერდა. თქვენი დოკუმენტები კვლავ ღიაა.
+	The window is not ready to ask about replacing files. Try again.	ფანჯარა ჯერ მზად არ არის ფაილების ჩანაცვლების შესახებ შეკითხვისთვის. სცადეთ ხელახლა.
+	These apply when the Printer is PostScript File.	ეს გამოიყენება, როცა პრინტერად „PostScript File“ არის არჩეული.
+	These fonts look like the selected letters. The letters may be in another font.	ეს შრიფტები მონიშნულ ასოებს ჰგავს. ასოები შეიძლება სხვა შრიფტით იყოს.
+	These open documents use it. Their text will show in another font.	ეს ღია დოკუმენტები მას იყენებს. მათი ტექსტი სხვა შრიფტით გამოჩნდება.
+	These options take effect when View › Snap to Glyph is on.	ეს პარამეტრები მოქმედებს, როცა ხედი › გლიფზე მიბმა ჩართულია.
+	These pairs have different spacing.	ამ წყვილებს განსხვავებული დაშორებები აქვს.
+	This PDF can also open with its text as outlines, which keep the shapes of the fonts it embeds (Preferences › File Handling › Import PDF Text As).	ეს PDF კონტურებად გარდაქმნილი ტექსტითაც შეიძლება გაიხსნას; კონტურები ჩაშენებული შრიფტების ფორმებს ინარჩუნებს (პარამეტრები › ფაილებთან მუშაობა › PDF-ის ტექსტის იმპორტირება როგორც).
+	This file's layer comps can't be read: its layers come in as the file stores them.	ამ ფაილის შრეების კომპოზიციების წაკითხვა შეუძლებელია: შრეები ისე შემოდის, როგორც ფაილშია შენახული.
+	This frame shows no text in this font	ამ ჩარჩოში ამ შრიფტით ტექსტი არ ჩანს
+	This is on for agents that are set up without folders. An agent whose setup names folders can only use files in them.	ეს ჩართულია აგენტებისთვის, რომლებიც საქაღალდეების გარეშეა დაყენებული. აგენტს, რომლის დაყენებაშიც საქაღალდეებია მითითებული, მხოლოდ მათში მყოფი ფაილების გამოყენება შეუძლია.
+	This is the first layer for	ეს პირველი შრეა სიმბოლოსთვის
+	This is the last layer for	ეს ბოლო შრეა სიმბოლოსთვის
+	This part of the window has stopped	ფანჯრის ეს ნაწილი გაჩერდა
+	This printer lists no options of its own here. Printer options are read from the printer's driver on macOS and Linux.	ეს პრინტერი საკუთარ პარამეტრებს აქ არ აჩვენებს. macOS-სა და Linux-ზე პრინტერის პარამეტრები მისი დრაივერიდან იკითხება.
+	This source is already the first one.	ეს წყარო უკვე პირველია.
+	This source is already the last one.	ეს წყარო უკვე ბოლოა.
+	This switch is in the Control bar while the Width tool is active.	ეს გადამრთველი მართვის ზოლშია, სანამ სიგანის ხელსაწყო აქტიურია.
+	This switch is in the Control bar while the Width tool is active. Before you go there, choose Apply to keep the changes in this window or Cancel to discard them.	ეს გადამრთველი მართვის ზოლშია, სანამ სიგანის ხელსაწყო აქტიურია. იქ გადასვლამდე აირჩიეთ „გამოყენება“, რომ ამ ფანჯარაში შეტანილი ცვლილებები შეინარჩუნოთ, ან „გაუქმება“, რომ ისინი უგულებელყოთ.
+	This switch is in the Control bar while the Width tool is active. The bar shows it with a document in view, outside Presentation Mode.	ეს გადამრთველი მართვის ზოლშია, სანამ სიგანის ხელსაწყო აქტიურია. ზოლი მას აჩვენებს, როცა დოკუმენტი გახსნილია და პრეზენტაციის რეჟიმი გამორთულია.
+	This window cannot invert the colors under selected text.	ამ ფანჯარას მონიშნული ტექსტის ქვეშ ფერების ინვერტირება არ შეუძლია.
+	This window shows the default settings. Save Settings replaces the saved ones.	ეს ფანჯარა ნაგულისხმევ პარამეტრებს აჩვენებს. „პარამეტრების შენახვა“ შენახულ პარამეტრებს ჩაანაცვლებს.
+	Threaded type	დაკავშირებული ტექსტი
+	Tile Horizontally	ფილებად ჰორიზონტალურად განლაგება
+	Tile Vertically	ფილებად ვერტიკალურად განლაგება
+	Title Bar	სათაურის ზოლი
+	Title Bar (System)	სათაურის ზოლი (სისტემის)
+	Title Bar (VectorCraft)	სათაურის ზოლი (VectorCraft)
+	To get the setup command, let AI agents use VectorCraft in the ArtCraft Launcher's settings.	დაყენების ბრძანების მისაღებად ArtCraft Launcher-ის პარამეტრებში AI აგენტებს VectorCraft-ის გამოყენების უფლება მიეცით.
+	To get the setup command, turn on Let AI agents use this window and Allow Agent Control, then choose Apply.	დაყენების ბრძანების მისაღებად ჩართეთ „AI აგენტებისთვის ამ ფანჯრის გამოყენების დაშვება“ და „აგენტის მიერ მართვის დაშვება“, შემდეგ აირჩიეთ „გამოყენება“.
+	To stack marks, give the lower combining mark a matching base anchor as well as its mark anchor. @anchor then uses that mark.	დიაკრიტიკული ნიშნების ერთმანეთზე დასაწყობად ქვედა კომბინირებად ნიშანს, ნიშნის მიმაგრების წერტილის გარდა, შესაბამისი საბაზო მიმაგრების წერტილიც მიეცით. მაშინ @anchor ამ ნიშანს გამოიყენებს.
+	Tone Rotation:	შემობრუნება ტონით:
+	Too many file bytes are waiting for import options. Finish an import and open the file again.	იმპორტის პარამეტრებს ფაილების ზედმეტად ბევრი ბაიტი ელოდება. დაასრულეთ ერთ-ერთი იმპორტი და ფაილი ხელახლა გახსენით.
+	Too small	ზედმეტად პატარაა
+	Top Left X:	ზედა მარცხენა X:
+	Top Left Y:	ზედა მარცხენა Y:
+	Top Margin	ზედა ველი
+	Top Right X:	ზედა მარჯვენა X:
+	Top Right Y:	ზედა მარჯვენა Y:
+	Top bearing	გლიფის ზედა ველი
+	Top, Bottom and Sides	ზემოთ, ქვემოთ და გვერდებზე
+	Touch Controls	შეხებით მართვა
+	Trace Strokes as Single Lines	კონტურების ვექტორიზაცია ერთმაგ ხაზებად
+	Trademark	სავაჭრო ნიშანი
+	Transform Mode	გარდაქმნის რეჟიმი
+	Try These First	ჯერ ეს სცადეთ
+	TsumeGumi	TsumeGumi
+	Turn Your Drawings into a Font	აქციეთ თქვენი ნახატები შრიფტად
+	Turn each selected object or group into a character. You can also drag art from the canvas onto this window.	აქციეთ თითოეული მონიშნული ობიექტი ან ჯგუფი სიმბოლოდ. ნახატის ტილოდან ამ ფანჯარაში გადათრევაც შეგიძლიათ.
+	Turn filled shapes into strokes along their middle. Select them and choose Object › Plug-ins › Path Precision Tools › Centerline. Variable Width keeps the thick and thin parts of strokes with open ends.	აქციეთ შევსებული ფიგურები მათ შუაში გამავალ კონტურებად. მონიშნეთ ისინი და აირჩიეთ ობიექტი › პლაგინები › ტრაექტორიების ზუსტი ხელსაწყოები › ღერძული ხაზი. „ცვლადი სიგანე“ ღია ბოლოების მქონე კონტურების მსხვილ და წვრილ ნაწილებს ინარჩუნებს.
+	Turn it on, and Help › Search Commands also finds settings inside panels, dialogs and Preferences.	ჩართეთ და „დახმარება › ბრძანებების ძებნა“ პანელების, დიალოგებისა და პარამეტრების ფანჯრის პარამეტრებსაც იპოვის.
+	Turn on Move Artwork with Artboard or Scale Artwork with Artboard to use this option.	ამ პარამეტრის გამოსაყენებლად ჩართეთ „ნახატის გადაადგილება სამუშაო დაფასთან ერთად“ ან „ნახატის მასშტაბირება სამუშაო დაფასთან ერთად“.
+	Turn on Rotate by Tone to use this option.	ამ პარამეტრის გამოსაყენებლად ჩართეთ „ტონის მიხედვით შემობრუნება“.
+	Turn on Save Changes to File Automatically, and the app saves the .vectorcraft document in front every few minutes. Save a new document yourself the first time, in the .vectorcraft format.	ჩართეთ „ცვლილებების ფაილში ავტომატურად შენახვა“, და აპი წინა პლანზე მყოფ .vectorcraft დოკუმენტს ყოველ რამდენიმე წუთში შეინახავს. ახალი დოკუმენტი პირველად თავად შეინახეთ .vectorcraft ფორმატში.
+	Turn on Variable Width in the Image Trace panel to keep the widths of lines you trace as strokes.	კონტურებად ვექტორიზებული ხაზების სიგანეების შესანარჩუნებლად გამოსახულების ვექტორიზაციის პანელში ჩართეთ „ცვლადი სიგანე“.
+	Turning only the bounding box	ბრუნავს მხოლოდ შემომსაზღვრელი ჩარჩო
+	Turning the artwork	ბრუნავს ნახატი
+	Twirl Rate	დახვევის სიჩქარე
+	Twirl:	დახვევა:
+	Type a character for each object	აკრიფეთ თითო სიმბოლო თითოეული ობიექტისთვის
+	Type and Color	ტექსტი და ფერი
+	Type characters, the start of a code such as U+00E, or a glyph name.	აკრიფეთ სიმბოლოები, კოდის დასაწყისი, მაგალითად, U+00E, ან გლიფის სახელი.
+	Type on a path	ტექსტი ტრაექტორიაზე
+	Type one character for each object, in the order shown. A group is one character.	აკრიფეთ თითო სიმბოლო თითოეული ობიექტისთვის, ნაჩვენები თანმიმდევრობით. ჯგუფი ერთი სიმბოლოა.
+	Typed characters	აკრეფილი სიმბოლოები
+	UFO Folder…	UFO საქაღალდე…
+	UFOZ font source	UFOZ შრიფტის საწყისი ფაილი
+	USB	USB
+	USB (unavailable)	USB (მიუწვდომელია)
+	Underline and strikethrough	ხაზგასმული და გადახაზული
+	Ungroup Selected	მონიშნულის დაჯგუფების მოხსნა
+	Unicode variation sequences	Unicode-ის ვარიაციული მიმდევრობები
+	Units Across and Down	ერთეულები სიგანეში და სიმაღლეში
+	Units per Gutter	ერთეულები შუალედში
+	Unknown family	უცნობი ოჯახი
+	Unsupported characters	მხარდაუჭერელი სიმბოლოები
+	Update class	კლასის განახლება
+	Update linked metrics	დაკავშირებული მეტრიკის განახლება
+	Update the installed font after each edit while Create Font is open.	დაინსტალირებული შრიფტის განახლება ყოველი რედაქტირების შემდეგ, სანამ „შრიფტის შექმნა“ ღიაა.
+	Updating the preview…	წინასწარი ნახვა ახლდება…
+	Updating {font}…	ახლდება {font}…
+	Use @anchor to align a mark to the first component's matching base anchor.	გამოიყენეთ @anchor, რომ დიაკრიტიკული ნიშანი პირველი კომპონენტის შესაბამის საბაზო მიმაგრების წერტილზე გაასწოროთ.
+	Use Artboard Size	სამუშაო დაფის ზომის გამოყენება
+	Use Artwork Color	ნახატის ფერის გამოყენება
+	Use Last Corner Radius	კუთხის ბოლო რადიუსის გამოყენება
+	Use PDF artwork	PDF-ის ნახატის გამოყენება
+	Use Preset Spacing	პრესეტის დაშორებების გამოყენება
+	Use Selected Depth Picture	სიღრმის მონიშნული სურათის გამოყენება
+	Use Selected Template Group	შაბლონის მონიშნული ჯგუფის გამოყენება
+	Use editable layers	რედაქტირებადი შრეების გამოყენება
+	Use for This Document	ამ დოკუმენტისთვის გამოყენება
+	Use the fonts in the Fonts folder next to the document while it is open. Nothing is copied or installed.	დოკუმენტის გვერდით მდებარე Fonts საქაღალდის შრიფტების გამოყენება, სანამ დოკუმენტი ღიაა. არაფერი არ კოპირდება და არ ინსტალირდება.
+	Variable Width	ცვლადი სიგანე
+	Variable font axes	ცვლადი შრიფტის ღერძები
+	Variation base character (U+0041)	ვარიაციის საბაზო სიმბოლო (U+0041)
+	Variation selector (U+FE00)	ვარიაციის სელექტორი (U+FE00)
+	Vector Bevel gives shapes and type a carved edge that you can still change. Six Artistic effects, such as Neon Glow and Plastic Wrap, now follow the tones and edges of your art.	„ვექტორული წაკვეთა“ ფიგურებსა და ტექსტს ამოკვეთილ კიდეს აძლევს, რომლის შეცვლაც მერეც შეგიძლიათ. ექვსი მხატვრული ეფექტი, მაგალითად, „ნეონის ნათება“ და „პლასტიკური აფსკი“, ახლა თქვენი ნახატის ტონებსა და კიდეებს მიჰყვება.
+	Vector Quality:	ვექტორის ხარისხი:
+	Version (for example 1.025)	ვერსია (მაგალითად, 1.025)
+	Vertical First	ჯერ ვერტიკალურად
+	Vertical Offset	ვერტიკალური წანაცვლება
+	Vertical Text Alignment	ტექსტის ვერტიკალური სწორება
+	Vertical advance	ვერტიკალური ბიჯი
+	Vertical alignment	ვერტიკალური სწორება
+	Vertical forms (A=B)	ვერტიკალური ფორმები (A=B)
+	Vertical line gap	ვერტიკალურ სტრიქონებს შორის შუალედი
+	Vertical origin	ვერტიკალური სათავე
+	Vertical space advance	შორისის ვერტიკალური ბიჯი
+	Vertical text	ვერტიკალური ტექსტი
+	Vertical writing	ვერტიკალური წერა
+	WOFF font	WOFF შრიფტი
+	WOFF2 font	WOFF2 შრიფტი
+	Wait for the canceled cutter operation to finish.	დაელოდეთ საჭრელი პლოტერის გაუქმებული ოპერაციის დასრულებას.
+	Wait for the cutter panel request to finish before exporting a cut file.	ჭრის ფაილის ექსპორტირებამდე დაელოდეთ საჭრელი პლოტერის პანელისთვის გაგზავნილი მოთხოვნის დასრულებას.
+	Wait for the fonts of the selected glyphs to finish reading.	დაელოდეთ მონიშნული გლიფების შრიფტების წაკითხვის დასრულებას.
+	Warehouse	საწყობი
+	Warning! This is an experimental tool. Save all your files before using it!	გაფრთხილება! ეს ექსპერიმენტული ხელსაწყოა. გამოყენებამდე ყველა ფაილი შეინახეთ!
+	Waves	ტალღები
+	Web font package	ვებშრიფტის პაკეტი
+	Weight master families	სისქის მასტერების ოჯახები
+	Weight master families with findings	სისქის მასტერების ოჯახები მიგნებებით
+	Weight master families without findings	სისქის მასტერების ოჯახები მიგნებების გარეშე
+	Weight masters (A=B)	სისქის მასტერები (A=B)
+	When you drag a curved segment, both of its handles keep their directions and only change length; Shift-drag overrides this. The Anchor Point tool and the Pen tool with Alt/Option follow this setting too.	მრუდი სეგმენტის გადათრევისას მისი ორივე სახელური მიმართულებას ინარჩუნებს და მხოლოდ სიგრძეს იცვლის; Shift-ით გადათრევა ამას არ ითვალისწინებს. ამ პარამეტრს მიჰყვება საყრდენი წერტილის ხელსაწყო და კალმის ხელსაწყოც, როცა Alt/Option გიჭირავთ.
+	Where two flips mirror the same copy, two mirrors the same way cancel, and a mirror each way turns it halfway around.	როცა ერთ ასლს ორი არეკვლა ეხება, ერთი მიმართულების არეკვლები ერთმანეთს აუქმებს, სხვადასხვა მიმართულებისა კი ასლს ნახევარი ბრუნით აბრუნებს.
+	While Held	დაჭერის განმავლობაში
+	While Let AI agents use this window and Allow Agent Control are on, AI apps on this computer can use this window through vectorcraft-cli mcp.	სანამ ჩართულია „AI აგენტებისთვის ამ ფანჯრის გამოყენების დაშვება“ და „აგენტის მიერ მართვის დაშვება“, ამ კომპიუტერის AI აპებს ამ ფანჯრის გამოყენება vectorcraft-cli mcp-ის მეშვეობით შეუძლიათ.
+	Whole font	მთელი შრიფტი
+	Width Points/Profile	სიგანის წერტილები/პროფილი
+	Width and Height in {unit}	სიგანე და სიმაღლე ერთეულში: {unit}
+	Width axis	სიგანის ღერძი
+	Width profiles	სიგანის პროფილები
+	With no Repeater selected, it sets how new Repeaters start. With one selected, it changes that Repeater only.	როცა გამმეორებელი მონიშნული არ არის, განსაზღვრავს, როგორ იწყება ახალი გამმეორებლები. როცა მონიშნულია, მხოლოდ იმ გამმეორებელს ცვლის.
+	With the Width tool, shows an arrow beside a selected or hovered closed path whose stroke has a width profile; drag it to move where the profile starts.	სიგანის ხელსაწყოს გამოყენებისას აჩვენებს ისარს მონიშნული ან მაჩვენებლის ქვეშ მყოფი შეკრული ტრაექტორიის გვერდით, რომლის კონტურსაც სიგანის პროფილი აქვს; პროფილის დასაწყისის გადასაადგილებლად გადაათრიეთ ის.
+	Word Space	სიტყვათშორისი
+	Word area {n} of {count}, {font}	სიტყვის არე {n} / {count}, {font}
+	Write Panel Settings	პანელის პარამეტრების ჩაწერა
+	Writing the panel settings…	პანელის პარამეტრები იწერება…
+	Wrote the panel settings to the cutter.	პანელის პარამეტრები საჭრელ პლოტერში ჩაიწერა.
+	X {x}, Y {y}, width {width}, height {height}.	X {x}, Y {y}, სიგანე {width}, სიმაღლე {height}.
+	X-height	x-სიმაღლე
+	Yellow Angle	ყვითლის კუთხე
+	ZigZag	ზიგზაგი
+	a shortcut can't be a mouse button	მალსახმობი მაუსის ღილაკი ვერ იქნება
+	and {n} more	და კიდევ {n}
+	copies	ასლი
+	copy	ასლი
+	export is ready.	ექსპორტი მზადაა.
+	glTF	glTF
+	history lock	ისტორიის ჩაკეტვა
+	it can't be checked: {why}	მისი შემოწმება შეუძლებელია: {why}
+	it is one of VectorCraft's own files, which plug-ins can't read	ეს VectorCraft-ის საკუთარი ფაილია, რომელსაც პლაგინები ვერ კითხულობს
+	lock	ჩაკეტვა
+	no such asset {id}	რესურსი {id} არ არსებობს
+	not a valid value	დაუშვებელი მნიშვნელობა
+	not measured	არ გაზომილა
+	only a plain file can be chosen, not a folder, a link or a device	აირჩევა მხოლოდ ჩვეულებრივი ფაილი და არა საქაღალდე, ბმული ან მოწყობილობა
+	recording paused	ჩაწერა შეჩერებულია
+	some characters are not listed	ზოგიერთი სიმბოლო ჩამოთვლილი არ არის
+	this row already acts while its key is held: give it an ordinary shortcut	ეს სტრიქონი ისედაც მოქმედებს, სანამ მისი კლავიში დაჭერილია: მიანიჭეთ ჩვეულებრივი მალსახმობი
+	vectorcraft-cli mcp doesn't find a window started with --control. Open VectorCraft without it to get the setup command.	vectorcraft-cli mcp ვერ პოულობს ფანჯარას, რომელიც --control-ით გაეშვა. დაყენების ბრძანების მისაღებად VectorCraft მის გარეშე გახსენით.
+	vectorcraft-cli was not found beside VectorCraft, so there is no setup command to copy.	VectorCraft-ის გვერდით vectorcraft-cli ვერ მოიძებნა, ამიტომ დასაკოპირებელი დაყენების ბრძანება არ არის.
+	web package	ვებპაკეტი
+	{area} (incomplete)	{area} (არასრული)
+	{before} → {after}	{before} → {after}
+	{before} ↔ {after}	{before} ↔ {after}
+	{count} fonts selected for comparison	შესადარებლად მონიშნულია {count} შრიფტი
+	{drawn} of {total} letters drawn	დახატული ასოები: {drawn} / {total}
+	{export} export failed: {error}	{export}: ექსპორტირება ვერ მოხერხდა: {error}
+	{first} and {last}	{first} და {last}
+	{font} installed	{font} დაინსტალირებულია
+	{glyph}, {font}	{glyph}, {font}
+	{glyph}: {cause}	{glyph}: {cause}
+	{key} is already assigned to action {name}	{key} უკვე მინიჭებულია მოქმედებისთვის: {name}
+	{key} is already assigned to {name}	{key} უკვე მინიჭებულია: {name}
+	{language} spelling needs a Language pack.	მართლწერის შესამოწმებლად საჭიროა ენის პაკეტი: {language}.
+	{letter} and 1 more letter are not drawn yet	{letter} და კიდევ 1 ასო ჯერ არ დახატულა
+	{letter} and {count} more letters are not drawn yet	{letter} და კიდევ {count} ასო ჯერ არ დახატულა
+	{letter} is not drawn yet	{letter} ჯერ არ დახატულა
+	{mapped} of {total} mapped, {missing} missing	დაკავშირებულია {mapped} / {total}, აკლია {missing}
+	{mm} mm	{mm} mm
+	{name} (Face {number})	{name} (შრიფტი {number})
+	{name} (Plug-in)	{name} (პლაგინი)
+	{name} (custom)	{name} (მორგებული)
+	{n} entries	{n} ჩანაწერი
+	{n} items played	შესრულდა {n} ელემენტი
+	{percent}%	{percent}%
+	{setting} is now off.	{setting}: ახლა გამორთულია.
+	{setting} is now on.	{setting}: ახლა ჩართულია.
+	{setting} is off	{setting}: გამორთულია
+	{setting} is off while the key is held	{setting}: გამორთულია, სანამ კლავიში დაჭერილია
+	{setting} is on	{setting}: ჩართულია
+	{setting} is on while the key is held	{setting}: ჩართულია, სანამ კლავიში დაჭერილია
+	{setting} is set to {value}	{setting}: დაყენებულია {value}
+	{setting}, in {window}	{setting}, ფანჯარაში {window}
+	{tool} Group	{tool}: ჯგუფი
+	{tool} Settings	{tool}: პარამეტრები
+	{tool} Settings…	{tool}: პარამეტრები…
+	{typed} of {count} characters	სიმბოლოები: {typed} / {count}
+	{well}, double-click for the Color Picker	{well}, ფერის ამრჩევის გასახსნელად ორჯერ დაწკაპეთ
+	“Let agents use files outside their folders” is on: an agent can open, change and replace any file that you can. Click to open Preferences › AI Integrations.	„აგენტებისთვის საკუთარი საქაღალდეების გარეთ არსებული ფაილების გამოყენების დაშვება“ ჩართულია: აგენტს შეუძლია გახსნას, შეცვალოს და ჩაანაცვლოს ნებისმიერი ფაილი, რომლის გახსნა, შეცვლა და ჩანაცვლებაც თქვენ შეგიძლიათ. დაწკაპეთ, რომ გაიხსნას პარამეტრები › AI ინტეგრაციები.
+	“{name}” can't be chosen: {why}	„{name}“ ვერ აირჩევა: {why}
+	“{name}” is already in use. Choose another name or change the save options.	„{name}“ უკვე გამოიყენება. აირჩიეთ სხვა სახელი ან შეცვალეთ შენახვის პარამეტრები.
+	“{name}” is already open.	„{name}“ უკვე გახსნილია.
+	“{name}” is open already. To reopen the version you closed, close this tab first.	„{name}“ უკვე გახსნილია. თქვენ მიერ დახურული ვერსიის ხელახლა გასახსნელად ჯერ ეს ჩანართი დახურეთ.
+	“{name}” is still being saved or exported.	„{name}“ ჯერ კიდევ ინახება ან ექსპორტირდება.
+	“{name}” is too long. Choose another name or change the save options.	„{name}“ ზედმეტად გრძელია. აირჩიეთ სხვა სახელი ან შეცვალეთ შენახვის პარამეტრები.
+	“{name}” no longer saves to its library item: the item was deleted, or another document has it open or has changed it. Save the document to a file to keep it.	„{name}“ ბიბლიოთეკის თავის ელემენტში აღარ ინახება: ელემენტი წაიშალა, სხვა დოკუმენტშია გახსნილი ან სხვა დოკუმენტმა შეცვალა. დოკუმენტის შესანარჩუნებლად შეინახეთ ის ფაილში.
+	Delete Segment	სეგმენტის წაშლა
+	Make Repeater	გამმეორებლის შექმნა
+	Material Map	მასალის რუკა
+	New Pattern	ახალი პატერნი
+	Save Repeater Geometry Style	გამმეორებლის გეომეტრიის სტილის შენახვა
+	Search & Replace	ძიება და ჩანაცვლება
+	Set Repeater Geometry	გამმეორებლის გეომეტრიის დაყენება
+	Straighten Segment	სეგმენტის გასწორება
+@plural	{step} {n} Object|{step} {n} Objects	{step}: {n} ობიექტი|{step}: {n} ობიექტი
+	{step} {kind}	{step}: {kind}
+	{step} “{name}”	{step}: „{name}“
+file-filter	Font Collection	შრიფტების კოლექცია
+file-filter	PNG Image	PNG გამოსახულება
+file-filter	ZIP Archive	ZIP არქივი
+	Invalid {mode} profile	არასწორი {mode} პროფილი
+	Remember this choice for future images	ამ არჩევანის დამახსოვრება მომავალი გამოსახულებებისთვის
+	The display profile can't be read: {reason}	ეკრანის პროფილის წაკითხვა შეუძლებელია: {reason}
+	Turn the prompt back on with Ask On Mismatch in Edit › Color Settings.	ეს შეკითხვა ხელახლა რომ გამოჩნდეს, ჩართეთ „შეკითხვა შეუსაბამობისას“ აქ: რედაქტირება › ფერის პარამეტრები.
+	Unnamed {mode} profile	უსახელო {mode} პროფილი
+	Untagged {mode}	{mode} ტეგის გარეშე
+	“{profile}” can't be used as a display profile: {reason}	„{profile}“ ეკრანის პროფილად ვერ გამოიყენება: {reason}
+	“{profile}” is a {space} profile, not an RGB profile.	„{profile}“ არის {space} პროფილი და არა RGB პროფილი.
+	(Bold Italic drawing)	(მუქი დახრილი ნახაზი)
+	(Bold drawing)	(მუქი ნახაზი)
+	(Italic drawing)	(დახრილი ნახაზი)
+	(Regular drawing)	(ჩვეულებრივი ნახაზი)
+	Angstroms	ანგსტრემები
+	Astronomical units	ასტრონომიული ერთეულები
+	Bold Italic	მუქი დახრილი
+	CSS Custom Properties (.css)	CSS-ის მორგებული თვისებები (.css)
+	Currency	ვალუტა
+	Cyrillic Additions	კირილიცის დამატებითი სიმბოლოები
+	Decameters	დეკამეტრები
+	Decimeters	დეციმეტრები
+	GPL Palette (.gpl)	GPL პალიტრა (.gpl)
+	Gigameters	გიგამეტრები
+	Hectometers	ჰექტომეტრები
+	Kilometers	კილომეტრები
+	Latin Additions	ლათინურის დამატებითი სიმბოლოები
+	Light years	სინათლის წლები
+	Microinches	მიკროდუიმები
+	Microns	მიკრონები
+	Miles	მილები
+	Mils	დუიმის მეათასედები
+	Nanometers	ნანომეტრები
+	Parsecs	პარსეკები
+	Swatch Exchange (.ase)	ფერის ნიმუშების გაცვლის ფაილი (.ase)
+	US survey feet	აშშ-ის გეოდეზიური ფუტები
+	US survey inches	აშშ-ის გეოდეზიური დუიმები
+	US survey miles	აშშ-ის გეოდეზიური მილები
+	US survey yards	აშშ-ის გეოდეზიური იარდები
+	Unitless	ერთეულის გარეშე
+	Western European	დასავლეთევროპული
+@plural	{n} character|{n} characters	{n} სიმბოლო|{n} სიმბოლო
+@plural	{n} glyph without a character|{n} glyphs without a character	{n} გლიფი სიმბოლოს გარეშე|{n} გლიფი სიმბოლოს გარეშე
+@plural	{n} more selected object.|{n} more selected objects.	კიდევ {n} მონიშნული ობიექტი.|კიდევ {n} მონიშნული ობიექტი.
+@plural	{n} object selected.|{n} objects selected.	მონიშნულია {n} ობიექტი.|მონიშნულია {n} ობიექტი.
+@plural	{n} selected|{n} selected	მონიშნულია {n}|მონიშნულია {n}
+	attributes (such as a URL or note)	ატრიბუტები (მაგალითად, URL ან შენიშვნა)
+	effects	ეფექტები
+	fills	შევსებები
+	flow around wrap objects	გარსშემოვლების ობიექტების გარშემოვლა
+	perspective	პერსპექტივა
+	slice options	ნაჭრის პარამეტრები
+	strokes	კონტურები
+	text wrap	ტექსტის გარსშემოვლება
+	art in a part of the file that VectorCraft doesn't know (`{type}`)	ნახატი ფაილის იმ ნაწილში, რომელსაც VectorCraft არ ცნობს (`{type}`)
+	gradient meshes it can't read	გრადიენტული ბადეები, რომელთა წაკითხვაც შეუძლებელია
+	opacity masks	გაუმჭვირვალობის ნიღბები
+	opacity masks of text of an older format version	ფორმატის ძველი ვერსიის ტექსტის გაუმჭვირვალობის ნიღბები
+	opacity masks without an owning object	გაუმჭვირვალობის ნიღბები მფლობელი ობიექტის გარეშე
+	opacity masks without readable art	გაუმჭვირვალობის ნიღბები წაკითხვადი ნახატის გარეშე
+	operators VectorCraft doesn't know ({ops})	ოპერატორები, რომლებსაც VectorCraft არ ცნობს ({ops})
+	pattern fills	პატერნის შევსებები
+	patterns inside patterns	პატერნები პატერნებში
+	placed files	განთავსებული ფაილები
+	text of an older format version	ფორმატის ძველი ვერსიის ტექსტი
+	type in a pattern	ტექსტი პატერნში
+	very large images	ძალიან დიდი გამოსახულებები
+	whole blends and masked objects with symbols that are left out	მთლიანი გადასვლები და ნიღბიანი ობიექტები გამოტოვებული სიმბოლოებით
 	Repeater Options	გამმეორებლის პარამეტრები
 	Repeater Tool	გამმეორებლის ხელსაწყო
 	Select a Repeater.	მონიშნეთ გამმეორებელი.
@@ -4506,7 +6480,7 @@ preflight-output	Screen	ეკრანი
 	Activate Panel	პანელის გააქტიურება
 	Change Panel Layout	პანელების განლაგების შეცვლა
 	Close Panel	პანელის დახურვა
-	Collapse Panel Group	პანელების ჯგუფის აკეცვა
+	Collapse Panel Group	პანელების ჯგუფის ჩაკეცვა
 	Cycle Display Sizes	ჩვენების ზომების გადართვა
 	Move Panel	პანელის გადაადგილება
 	Group with	ერთად დაჯგუფება
