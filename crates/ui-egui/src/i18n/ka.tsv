@@ -1180,7 +1180,7 @@ preflight-output	Screen	ეკრანი
 	Add art with Add as Single Graphic, or drop art here.	დაამატეთ ნახატი ბრძანებით „ერთ გრაფიკად დამატება“ ან ჩააგდეთ ნახატი აქ.
 	Face	მხარე
 	Graphics map onto the Plane, Extrude, Revolve and Inflate object types.	გრაფიკა თავსდება ობიექტის ტიპებზე „სიბრტყე“, „ამოწევა“, „ბრუნვა“ და „გაბერვა“.
-	Line Gap	სტრიქონებს შორის ღრეჩო
+	Line Gap	სტრიქონებს შორის შუალედი
 	Manage Profiles	პროფილების მართვა
 	Mapped graphics	განთავსებული გრაფიკა
 	Materials	მასალები
@@ -1190,7 +1190,7 @@ preflight-output	Screen	ეკრანი
 	Replace the selected 3D objects with the edges of their faces, as stroked paths.	მონიშნული 3D ობიექტების ჩანაცვლება მათი წახნაგების წიბოებით, კონტურიანი ტრაექტორიების სახით.
 	Select a 3D object to map the graphic onto it.	მონიშნეთ 3D ობიექტი, რომ მასზე გრაფიკა განათავსოთ.
 	The selected objects have different graphics.	მონიშნულ ობიექტებს სხვადასხვა გრაფიკა აქვს.
-	Word Gap	სიტყვებს შორის ღრეჩო
+	Word Gap	სიტყვებს შორის შუალედი
 	Drop Script Engine	სკრიპტის ძრავის მოცილება
 	Edit Paragraph Style	აბზაცის სტილის რედაქტირება
 	Edit Profile	პროფილის რედაქტირება
@@ -1259,7 +1259,7 @@ preflight-output	Screen	ეკრანი
 @msg	JSON.parse: {why} (at offset {at})	JSON.parse: {why} (წანაცვლება {at})
 @msg	JSON.stringify cannot write a structure that contains itself	JSON.stringify ვერ ჩაწერს სტრუქტურას, რომელიც თავის თავს შეიცავს
 @msg	Join: a subpath went missing	შეერთება: ერთ-ერთი ქვეტრაექტორია დაიკარგა
-@msg	Line Gap must be a number	„სტრიქონებს შორის ღრეჩო“ უნდა იყოს რიცხვი
+@msg	Line Gap must be a number	„სტრიქონებს შორის შუალედი“ უნდა იყოს რიცხვი
 @msg	Lock Workspace is not available in VectorCraft	„სამუშაო სივრცის ჩაკეტვა“ VectorCraft-ში მიუწვდომელია
 @msg	Move Panel to New Window is not available: floating panels stay in the main window	„პანელის ახალ ფანჯარაში გადატანა“ მიუწვდომელია: მცურავი პანელები მთავარ ფანჯარაში რჩება
 @msg	Namespace.prototype.toString needs a Namespace	Namespace.prototype.toString-ს სჭირდება Namespace
@@ -2559,7 +2559,7 @@ preflight-output	Screen	ეკრანი
 @msg	registration must be 0..8	registration უნდა იყოს 0..8
 @msg	regular expression flag '{_1}' given twice	რეგულარული გამოსახულების ალამი '{_1}' ორჯერაა მითითებული
 @msg	regular expression too large	რეგულარული გამოსახულება ზედმეტად დიდია
-@msg	release a layer or a group	შრეებად გასათავისუფლებლად მიუთითეთ შრე ან ჯგუფი
+@msg	release a layer or a group	შრეებად გასანაწილებლად მიუთითეთ შრე ან ჯგუფი
 @msg	replace keeps the replaced object's place and transform: drop template, at and rect	replace ინარჩუნებს ჩანაცვლებული ობიექტის ადგილს და გარდაქმნას: ამოიღეთ template, at და rect
 @msg	replace: select the one object to replace	replace: მონიშნეთ ერთი ჩასანაცვლებელი ობიექტი
 @msg	resolution must be a number or screen|medium|high	resolution უნდა იყოს რიცხვი ან screen|medium|high
@@ -2763,7 +2763,7 @@ preflight-output	Screen	ეკრანი
 @msg	the graphic is empty	გრაფიკა ცარიელია
 @msg	the graphic's data is damaged	გრაფიკის მონაცემები დაზიანებულია
 @msg	the graphic's document has no artboard	გრაფიკის დოკუმენტს სამუშაო დაფა არ აქვს
-@msg	the grommet inset is too large for the banner	ლუვერების დაშორება კიდიდან ბანერისთვის ზედმეტად დიდია
+@msg	the grommet inset is too large for the banner	სამაგრი რგოლების დაშორება კიდიდან ბანერისთვის ზედმეტად დიდია
 @msg	the guide is hidden or locked	დამხმარე ხაზი დამალული ან ჩაკეტილია
 @msg	the header `{cell}` for `{name}` would read back as the variable `{other}`: rename one of them	სათაური `{cell}` (ცვლადისთვის `{name}`) წაკითხვისას ცვლადად `{other}` აღიქმება: ერთ-ერთს სახელი გადაარქვით
 @msg	the hem is too deep for the banner	ნაკეცი ბანერისთვის ზედმეტად ღრმაა
@@ -2836,7 +2836,7 @@ preflight-output	Screen	ეკრანი
 @msg	the shapes are too degenerate to combine	ფიგურები ზედმეტად გადაგვარებულია გასაერთიანებლად
 @msg	the shapes cross themselves and each other too often to combine	ფიგურები საკუთარ თავს და ერთმანეთს ზედმეტად ხშირად კვეთს გასაერთიანებლად
 @msg	the slice would leave the canvas	ნაჭერი ტილოს გარეთ გავიდოდა
-@msg	the spacing makes more than {MAX_GROMMETS} grommets	ასეთი დაშორებით {MAX_GROMMETS}-ზე მეტი ლუვერი გამოდის
+@msg	the spacing makes more than {MAX_GROMMETS} grommets	ასეთი დაშორებით {MAX_GROMMETS}-ზე მეტი სამაგრი რგოლი გამოდის
 @msg	the spot colour couldn't be added	სპოტ-ფერის დამატება ვერ მოხერხდა
 @msg	the subpath has no ends to extend (it is closed or a single point)	ქვეტრაექტორიას გასაგრძელებელი ბოლოები არ აქვს (ის შეკრულია ან ერთი წერტილია)
 @msg	the swatch exchange file holds more than {ASE_MAX_ENTRIES} colors and groups	ფერის ნიმუშების გაცვლის ფაილი {ASE_MAX_ENTRIES}-ზე მეტ ფერსა და ჯგუფს შეიცავს
@@ -3023,7 +3023,7 @@ preflight-output	Screen	ეკრანი
 @msg	width must be positive	width დადებითი უნდა იყოს
 @msg	width out of range	width დიაპაზონს გარეთაა
 @msg	width/height must be > 0	width/height უნდა იყოს > 0
-@msg	with no hem and no grommets there is nothing to mark	ნაკეცისა და ლუვერების გარეშე ნიშნების დასასმელი არაფერია
+@msg	with no hem and no grommets there is nothing to mark	ნაკეცისა და სამაგრი რგოლების გარეშე ნიშნების დასასმელი არაფერია
 @msg	wordGap and lineGap need area type in the selection	wordGap და lineGap პარამეტრებს მონიშნულში არის ტექსტი სჭირდება
 @msg	x and y must be finite numbers	x და y სასრული რიცხვები უნდა იყოს
 @msg	x and y must be given together	x და y ერთად უნდა იყოს მოცემული
@@ -3599,7 +3599,7 @@ preflight-output	Screen	ეკრანი
 	Clip to Artboard	სამუშაო დაფაზე მოჭრა
 	Path	ტრაექტორია
 	Join	შეერთება
-	Average…	საშუალო…
+	Average…	გასაშუალოება…
 	Outline Stroke	კონტურის ფიგურად გარდაქმნა
 	Offset Path…	ტრაექტორიის წანაცვლება…
 	Reverse Path Direction	ტრაექტორიის მიმართულების შებრუნება
@@ -3848,7 +3848,7 @@ preflight-output	Screen	ეკრანი
 	Bristle Brush Strokes	ჯაგრის ფუნჯის შტრიხები
 	Clipping Masks	მომჭრელი ნიღბები
 	Slices	ნაჭრები
-	Stray Points	მიმოფანტული წერტილები
+	Stray Points	ცალკეული წერტილები
 	Open Paths	ღია ტრაექტორიები
 	All Text Objects	ყველა ტექსტური ობიექტი
 	Point Text Objects	წერტილოვანი ტექსტის ობიექტები
@@ -4117,7 +4117,7 @@ preflight-output	Screen	ეკრანი
 	{name1} {value1}, {name2} {value2}	{name1} {value1}, {name2} {value2}
 	Wheel View	წრის ხედი
 	Box View	კვადრატის ხედი
-	Show Out-of-Gamut Colors	ფერთა გამის გარეთ მყოფი ფერების ჩვენება
+	Show Out-of-Gamut Colors	ფერთა დიაპაზონს გარეთ მყოფი ფერების ჩვენება
 	Box Channel	კვადრატის არხი
 	Color box	ფერის კვადრატი
 	Color Wheel Options	ფერთა წრის პარამეტრები
@@ -4483,10 +4483,10 @@ lighting	Light	სინათლე
 	Home	საწყისი ეკრანი
 	Import Keyboard Shortcuts…	კლავიატურის მალსახმობების იმპორტირება…
 	Justify all lines	ყველა სტრიქონის ორმხრივი სწორება
-	Align Top	ზემოთ სწორება
-	Align Center	ცენტრში სწორება
-	Align Bottom	ქვემოთ სწორება
-	Justify Vertically	ვერტიკალური ორმხრივი სწორება
+	Align Text to Top	ზემოთ სწორება
+	Center Text Vertically	ცენტრში სწორება
+	Align Text to Bottom	ქვემოთ სწორება
+	Justify Text Vertically	ვერტიკალური ორმხრივი სწორება
 	Justify with last line aligned left	ორმხრივი სწორება, ბოლო სტრიქონი მარცხნივ
 	Keyboard Shortcut Conflicts	კლავიატურის მალსახმობების კონფლიქტები
 	Keyboard Shortcut Set	კლავიატურის მალსახმობების ნაკრები
@@ -5029,7 +5029,7 @@ digits	Malayalam	მალაიალამური
 	Warichu Settings…	Warichu პარამეტრები…
 	Warichu Settings	Warichu პარამეტრები
 	Lines:	სტრიქონები:
-	Line Gap:	სტრიქონებს შორის ღრეჩო:
+	Line Gap:	სტრიქონებს შორის შუალედი:
 	Composite Fonts…	კომპოზიტური შრიფტები…
 	Composite Fonts	კომპოზიტური შრიფტები
 	Export Composite Fonts	კომპოზიტური შრიფტების ექსპორტირება
@@ -5104,7 +5104,7 @@ digits	Malayalam	მალაიალამური
 	Copy Color Value (Hex)	ფერის მნიშვნელობის კოპირება (Hex)
 	Create New Swatch…	ახალი ფერის ნიმუშის შექმნა…
 	Name 40%	სახელი 40%
-	Out of Gamut Warning	ფერთა გამიდან გასვლის გაფრთხილება
+	Out of Gamut Warning	ფერთა დიაპაზონიდან გასვლის გაფრთხილება
 	Out of Web Color Warning	გაფრთხილება: ფერი ვებფერი არ არის
 	Web Safe RGB	ვებისთვის უსაფრთხო RGB
 	{warning}: click to correct to the closest color ({hex})	{warning}: დაწკაპეთ უახლოეს ფერზე ჩასასწორებლად ({hex})
@@ -5503,7 +5503,7 @@ digits	Malayalam	მალაიალამური
 	Type:	ტიპი:
 	Assign:	მინიჭება:
 	Color Settings	ფერის პარამეტრები
-	Gamut Check	გამის შემოწმება
+	Gamut Check	ფერთა დიაპაზონის შემოწმება
 	Intent:	განზრახვა:
 	No document open.	დოკუმენტი გახსნილი არ არის.
 	Overprint Preview (separations)	ზედდაბეჭდვის წინასწარი ნახვა (სეპარაციები)
@@ -5982,8 +5982,10 @@ digits	Malayalam	მალაიალამური
 	Bevel	წაკვეთილი
 	A lower value follows the stroke closely; a higher one gives fewer points and smoother curves.	დაბალი მნიშვნელობა ზუსტად მიჰყვება შემოხაზვას; მაღალი იძლევა ნაკლებ წერტილს და გლუვ მრუდებს.
 	Accurate	ზუსტი
-	Close paths when ends are within:	ტრაექტორიების შეკვრა, როცა ბოლოებს შორის მანძილი არ აღემატება:
-	Edit selected paths within:	მონიშნული ტრაექტორიების რედაქტირება მანძილზე:
+	Close paths when ends are within	ტრაექტორიების შეკვრა, როცა ბოლოებს შორის მანძილი არ აღემატება
+	Edit selected paths	მონიშნული ტრაექტორიების რედაქტირება
+	Edit selected paths within	მონიშნული ტრაექტორიების რედაქტირება მანძილზე
+	Within:	მანძილზე:
 	Fidelity:	სიზუსტე:
 	Fill new strokes	ახალი შემოხაზვების შევსება
 	The document has no colour swatches.	დოკუმენტს ფერის ნიმუშები არ აქვს.
@@ -6183,7 +6185,7 @@ page-box	Trim	საბოლოო ზომა
 	Flatness:	სიბრტყე:
 	Frequencies and angles are the output device's to apply.	სიხშირეებსა და კუთხეებს გამოტანის მოწყობილობა იყენებს.
 	General › Placement › X	ზოგადი › განთავსება › X
-	How colors outside the press's gamut are separated.	როგორ სეპარირდება ფერები, რომლებიც საბეჭდი მანქანის გამის მიღმაა.
+	How colors outside the press's gamut are separated.	როგორ სეპარირდება ფერები, რომლებიც საბეჭდი მანქანის ფერთა დიაპაზონს გარეთაა.
 	Ignore Artboards (all the art as one page)	სამუშაო დაფების უგულებელყოფა (მთელი ნახატი ერთ გვერდად)
 	Image:	გამოსახულება:
 	Marks and Bleed	ნიშნები და ჭრისპირა არე
@@ -6782,7 +6784,7 @@ theme	Appearance	იერსახე
 	Saturate	გაჯერება
 	Convert Color	ფერის გარდაქმნა
 	Convert Document Color Mode	დოკუმენტის ფერის რეჟიმის გარდაქმნა
-	Gamut Warning	ფერთა გამიდან გასვლის გაფრთხილება
+	Gamut Warning	ფერთა დიაპაზონიდან გასვლის გაფრთხილება
 	Load Color Profile…	ფერის პროფილის ჩატვირთვა…
 	Load Character Styles…	სიმბოლოს სტილების ჩატვირთვა…
 	Load Paragraph Styles…	აბზაცის სტილების ჩატვირთვა…
@@ -6987,8 +6989,8 @@ theme	Appearance	იერსახე
 	Merge Selected	მონიშნულების შერწყმა
 	Outline Others	დანარჩენები კონტურის რეჟიმში
 	Preview All Layers	ყველა შრის წინასწარი ნახვა
-	Release to Layers (Build)	შრეებად გათავისუფლება (აგება)
-	Release to Layers (Sequence)	შრეებად გათავისუფლება (თანმიმდევრობა)
+	Release to Layers (Build)	შრეებად განაწილება (აგება)
+	Release to Layers (Sequence)	შრეებად განაწილება (თანმიმდევრობა)
 	Reverse Order	რიგის შებრუნება
 	Show All Layers	ყველა შრის ჩვენება
 	Unlock All Layers	ყველა შრის განბლოკვა
@@ -7188,7 +7190,7 @@ theme	Appearance	იერსახე
 	Delete Removes Anchor Points and Keeps Paths Joined	Delete შლის საყრდენ წერტილებს და ტრაექტორიებს შეერთებულს ტოვებს
 	Interpolate Control Points When Moving Anchors	სახელურების ინტერპოლაცია საყრდენი წერტილების გადაადგილებისას
 	Display All Blacks Accurately	ყველა შავის ზუსტად ჩვენება
-	Display All Blacks as Rich Black	ყველა შავის მდიდარ შავად ჩვენება
+	Display All Blacks as Rich Black	ყველა შავის ღრმა შავად ჩვენება
 	Display Bitmaps as Anti-aliased Images in Pixel Preview	პიქსელურ წინასწარ ნახვაში ბიტმაპების ანტიალიასინგიან გამოსახულებებად ჩვენება
 	Display Options	ჩვენების პარამეტრები
 	Display Print Size at 100% Zoom	ბეჭდვის ზომის ჩვენება 100%-იან მასშტაბზე
@@ -7262,7 +7264,7 @@ theme	Appearance	იერსახე
 	Optical	ოპტიკური
 	Options	პარამეტრები
 	Output All Blacks Accurately	ყველა შავის ზუსტად გამოტანა
-	Output All Blacks as Rich Black	ყველა შავის მდიდარ შავად გამოტანა
+	Output All Blacks as Rich Black	ყველა შავის ღრმა შავად გამოტანა
 	Override Character Color	სიმბოლოს ფერის უგულებელყოფა
 	Paste Offset	ჩასმის წანაცვლება
 	Pattern Editing	პატერნის რედაქტირება
@@ -8049,8 +8051,8 @@ font-technology	Variable	ცვლადი
 	VectorCraft stores this choice, but Copy and Cut do not use a legacy vector clipboard format yet.	VectorCraft ამ არჩევანს ინახავს, მაგრამ კოპირება და ამოჭრა გაცვლის ბუფერის ძველ ვექტორულ ფორმატს ჯერ არ იყენებს.
 	Preserve Paths or Preserve Appearance and Overprints for the legacy vector clipboard; VectorCraft stores the choice but does not use it yet.	ტრაექტორიების შენარჩუნება ან იერსახისა და ზედდაბეჭდვების შენარჩუნება ძველი ვექტორული გაცვლის ბუფერისთვის; VectorCraft არჩევანს ინახავს, მაგრამ ჯერ არ იყენებს.
 	Keep Formatting keeps the styles of text copied from VectorCraft type when it is pasted into type; Keep Plain Text gives it the style where it lands.	ფორმატირების შენარჩუნება VectorCraft-ის ტექსტური ობიექტიდან კოპირებული ტექსტის სტილებს ინახავს ტექსტურ ობიექტში ჩასმისას; მხოლოდ ტექსტის შენარჩუნება მას ჩასმის ადგილის სტილს აძლევს.
-	Display All Blacks as Rich Black shows pure CMYK black (black ink alone at 100%) as RGB black on the canvas; Display All Blacks Accurately converts it through the CMYK working space.	ყველა შავის მდიდარ შავად ჩვენება სუფთა CMYK შავს (მხოლოდ შავი მელანი 100%-ზე) ტილოზე RGB შავად აჩვენებს; ყველა შავის ზუსტად ჩვენება მას სამუშაო CMYK სივრცით გარდაქმნის.
-	Output All Blacks as Rich Black draws pure CMYK black as RGB black in RGB and grayscale raster exports and Print as Bitmap; it does not change vector exports, CMYK JPEG, TIFF and PSD, or other printing.	ყველა შავის მდიდარ შავად გამოტანა სუფთა CMYK შავს RGB შავად ხატავს RGB და ნაცრისფერი ტონების რასტრულ ექსპორტებში და ბიტმაპად ბეჭდვისას; ის არ ცვლის ვექტორულ ექსპორტებს, CMYK JPEG-ს, TIFF-სა და PSD-ს ან სხვა ბეჭდვას.
+	Display All Blacks as Rich Black shows pure CMYK black (black ink alone at 100%) as RGB black on the canvas; Display All Blacks Accurately converts it through the CMYK working space.	ყველა შავის ღრმა შავად ჩვენება სუფთა CMYK შავს (მხოლოდ შავი მელანი 100%-ზე) ტილოზე RGB შავად აჩვენებს; ყველა შავის ზუსტად ჩვენება მას სამუშაო CMYK სივრცით გარდაქმნის.
+	Output All Blacks as Rich Black draws pure CMYK black as RGB black in RGB and grayscale raster exports and Print as Bitmap; it does not change vector exports, CMYK JPEG, TIFF and PSD, or other printing.	ყველა შავის ღრმა შავად გამოტანა სუფთა CMYK შავს RGB შავად ხატავს RGB და ნაცრისფერი ტონების რასტრულ ექსპორტებში და ბიტმაპად ბეჭდვისას; ის არ ცვლის ვექტორულ ექსპორტებს, CMYK JPEG-ს, TIFF-სა და PSD-ს ან სხვა ბეჭდვას.
 	On a touch screen, switches to the Touch workspace; turning this off, or losing the touch screen, goes back to the workspace it switched from.	სენსორულ ეკრანზე გადადის სენსორულ სამუშაო სივრცეზე; პარამეტრის გამორთვისას ან სენსორული ეკრანის დაკარგვისას ბრუნდება წინა სამუშაო სივრცეზე.
 	A two-finger tap on the canvas undoes, or switches between selection and drawing tools in the Touch workspace, and a three-finger tap redoes; neither works in Presentation Mode.	ტილოზე ორი თითით შეხება აბრუნებს მოქმედებას, სენსორულ სამუშაო სივრცეში კი მონიშვნისა და ხატვის ხელსაწყოებს შორის გადართავს; სამი თითით შეხება ხელახლა ასრულებს. პრეზენტაციის რეჟიმში არცერთი არ მუშაობს.
 	In paragraphs with Hyphenate on, a listed word breaks only at the hyphens typed in it, or nowhere when it has none, whatever its case; Korean words take no hyphen, and Indian-language words do not break inside a character cluster.	აბზაცებში, სადაც სიტყვების გადატანა ჩართულია, სიაში მოცემული სიტყვა მხოლოდ მასში აკრეფილ დეფისებთან გადაიტანება, ან არსად, თუ ისინი არ აქვს, რეგისტრის მიუხედავად; კორეულ სიტყვებს დეფისი არ ემატება, ინდური ენების სიტყვები კი სიმბოლოთა ჯგუფის შიგნით არ გადაიტანება.
@@ -9007,8 +9009,8 @@ font-technology	Variable	ცვლადი
 @msgplural	Copied the CSS of {n} object|Copied the CSS of {n} objects	კოპირებულია {n} ობიექტის CSS|კოპირებულია {n} ობიექტის CSS
 @msgplural	Downloaded {n} file|Downloaded {n} files	ჩამოტვირთულია {n} ფაილი|ჩამოტვირთულია {n} ფაილი
 @msgplural	Exported {n} file to {folder}|Exported {n} files to {folder}	ექსპორტირებულია {n} ფაილი საქაღალდეში {folder}|ექსპორტირებულია {n} ფაილი საქაღალდეში {folder}
-@msg	All colors are within the CMYK gamut	ყველა ფერი CMYK-ის გამის ფარგლებშია
-@msgplural	{n} color is out of the CMYK gamut|{n} colors are out of the CMYK gamut	{n} ფერი CMYK-ის გამის ფარგლებს გარეთაა|{n} ფერი CMYK-ის გამის ფარგლებს გარეთაა
+@msg	All colors are within the CMYK gamut	ყველა ფერი CMYK-ის ფერთა დიაპაზონშია
+@msgplural	{n} color is out of the CMYK gamut|{n} colors are out of the CMYK gamut	{n} ფერი CMYK-ის ფერთა დიაპაზონს გარეთაა|{n} ფერი CMYK-ის ფერთა დიაპაზონს გარეთაა
 @msg	Unembedded to {_1}	ჩაშენება მოხსნილია: {_1}
 @msgplural	Unembedded {n} image to {folder}|Unembedded {n} images to {folder}	{n} გამოსახულების ჩაშენება მოიხსნა საქაღალდეში {folder}|{n} გამოსახულების ჩაშენება მოიხსნა საქაღალდეში {folder}
 @msg	every numbered name for {name} is taken in that folder	იმ საქაღალდეში {name}-ის ყველა დანომრილი სახელი დაკავებულია
@@ -10274,7 +10276,7 @@ liquify-list-end	{0}, {1}	{0} და {1}
 	Batch…	პაკეტური დამუშავება…
 	Source Folder:	წყარო საქაღალდე:
 	Destination Folder:	დანიშნულების საქაღალდე:
-	Overrides	უგულებელყოფა
+	Overrides	გადაფარვები
 	Uses every data set of the open document.	იყენებს გახსნილი დოკუმენტის ყველა მონაცემთა ნაკრებს.
 @msg	Batch: {count} processed	პაკეტური დამუშავება: დამუშავდა {count}
 @msg	Batch: {count} processed, {failed} failed	პაკეტური დამუშავება: დამუშავდა {count}, ვერ დამუშავდა {failed}
@@ -11606,9 +11608,9 @@ axis	Y Axis	Y ღერძი
 	Gutter	შუალედი
 	Gutter:	შუალედი:
 	Play:	შესრულება:
-	Override Action "Open" Commands	მოქმედების „გახსნის“ ბრძანებების უგულებელყოფა
-	Override Action "Save" Commands	მოქმედების „შენახვის“ ბრძანებების უგულებელყოფა
-	Override Action "Export" Commands	მოქმედების „ექსპორტის“ ბრძანებების უგულებელყოფა
+	Override Action "Open" Commands	მოქმედების „გახსნის“ ბრძანებების გადაფარვა
+	Override Action "Save" Commands	მოქმედების „შენახვის“ ბრძანებების გადაფარვა
+	Override Action "Export" Commands	მოქმედების „ექსპორტის“ ბრძანებების გადაფარვა
 	Stop on Errors	შეცდომისას შეწყვეტა
 	▾ Default Actions	▾ ნაგულისხმევი მოქმედებები
 	High Quality Print	მაღალი ხარისხის ბეჭდვა
@@ -11668,7 +11670,7 @@ swatch	Bright Violet	კაშკაშა იისფერი
 	Dimension Text	ზომის ტექსტი
 	Arrow Scale:	ისრის მასშტაბი:
 	Arrow Style:	ისრის სტილი:
-	Extension:	გამოტანა:
+	Extension:	გაგრძელება:
 	Hide Extension Lines	გამოსატანი ხაზების დამალვა
 	Hide Units	ერთეულების დამალვა
 	Line Type:	ხაზის ტიპი:
@@ -11696,8 +11698,8 @@ swatch	Bright Violet	კაშკაშა იისფერი
 	Proximity Guides	სიახლოვის დამხმარე ხაზები
 	Angular Guides	კუთხური დამხმარე ხაზები
 # Average & Join (Object › Path, Cmd+Alt+Shift+J).
-	Average & Join…	საშუალო და შეერთება…
-	Average & Join	საშუალო და შეერთება
+	Average & Join…	გასაშუალოება და შეერთება…
+	Average & Join	გასაშუალოება და შეერთება
 anchor	Points:	წერტილები:
 @msg	select two open path ends, or two open paths, to average and join	მონიშნეთ ღია ტრაექტორიების ორი ბოლო ან ორი ღია ტრაექტორია გასაშუალოებისა და შეერთებისთვის
 
@@ -12555,11 +12557,11 @@ font-script	Japanese	იაპონური
 	Margin	ველი
 	Box	ჩარჩო
 	Swatch	ფერის ნიმუში
-	Banner Hems and Grommets…	ბანერის ნაკეცები და ლუვერები…
-	Banner Hems and Grommets	ბანერის ნაკეცები და ლუვერები
+	Banner Hems and Grommets…	ბანერის ნაკეცები და სამაგრი რგოლები…
+	Banner Hems and Grommets	ბანერის ნაკეცები და სამაგრი რგოლები
 	Hem	ნაკეცი
-	Grommets	ლუვერები
-	Grommet Inset	ლუვერების დაშორება კიდიდან
+	Grommets	სამაგრი რგოლები
+	Grommet Inset	სამაგრი რგოლების დაშორება კიდიდან
 	Diameter	დიამეტრი
 	Nest Shapes…	ფიგურების განლაგება…
 	Nest Shapes	ფიგურების განლაგება
