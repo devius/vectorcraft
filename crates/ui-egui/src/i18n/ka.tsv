@@ -572,7 +572,7 @@ unread-kind	whole blends and masked objects with symbols that are left out	მ�
 	A placed file has not been read in full, so its inks may be missing.	განთავსებული ფაილი სრულად არ წაკითხულა, ამიტომ მისი მელნები შეიძლება აკლდეს.
 	A removed font stays in use until the page reloads.	მოცილებული შრიფტი გამოიყენება, სანამ გვერდი არ გადაიტვირთება.
 	A set of the document has this name until you click OK. Give the new set another name.	OK-ზე დაწკაპუნებამდე ეს სახელი დოკუმენტის ერთ-ერთ ნაკრებს ჰქვია. ახალ ნაკრებს სხვა სახელი დაარქვით.
-	A tilde marks an estimated color bearing.	ტილდა აღნიშნავს, რომ ფერადი გლიფის გვერდითი ველი მიახლოებითია.
+	A tilde marks an estimated color bearing.	ტილდა აღნიშნავს, რომ ფერადი გლიფის ველი მიახლოებითია.
 	AI Agents	AI აგენტები
 	AVIF and JPEG XL Images	AVIF და JPEG XL გამოსახულებები
 	Above	ზემოთ
@@ -602,7 +602,7 @@ unread-kind	whole blends and masked objects with symbols that are left out	მ�
 	Adding all missing characters would map more than 65,000 glyphs.	ყველა ნაკლული სიმბოლოს დამატება 65000-ზე მეტ გლიფს დააკავშირებდა სიმბოლოებთან.
 	Additional artwork is partially selected.	დამატებითი ნახატი ნაწილობრივაა მონიშნული.
 	Add…	დამატება…
-	Advance	ბიჯი
+	Advance	გლიფის სიგანე
 	Agents Can Use All Your Files	აგენტებს თქვენი ყველა ფაილის გამოყენება შეუძლიათ
 	Align Columns	სვეტების სწორება
 	Align Rows	სტრიქონების სწორება
@@ -632,7 +632,7 @@ unread-kind	whole blends and masked objects with symbols that are left out	მ�
 	Apply {font}	{font}-ის გამოყენება
 	Approximate bounds.	საზღვრები მიახლოებითია.
 	Area text options	არის ტექსტის პარამეტრები
-	Arms:	მკლავები:
+	Arms:	განშტოებები:
 	Arrow Step	ისრის კლავიშის ბიჯი
 	Arrowhead	ისრის წვერი
 	Arrowhead shapes	ისრის წვერის ფორმები
@@ -642,8 +642,8 @@ unread-kind	whole blends and masked objects with symbols that are left out	მ�
 	Asset {n} of {total}	რესურსი {n} / {total}
 	Assign characters	სიმბოლოების მინიჭება
 	Assign glyph artboards	გლიფების სამუშაო დაფების მინიჭება
-	Assigning checks fitted advances with the default margin of 50 and baseline of 800 until settings are saved.	პარამეტრების შენახვამდე მინიჭება მორგებულ ბიჯებს ნაგულისხმევი ველით (50) და საბაზისო ხაზით (800) ამოწმებს.
-	Assigning checks fitted advances with the saved margin and baseline. Save Settings to check with the values shown.	მინიჭება მორგებულ ბიჯებს შენახული ველითა და საბაზისო ხაზით ამოწმებს. ნაჩვენები მნიშვნელობებით შესამოწმებლად გამოიყენეთ „პარამეტრების შენახვა“.
+	Assigning checks fitted advances with the default margin of 50 and baseline of 800 until settings are saved.	პარამეტრების შენახვამდე მინიჭება გლიფების მორგებულ სიგანეებს ნაგულისხმევი ველით (50) და საბაზისო ხაზით (800) ამოწმებს.
+	Assigning checks fitted advances with the saved margin and baseline. Save Settings to check with the values shown.	მინიჭება გლიფების მორგებულ სიგანეებს შენახული ველითა და საბაზისო ხაზით ამოწმებს. ნაჩვენები მნიშვნელობებით შესამოწმებლად გამოიყენეთ „პარამეტრების შენახვა“.
 	At a Variation of 0, the value does not change.	როცა ვარიაცია 0-ია, მნიშვნელობა არ იცვლება.
 	Attached marks	მიმაგრებული ნიშნები
 	Auto Add/Delete	ავტომატური დამატება/წაშლა
@@ -689,7 +689,7 @@ unread-kind	whole blends and masked objects with symbols that are left out	მ�
 	By Spacing	დაშორების მიხედვით
 	By Width	სიგანის მიხედვით
 	CMYK colors	CMYK ფერები
-	CSV spacing proof	დაშორებების საცდელი ცხრილი (CSV)
+	CSV spacing proof	დაშორებების შესამოწმებელი ცხრილი (CSV)
 	Can be downloaded from {source}, a source you added (license {license}, {size})	შეიძლება ჩამოიტვირთოს თქვენ მიერ დამატებული წყაროდან: {source} (ლიცენზია {license}, {size})
 	Cancel edit	რედაქტირების გაუქმება
 	Canceled	გაუქმდა
@@ -727,7 +727,7 @@ unread-kind	whole blends and masked objects with symbols that are left out	მ�
 	Characters to check	შესამოწმებელი სიმბოლოები
 	Check at most 1,000 missing characters to add them all at once.	ნაკლული სიმბოლოების ერთიანად დასამატებლად შეამოწმეთ არაუმეტეს 1000 ასეთი სიმბოლო.
 	Check every glyph's outlines and whether the font can be built.	ყველა გლიფის კონტურისა და შრიფტის აგების შესაძლებლობის შემოწმება.
-	Check the fitted advances for unfinished glyphs after drawing.	დახატვის შემდეგ შეამოწმეთ დაუსრულებელი გლიფების მორგებული ბიჯები.
+	Check the fitted advances for unfinished glyphs after drawing.	დახატვის შემდეგ შეამოწმეთ დაუსრულებელი გლიფების მორგებული სიგანეები.
 	Checking linked artwork before printing.	დაბეჭდვამდე მოწმდება დაკავშირებული ნახატი.
 	Checking the document for the Summary.	შეჯამებისთვის მოწმდება დოკუმენტი.
 	Choose 2 to 6 fonts to compare	შესადარებლად აირჩიეთ 2-დან 6-მდე შრიფტი
@@ -799,7 +799,7 @@ unread-kind	whole blends and masked objects with symbols that are left out	მ�
 	Component sources	კომპონენტების წყაროები
 	Components (Á=A+´@300:720)	კომპონენტები (Á=A+´@300:720)
 	Composed glyphs	შედგენილი გლიფები
-	Composed glyphs use the first component's advance and metrics.	შედგენილი გლიფები პირველი კომპონენტის ბიჯსა და მეტრიკას იყენებს.
+	Composed glyphs use the first component's advance and metrics.	შედგენილი გლიფები პირველი კომპონენტის სიგანესა და მეტრიკას იყენებს.
 	Concentric	კონცენტრული
 	Conic gradients	კონუსური გრადიენტები
 	Connect an AI App	AI აპის დაკავშირება
@@ -1111,7 +1111,7 @@ unread-kind	whole blends and masked objects with symbols that are left out	მ�
 	Layers for	შრეები სიმბოლოსთვის
 	Leave As Set	უცვლელად დატოვება
 	Left Margin	მარცხენა ველი
-	Left bearing	მარცხენა გვერდითი ველი
+	Left bearing	გლიფის მარცხენა ველი
 	Left characters	მარცხენა სიმბოლოები
 	Lengths	სიგრძეები
 	Let Agents Use Files Outside Their Folders	აგენტებისთვის საკუთარი საქაღალდეების გარეთ არსებული ფაილების გამოყენების დაშვება
@@ -1202,7 +1202,7 @@ unread-kind	whole blends and masked objects with symbols that are left out	მ�
 	Missing glyphs	გამოტოვებული გლიფები
 	Missing swatch: {name}	დაკარგული ფერის ნიმუში: {name}
 	Mojikumi Settings	Mojikumi-ს პარამეტრები
-	Monochrome bearings use TrueType metrics and can differ from visible margins. Color bearings use visible layer bounds.	მონოქრომული გვერდითი ველები იყენებს TrueType მეტრიკას და შეიძლება ხილული ველებისგან განსხვავდებოდეს. ფერადი გვერდითი ველები იყენებს ხილული შრეების საზღვრებს.
+	Monochrome bearings use TrueType metrics and can differ from visible margins. Color bearings use visible layer bounds.	მონოქრომული გლიფების ველები იყენებს TrueType მეტრიკას და შეიძლება ხილული ველებისგან განსხვავდებოდეს. ფერადი გლიფების ველები იყენებს ხილული შრეების საზღვრებს.
 	More Character options	სიმბოლოს მეტი პარამეტრი
 	More Quick Actions	მეტი სწრაფი მოქმედება
 	More font actions	შრიფტის მეტი მოქმედება
@@ -1294,7 +1294,7 @@ unread-kind	whole blends and masked objects with symbols that are left out	მ�
 	Optical size	ოპტიკური ზომა
 	Option-Drag Keeps the Copy When Option Is Released First	Option-ით გადათრევა ასლს ტოვებს, თუ ჯერ Option-ს აუშვებთ
 	Origin	სათავე
-	Original advance	ორიგინალის ბიჯი
+	Original advance	ორიგინალი გლიფის სიგანე
 	Original colors	ორიგინალის ფერები
 	Original glyph	საწყისი გლიფი
 	Other Characters	სხვა სიმბოლოები
@@ -1436,7 +1436,7 @@ unread-kind	whole blends and masked objects with symbols that are left out	მ�
 	Reversed	შებრუნებული
 	Review the updated preview before printing.	ბეჭდვამდე გადაამოწმეთ განახლებული წინასწარი ნახვა.
 	Right Margin	მარჯვენა ველი
-	Right bearing	მარჯვენა გვერდითი ველი
+	Right bearing	გლიფის მარჯვენა ველი
 	Right characters	მარჯვენა სიმბოლოები
 	Right-to-left type	მარჯვნიდან მარცხნივ მიმართული ტექსტი
 	Ring Shift:	რგოლის წანაცვლება:
@@ -1536,7 +1536,7 @@ unread-kind	whole blends and masked objects with symbols that are left out	მ�
 	Setup command copied.	დაყენების ბრძანება დაკოპირდა.
 	Shape Widgets	ფიგურის ვიჯეტები
 	Shaped	ფორმირებული
-	Shaped advance	ფორმირებული ბიჯი
+	Shaped advance	სიგანე ფორმირების შემდეგ
 	Shapes That Fit Together	ერთმანეთზე მორგებული ფიგურები
 	Shapes past the similar font search limits were not compared.	ფიგურები, რომლებიც მსგავსი შრიფტების ძებნის ზღვარს სცდება, არ შედარებულა.
 	Sharp Corners	მახვილი კუთხეები
@@ -1589,11 +1589,11 @@ unread-kind	whole blends and masked objects with symbols that are left out	მ�
 	Sources by Backdrop	წყაროები ფონის მიხედვით
 	Space X:	დაშორება X:
 	Space Y:	დაშორება Y:
-	Space advance	შორისის ბიჯი
+	Space advance	შორისის სიგანე
 	Spacing and kerning the font	მიმდინარეობს შრიფტის დაშორებებისა და კერნინგის დაყენება
 	Spacing in font units	დაშორებები შრიფტის ერთეულებში
-	Spacing proof	დაშორებების საცდელი ცხრილი
-	Spacing proof ready.	დაშორებების საცდელი ცხრილი მზადაა.
+	Spacing proof	დაშორებების შესამოწმებელი ცხრილი
+	Spacing proof ready.	დაშორებების შესამოწმებელი ცხრილი მზადაა.
 	Spinning:	შემობრუნება:
 	Split into Surfaces	ზედაპირებად დაყოფა
 	Spot colors	სპოტ-ფერები
@@ -1620,7 +1620,7 @@ unread-kind	whole blends and masked objects with symbols that are left out	მ�
 	TTC collection	TTC კოლექცია
 	TTF font	TTF შრიფტი
 	TTF, OTF, WOFF, WOFF2, TTC and OTC fonts, and UFO font sources. You can also drop them on this window.	TTF, OTF, WOFF, WOFF2, TTC და OTC შრიფტები და UFO შრიფტის საწყისი ფაილები. მათი ამ ფანჯარაში ჩაგდებაც შეგიძლიათ.
-	Tab leaders	ტაბულაციის მიმთითებლები
+	Tab leaders	ტაბულაციის შემავსებლები
 	Tab stops	ტაბულაციის გაჩერებები
 	Tables in text	ცხრილები ტექსტში
 	Tags	ტეგები
@@ -1664,7 +1664,7 @@ unread-kind	whole blends and masked objects with symbols that are left out	მ�
 	The arc preview now follows the changed General preferences.	რკალის წინასწარი ნახვა ახლა შეცვლილ ზოგად პარამეტრებს მიჰყვება.
 	The art is mapped around the whole side. Split the side to give each part of the profile its own surface. The art can look different after the split.	ნახატი მთელ გვერდს გარს ერტყმის. გვერდის დაყოფით პროფილის თითოეული ნაწილი საკუთარ ზედაპირს მიიღებს. დაყოფის შემდეგ ნახატი შეიძლება სხვანაირად გამოიყურებოდეს.
 	The artboard Guide Grid was opened on was deleted. Reopen this dialog to continue.	სამუშაო დაფა, რომელზეც „დამხმარე ხაზების ბადე“ გაიხსნა, წაიშალა. გასაგრძელებლად ხელახლა გახსენით ეს დიალოგი.
-	The artboard width is the default advance.	ნაგულისხმევი ბიჯი სამუშაო დაფის სიგანეა.
+	The artboard width is the default advance.	გლიფის ნაგულისხმევი სიგანე სამუშაო დაფის სიგანეა.
 	The box selects every object it touches.	ჩარჩო მონიშნავს ყველა ობიექტს, რომელსაც ეხება.
 	The box selects only the objects that are fully inside it.	ჩარჩო მონიშნავს მხოლოდ იმ ობიექტებს, რომლებიც მთლიანად მის შიგნითაა.
 	The button applies your changes here and closes Preferences.	ღილაკი აქ შეტანილ ცვლილებებს გამოიყენებს და პარამეტრებს დახურავს.
@@ -1832,12 +1832,12 @@ unread-kind	whole blends and masked objects with symbols that are left out	მ�
 	Vertical First	ჯერ ვერტიკალურად
 	Vertical Offset	ვერტიკალური წანაცვლება
 	Vertical Text Alignment	ტექსტის ვერტიკალური სწორება
-	Vertical advance	ვერტიკალური ბიჯი
+	Vertical advance	გლიფის სიმაღლე
 	Vertical alignment	ვერტიკალური სწორება
 	Vertical forms (A=B)	ვერტიკალური ფორმები (A=B)
 	Vertical line gap	ვერტიკალურ სტრიქონებს შორის შუალედი
 	Vertical origin	ვერტიკალური სათავე
-	Vertical space advance	შორისის ვერტიკალური ბიჯი
+	Vertical space advance	შორისის სიმაღლე
 	Vertical text	ვერტიკალური ტექსტი
 	Vertical writing	ვერტიკალური წერა
 	WOFF font	WOFF შრიფტი
@@ -7678,7 +7678,7 @@ digits	Malayalam	მალაიალამური
 	Click to add a tab stop, drag to move it, drag it off the ruler to delete it	დაწკაპეთ ტაბულაციის პოზიციის დასამატებლად, გადაათრიეთ გადასაადგილებლად, სახაზავიდან გაიტანეთ წასაშლელად
 	Decimal-Justified Tab	ათწილადი მძიმით სწორებული ტაბულაცია
 	Delete Tab	ტაბულაციის წაშლა
-	Leader:	მიმთითებელი:
+	Leader:	შემავსებელი:
 	Left-Justified Tab	მარცხნივ სწორებული ტაბულაცია
 	No text selected	ტექსტი მონიშნული არ არის
 	Repeat Tab	ტაბულაციის გამეორება
